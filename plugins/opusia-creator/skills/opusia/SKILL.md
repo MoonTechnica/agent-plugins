@@ -46,15 +46,16 @@ folder is only scratch space.
   Choose cloud export only when the person explicitly requests it. Track `get_render_status` and share the registered
   output in Opusia. Treat an export awaiting team review as **review pending**. External plugin sessions cannot call `open_work`.
 
-## Images and credits
+## Local generation and credits
 
+Only desktop ACP and Opusia plugin sessions can run local generative AI.
 Server-side generation spends the person's credits. Do not spend them when a free route exists.
 
 - **In Codex, use `image_gen` when there is no different image directive or request.** Call `start_local_generation` with the same spec you would
   give `generate_asset` / `generate_material_sheet`, draw from the returned prompt and references, upload the PNG
   with the returned `curl`, then `complete_local_generation`. The server refuses `generate_asset` for Codex.
   If you cannot draw it, `cancel_local_generation` to close the unfinished generation.
-- **For ComfyUI requested by the person or the project**, use `start_local_generation` with
+- **For images in local ComfyUI**, use `start_local_generation` with
   `renderer: "comfyui"` and the ComfyUI MCP (`comfy-mcp`). Use the brief's prompt, size and references, and capture the
   workflow's `prompt_id`. Fetch the intended PNG, PUT it with `upload.curl` and call `complete_local_generation` with
   that ticket and `comfyui_output: { prompt_id, output_index }` (zero-based index). Retry a lost completion response
@@ -63,6 +64,9 @@ Server-side generation spends the person's credits. Do not spend them when a fre
   If the ComfyUI tools are missing, tell the
   person how to register it (Claude Code: `claude mcp add`; Codex: `[mcp_servers]` in `config.toml`) and stop.
   If its tools fail with a refused connection, ComfyUI is not running: do not retry, tell the person.
+- **For video or audio in local ComfyUI**, run the installed workflow on the person's machine. Bring the output
+  into Opusia with `create_upload_ticket` → PUT → `register_upload`. Follow the `director` skill's
+  `references/local-vs-server.md` to preview, confirm, and place the result in the existing project.
 - **Never fall back to credits on your own** when the local route is unavailable. Tell the person and ask. Only if
   they agree, record their words with `record_project_directive` (`value: {route: "server"}`,
   `this_thread_only: true`) and repeat the call.

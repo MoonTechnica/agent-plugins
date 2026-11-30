@@ -21,11 +21,11 @@ description: >-
 
 # ディレクター（進行の正本）
 
-プロジェクトのデータを読み書きできるのは **MCP tool だけ**。素材の中身はすべて
-tool の引数として渡し、Storage への保存はサーバ側に閉じている。`web_fetch` で
-読めるのは**公開リファレンスだけ**（公式 HyperFrames レジストリの取り込み →
-`compositor` §8）。書き込み系の HTTP は打てず、secret を扱う外部 API は
-すべてサーバ側にある。
+プロジェクトのデータは **MCP tool** で読み書きする。文書は tool の引数で渡し、
+画像・動画・音声は発行されたアップロード先へ PUT してから素材として登録する。
+Managed Agent はクラウドで生成する。**ACP と Opusia プラグイン**のローカル生成先は `get_project_directives` で確認する。
+素材・採用状態・タイムラインはどの経路でも Opusia で管理する（[手順](references/local-vs-server.md)）。
+`web_fetch` は公開リファレンスを読むときに使う（`compositor` §8）。
 
 ## 0. 依頼 → 最初の一手（**まずこの表を引く**）
 
@@ -250,8 +250,8 @@ UNIQUE）。脚本だけ・タイムラインだけ、という状態は存在�
    → ②b 設定素材（画像）→ ⑤ 絵コンテ / ⑤' レイアウト → ⑥ 動画 → ⑦ 音 → ⑧ 配置 → ⑨ 書き出し
 ```
 
-**②（設定資料）は文書と画像で置く段が違う。** 文書は脚本を書くのに要るので先、
-**画像は「何を作るか」が字コンテを読むまで決まらないので後**（下の「なぜ画像は後か」）。
+**音声付きの物語ものは、本編の動画をまとめて生成する前に採用声（`audio-engineer` §3.6）と難所のカット（`cinematographer` §1.2）を確認する。**
+**設定資料は、文書を脚本より先に、画像を字コンテで対象を数えてから作る**（下の「なぜ画像は後か」）。
 
 | 段 | 何をするか | 受け皿 | 担当スキル |
 |---|---|---|---|
@@ -264,7 +264,7 @@ UNIQUE）。脚本だけ・タイムラインだけ、という状態は存在�
 | ⑤ | **グリッド絵コンテ** — まず**マスター**（空間・立ち位置・光を決める引きの静止画 1 枚。`set_scene_master`。シートの生成に自動で添わる。`storyboard` §1.5）→ 1 シーン = 1 枚のシートを作り、**1 枚のまま**確定する（コマへ切るのは頼まれたときだけ）。**⑤' を撮るなら省ける**（アップが入る / 人物 3 人以上なら残す。下の「分かれ道」） | `scenes.master_image_asset_id` / `scenes.board_sheet_asset_id` | `storyboard` |
 | ⑤' | **レイアウト（⑤ の代わりにもなる）** — **要否は ④ の字コンテを読んで決める**（下の「分かれ道」）。カメラと立ち位置を 3D の代役で先に決め、`probe_previz_scene` で構図を数値で確かめる。**繋がらないカットを生成の前に潰す**。書き出した mp4 は ⑥ の参照動画になる（`previz_asset_id`） | `previz_scenes` | `previz` |
 | ⑥ | **動画生成** — **入力は絵コンテ（シート / プリビズ）・字コンテ・音声・そのシーンに出る人物の設定資料**（`cinematographer` §0。スタイルボード・マスター・光の見本・背景の画は渡さない）。1 パスで通して `set_scene_confirmed`（作り方が `motion` のシーンは確定動画を作らず `place_previz_clip` で本編に置けば完了。`other-formats.md` §2）。⑤' のプリビズは `previz_asset_id` で渡す。光は字コンテの言葉で持つ。台詞・効果音・環境音は生成の出力 | `scenes.video_asset_id` | `cinematographer` |
-| ⑦ | **音** — **BGM とナレーションだけ**（台詞・効果音・環境音は ⑥ の出力） | assets | `audio-engineer` |
+| ⑦ | **音** — 動画の台詞・効果音・環境音を活かし、劇伴、ナレーション、別録りが必要な画外台詞を足す | assets | `audio-engineer` |
 | ⑧ | **タイムラインへ配置・装飾** — 確定した動画がクリップに乗る。HyperFrames でテロップ・トランジション・エフェクトを付ける。**束ねたら `get_composition_bundle` → `hyperframes check` → `record_check`**（無いと ⑨ が断られる） | `compositions` / `composition_bindings` / `verifications` | `compositor` |
 | ⑨ | **書き出し → 検品** — 書き出しが終わったら **`open_work(role='reviewer')`** で採点させ、`passed` なら `report_deliverable` | `renders` / `deliverables` | `compositor` → `reviewer` → director |
 
@@ -407,7 +407,7 @@ UNIQUE）。脚本だけ・タイムラインだけ、という状態は存在�
 4. **「できました」は `get_deliverable` が `passed` になってから。** 自分で採点しない（reviewer）。
    止まる 4 つ（承認待ち / round 上限 / 予算超過 / カットの差し替えで直らない）は確定行に 3 点を書いて終える
    （[references/closing-the-loop.md](references/closing-the-loop.md) §4）。
-5. **ファイルの加工（切る・繋ぐ・変換・合成）は手元でやって戻す。** `get_asset_preview` の url で落とし、ffmpeg 等で加工し、`create_upload_ticket` → curl PUT → `register_upload(source_asset_id=元)` で素材に戻す。生成・書き出し・確定 / 束ねはサーバーの tool。使い分けは [references/local-vs-server.md](references/local-vs-server.md)。
+5. **手元で生成・加工したファイルも Opusia に登録する。** `create_upload_ticket` → curl PUT → `register_upload` で素材にし、MCP で確定・配置する。動画・音声の取り込みは [references/local-vs-server.md](references/local-vs-server.md)。
 6. **画面を操作しない。** Computer Use・ブラウザ自動操作で Opusia の UI を触らない。アプリにできることは全部 MCP tool にある。tool が無い・落ちるときは報告して止まる（UI で代替しない。人に「アップロードして」とも頼まない）。
 7. **成果物は試作も含め、すべて DB に登録し、GUI で見られる形にする。** 置く先は添付されたシーン・本編のタイムライン。複製シーンや別タイムラインを勝手に作らない。登録先を実測して場所を報告する → [references/delivery.md](references/delivery.md)
 

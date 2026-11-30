@@ -1,15 +1,21 @@
-# 手元で加工するか、サーバーの tool に任せるか
+# 生成の実行先と Opusia への取り込み
 
-素材は `get_asset_preview(asset_id).url`（署名 URL、1 時間）で手元に落とせる。
-加工した結果は `create_upload_ticket` → 返った `curl` で PUT → `register_upload` で
-素材に戻せる。**この往復が使える仕事は、手元でやる。** サーバーの tool は
-「鍵・課金・外部 API・DB の整合」を伴うものに限る。
+**Managed Agent は Opusia のクラウド生成を使う。** 制作内容に合うモデルを選び、明示された
+クレジット利用の制限と予算に従って進める。生成前に `get_project_directives` を読む。
+ローカル生成 AI の実行と、画像・動画・音声ごとのローカル実行先の指定は、**デスクトップの ACP と
+Opusia プラグイン**のセッションで適用する。
+
+脚本・字コンテ・素材・採用状態・タイムラインは、どのセッションでも Opusia MCP で管理する。
+外部で作成済みの素材の取り込みと、FFmpeg などによる素材加工も各セッションから行える。
+既存素材は `get_asset_preview(asset_id).url`（署名 URL、1 時間）で取得する。
 
 ## 判断の軸（上から順に当てる）
 
 | 問い | はい → |
 |---|---|
-| 出力が**ファイル**（音・動画・画像）で、ffmpeg / ImageMagick / 自分のコードで作れるか | **手元**。落とす → 加工 → `register_upload(source_asset_id=元)` |
+| Managed Agent で生成するか | **Opusia のクラウド生成**。`get_model_capabilities` で用途に合うモデルと入力を確認する |
+| ACP または Opusia プラグインで生成するか | **プロジェクト指定の経路**。ローカルで生成した素材は MCP へ登録する |
+| 既存素材を ffmpeg / ImageMagick / 自分のコードで加工できるか | **手元**。落とす → 加工 → `register_upload(source_asset_id=元)` |
 | 鍵・課金・外部 API（fal / HyperFrames Cloud）を使うか | **サーバー**（`generate_*` / `measure_music` / `render_composition`） |
 | DB の整合を伴うか（確定・束ね・シーン / カット・スロット・系譜の自動配線） | **サーバー**（`set_*` / `bind_*` / `split_board_sheet` …） |
 | 入力も出力も**テキスト**か（脚本・字コンテ・タイムラインの HTML・JSON） | **tool の引数で渡す**（`put_document` / `put_composition_bundle`）。ファイルにして上げない |
@@ -31,7 +37,13 @@
 | 画像の**切り抜き・リサイズ・合成・透過** | `magick in -crop … out` / `-composite` | `params.type: "crop"` / `"composite"` |
 | **3D の演出**（物理・粒子・ジオメトリノード。Blender の `bpy`） | `uv run --python 3.13 --with bpy==5.3.0`（compositor の references/blender-by-hand.md。手元でもクラウドでも動く。速さは作業環境次第） | `params.type: "blender"`、`video/webm`（透過） |
 | 字幕ファイル・簡単なタイトルカード | SRT を書く / `magick -size … label:…` | テキストは `put_document`、画像は `register_upload` |
-| **確かめる**（尺・fps・音の有無・黒・無音・音量・カット数） | **手元で測らない** | 取り込みが全版を測っている。`get_asset` の `qc`（黒 / 凍結 / 無音の区間・LUFS・カットの開始秒）と `asset_versions[].meta`（寸法・fps・`has_audio`）を読む |
+| **登録済み素材を確かめる**（尺・fps・音の有無・黒・無音・音量・カット数） | 取り込みの実測値を使う | `get_asset` の `qc`（黒 / 凍結 / 無音の区間・LUFS・カットの開始秒）と `asset_versions[].meta`（寸法・fps・`has_audio`）を読む |
+
+採用声の切り出し、トリム、環境音とのミックスは手元で処理できる。音だけを差し替える
+場合はコンテナが対応していれば映像をストリームコピーする。`media.py remux` は短い方の尺で
+終わるため、渡すミックスを先に映像尺に合わせる。書き出し後は元の映像と尺・フレーム数を
+照合し、音声トラックの有無と内容も確かめる。編集に使う音素材と視聴用 MP4 を残す。
+[FFmpeg のストリームコピー](https://ffmpeg.org/ffmpeg.html#Streamcopy) / [ffprobe のフレーム数計測](https://ffmpeg.org/ffprobe.html#Main-options)
 
 戻すときの約束:
 
@@ -44,8 +56,8 @@
 
 | 仕事 | tool | 理由 |
 |---|---|---|
-| 画像・動画・音・3D の**生成** | `generate_asset` / `generate_scene` | 鍵（`FAL_KEY`）と課金計測はサーバーにしか無い |
-| **書き出し** | `render_composition` | HyperFrames Cloud。`npx hyperframes render` は打てない |
+| **Opusia での生成** | `generate_asset` / `generate_scene` | Managed Agent の生成経路。ACP / Opusia プラグインでもクラウド生成を選ぶ場合に使う |
+| **Opusia での書き出し** | `render_composition` | `compositor` §2・§5 の手順で、デスクトップまたはクラウドへ投入する |
 | **測る / 見る**（曲の地図、素材の内容） | `measure_music` / `get_asset_preview`（口合わせ・音の確認は誰もできない） | 計測のキャッシュと課金計測 |
 | **文字起こし** | `generate_asset(task=speech_to_text)` | 同上 |
 | 絵コンテの**コマ切り分け** | `split_board_sheet` | 切るだけでなく**カットへ束ねる**まで一体。手元で切ると束ねが残る |
@@ -57,15 +69,16 @@
 
 ## 人の指定（プロジェクトの取り決め）があるときは、それに従う
 
-**生成を始める前に `get_project_directives` を読む。** 「画像は手元の ComfyUI で作って。
-クレジットは使わないで」のように、人がこのプロジェクトに指定したことが人の言葉のまま入っている
-（次のスレッドでも、Claude Code や Codex から繋いだときでも同じに見える）。
+`get_project_directives` には「画像は手元の ComfyUI で作って。クレジットは使わないで」のように、
+人が指定したことが人の言葉のまま入っている。次のスレッドや別のクライアントからも参照できる。
+ローカル生成の行は、ACP または Opusia プラグインで作業するときに使う。
 
 | 取り決め | やること |
 |---|---|
 | 画像は手元の ComfyUI（`renderer: comfyui`） | `generate_asset` / `generate_material_sheet` は**サーバが断る**。`start_local_generation({ renderer: "comfyui", … })` で描く（下の ComfyUI の節） |
 | 画像は手元の Codex（`renderer: codex`） | `start_local_generation` で自分の `image_gen` に描かせる（下の Codex の節） |
-| 手元の道具が**使えない**（`comfy-mcp` が繋がっていない・ComfyUI が起動していない） | **クレジットに自分で回さない。** 人に「ローカルが使えない。クレジットで作ってよいか」と聞く |
+| 動画・音声は手元の ComfyUI | 利用者の端末でモデルとワークフローを確認して回し、下の取り込み手順で戻す |
+| 指定された手元の道具が**使えない**（接続・モデル・ノードなどの不足） | その生成工程を止め、理由を伝える。クレジットへの切り替えには人の指示が要る |
 | 人が「今回はクレジットでいい」と言った | その言葉を `statement` に、`record_project_directive({ scope: "image", value: { route: "server" }, this_thread_only: true })` で記録してから、同じ呼び出しをやり直す（**その会話だけ**通る） |
 
 - **記録するのは、人がはっきり指定したときだけ。** `statement` は人の言葉をそのまま引く（要約しない・
@@ -73,16 +86,16 @@
 - 人が「ずっとローカルで」と言えば `value: { route: "local", renderer: … }`（`this_thread_only: false`）。
   「もうローカルでなくていい」と言えば `revoke_project_directive`
 - **人の取り決めを自分の判断で `server` に書き換えない**（人の許可なしにクレジットを使うことになる）
-- 動画・音声の指定も記録はできるが、手元の経路が今あるのは画像だけ。動画・音声は指定どおりに
-  できないので、毎回人に聞く
+- `start_local_generation` / `complete_local_generation` は画像用。外部で生成した動画・音声は
+  `register_upload` で取り込む。
 
-## Codex で動いているときの画像は、自分の `image_gen` で描く
+## Codex の `image_gen` で画像を作る
 
-**Codex** で動いているとき（デスクトップの ACP でも、手元の Codex から Opusia の MCP に
-繋いだときでも）は、画像（1 枚もの・設定資料シート・
-グリッド絵コンテの**全部**）を `generate_asset` / `generate_material_sheet` ではなく
-**Codex 組み込みの `image_gen`** で描く。費用は利用者の Codex に乗り、本サービスでは
-課金しない。盤面・字コンテ・版面・系譜はサーバが人の生成と同じに残す。
+ACP または Opusia プラグインの Codex セッションで、画像の実行先が Codex に指定されているか、
+他の実行先の指定がない場合は、
+1 枚もの・設定資料シート・グリッド絵コンテを **Codex 組み込みの `image_gen`** で描く。
+デスクトップの ACP で ComfyUI がつながっている場合の既定は次節を参照。費用は利用者の Codex に
+乗り、盤面・字コンテ・版面・系譜は Opusia に残る。
 
 | 段 | やること |
 |---|---|
@@ -97,19 +110,17 @@
 （画像を新しく描く仕事だけ。高画質化・背景除去・動画・音声・3D は今までどおり通る）。
 断られたら、同じ指定を `start_local_generation` に渡す。`image_gen` で描けなかったときだけ
 `cancel_local_generation` で閉じる —— **直近の画像生成がその cancel で終わっているとき、
-次の 1 回に限って**サーバの生成が通る（使い切ったら、また手元から試す）。
+次の 1 回に限って**サーバの生成が可能になる。実行先はプロジェクトの指定と人の指示に従う。
 
-**動画・音声・3D は従来どおりサーバーの tool**（Codex に描けるのは画像だけ）。
-Claude / Managed Agent で動いているときは `generate_*` のまま（次節の ComfyUI が
-繋がっている場合を除く）。
+この受付経路は静止画用。動画・音声の実行先はセッションの種類とプロジェクトの指定を確認する。
 
 ## ローカルの ComfyUI が繋がっているときの画像は、ComfyUI で描く
 
-デスクトップの ACP で、セッションに **`comfy-mcp`**（利用者の ComfyUI を comfy-cli 経由で
-動かす MCP）が繋がっているときは、**エンジンを問わず**画像を ComfyUI で描く。繋がっているか
-どうかは最初のプロンプトの `<tool_note tool="comfyui">` で分かる（無ければこの節は使わない）。
-利用者の GPU とモデルで動くので費用はかからず、本サービスでは課金しない。Codex で動いていて
-ComfyUI も繋がっているなら **ComfyUI を優先**し、`image_gen` は描けなかったときの逃げ道にする。
+デスクトップの ACP と Opusia プラグインでは、利用者の ComfyUI に **`comfy-mcp`** で接続できる。
+ACP では最初のプロンプトの `<tool_note tool="comfyui">`、プラグインでは接続済みの MCP ツールを
+確認する。利用者の GPU とモデルで動くので本サービスでは課金しない。ACP で画像の実行先に
+指定がなく ComfyUI がつながっていれば **ComfyUI を優先**する。画像を Codex で作る指定があれば
+前節の経路を使う。プラグインの既定は入口スキルに従う。
 
 | 段 | やること |
 |---|---|
@@ -119,10 +130,39 @@ ComfyUI も繋がっているなら **ComfyUI を優先**し、`image_gen` は�
 | 描く（テンプレート） | 参照画像・特定のモデル・既定で出せない寸法が要るときは `search_templates` → `fetch_template` → `list_workflow_slots` → `set_workflow_slot`（プロンプト・寸法・seed）→ `run_workflow`。参照は `references[].url` を `curl -L -o` で手元へ落とし `upload_file` で ComfyUI の `input` に置く。長い生成は `run_workflow(wait=False)` → `job(action="wait")`。`fetch_template` の `local_check` / `validate_workflow` が通らないテンプレートは走らせない（足りない node は `workflow_deps` → `install_node` だが、第三者コードなので人に確認する） |
 | 戻す | `fetch_outputs(prompt_id, out_dir=<作業フォルダ>)` で PNG を落とす → `upload.curl` で PUT → `complete_local_generation(derivation_id, upload.storage_path, "image/png")`。着地・材料の線・会話への投稿はサーバ |
 | 見て確定 | `get_asset_preview` → `bind_board_sheet` / `bind_material_sheet`（従来どおり） |
-| やめる | 描けない（モデルが無い・VRAM が足りない・テンプレートが通らない）なら `cancel_local_generation(derivation_id, reason)` してから、Codex なら `image_gen`、それ以外は `generate_asset` / `generate_material_sheet` に戻す |
+| やめる | 描けない（モデルが無い・VRAM が足りない・テンプレートが通らない）なら `cancel_local_generation(derivation_id, reason)` で閉じる。代替先はプロジェクトの指定と人の指示に従う |
 
 **パートナー API の課金（`partner_generate` / `confirm_spend`）は人に確認せずに使わない。**
-動画・音声・3D は従来どおりサーバーの tool。
+
+## ローカルの動画・音声を取り込む
+
+1. **ACP または Opusia プラグインで生成する場合**は、利用者の端末の ComfyUI に接続できることを
+   確かめる。インストール済みのモデル、参照入力を受けるノード、出力形式、ワークフローを確認して
+   短いテイクを回す。参照音声ファイルを
+   渡したら、ワークフロー上で実際に条件付けするノードへの接続を追う。参照元の文字起こしと
+   新しく発話させる台詞は、対応する入力にそれぞれ渡す。
+   [ComfyUI のサーバールート](https://docs.comfy.org/development/comfyui-server/comms_routes)
+2. **完成済みのファイルを取り込む**ときは `create_upload_ticket` → 返った `curl` で PUT →
+   `register_upload` → `get_asset_preview`。持ち込み素材はこの段から始める。
+   登録後の実測は `get_asset` で確認する。派生素材は `source_asset_id` と、加工内容や開始・終了を
+   `params` に渡す。元アセットのない生成は、モデル・設定・参照・採否の比較を制作記録に残す。
+3. 既存の作業盤面に候補を並べる場合は `create_canvas_nodes` の `asset_id` で置く。動画は
+   `set_scene_confirmed` で対象シーンに確定する。同じ素材から区間を採るなら
+   `media_start_ms` と `media_end_ms` を両方渡す。すでに区間指定があるシーンで素材全体に
+   切り替える場合も、新しい素材の両端を明示する。本編で意図した区間が再生されることを確認し、
+   採用声は `audio-engineer` §3.6 に従って人物へ紐づける。
+4. 本編では既存のシーンとレーンを使う。脚本・字コンテは `put_document`、シーンの配置と
+   絵コンテの紐づけは `director` §0 の手順を使う。ローカルで書き出した場合も、編集可能な
+   本編タイムラインは `put_composition_bundle` と変数の束ねで保存し、完成 MP4 は同じ
+   プロジェクトに素材登録する。音声の配置、書き出し、完成ファイルの確認は `compositor` を参照。
+
+### 『きつねの最終便』の比較記録
+
+この作品では静止画を Codex の画像生成、動画・音声の推論を端末の ComfyUI に指定した。
+澪は事前の参照声で抑揚が引っ張られたため、参照なしの MiniMax H3 の採用テイクから基準声を
+採った。小狐が誤って口を動かす画外台詞は、台詞なし・環境音ありの映像に、基準声を参照した
+日本語 Qwen 系 TTS のアクセント指定なしテイクを重ねた。最初の MP4 では登録済みの劇伴が
+欠けていたため、劇伴を別レーンに置いて再書き出しした。モデル名と設定は当時の比較記録として参照する。
 
 ## してはいけないこと
 

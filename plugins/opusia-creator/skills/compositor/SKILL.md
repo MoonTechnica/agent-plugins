@@ -439,9 +439,9 @@ python3 <SKILL_DIR>/scripts/beat_grid.py nearest --analysis <計測.json> --time
 切るスイッチ**しかない。効果を選ぶ・順番を決める・周波数や比を詰めるのは
 **こちら側の仕事**で、人がやるのは「聞いて、強すぎたら弱める、要らなければ切る」。
 
-書き方（`data-fx-chain` / `data-automation` / `data-fx-carve` の JSON、効果の
-一覧と値域、症状 → 手当ての表）は **`hyperframes-audio` が正本**。ここに
-書き写さない。以下は**うちの画面と噛み合わせるための約束**だけ。
+効果とオートメーションの書き方は **`hyperframes-audio`** を参照する。
+物語ものは [動画の元音・追加台詞・劇伴の配置と完成 MP4 の検品](references/story-audio.md) を使う。
+以下の手順でミックスを Opusia の画面と同期する。
 
 ### 11.1 きっかけ → やること
 

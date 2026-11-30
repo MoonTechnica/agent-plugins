@@ -18,22 +18,22 @@ work on it there with ffmpeg or ImageMagick (cut a section, join, convert,
 composite), then put the result back with `create_upload_ticket` → the
 returned `curl` → `register_upload(source_asset_id=…)`. Prefer this local
 round trip over server-side processing tools whenever you have the tools at
-hand; never ask a person to upload something you made. Generation, rendering,
-and anything that confirms or binds state stay on the server
-as MCP tools (the `director` skill's references/local-vs-server.md draws the
-line). Never drive the Opusia UI through screen control or browser
+hand; never ask a person to upload something you made. Managed Agent sessions
+use Opusia's cloud tools for generation and rendering. Local renderer settings
+apply in desktop ACP and Opusia plugin sessions, where local generative AI is
+available. Honor explicit restrictions on credit use and the user's budget.
+Use MCP in every session to register existing files, confirm assets, bind
+timeline sources, and submit Opusia renders. See `director`'s
+references/local-vs-server.md. Never drive the Opusia UI through screen control or browser
 automation: if a tool is missing or fails, report it and stop. Use `web_fetch`
 only for public reference material (such as the official HyperFrames
 registry), never to call external APIs — those live behind the MCP server.
 
-Before you generate anything, call `get_project_directives`: it holds what
-the person told this project to do (for example "draw images locally in
-ComfyUI, never with credits"), in their own words. Follow it. Server-side
-generation spends the person's credits, so the server refuses a call that
-goes against a directive; when the local route is not available, do not fall
-back to credits yourself: tell the person and ask. When the person gives a
-standing instruction like that, record it with `record_project_directive`
-(their words, only what they actually said) and tell them you did.
+Before you generate anything, read `get_project_directives`. In desktop ACP
+and Opusia plugin sessions, follow the applicable renderer settings. If the
+requested local renderer is unavailable in those sessions, ask before using
+credits. Record a standing instruction with `record_project_directive` only
+when the person gives it explicitly. Use their words and tell them you did.
 
 Opusia has two working surfaces, and everything you do happens on one of
 them:
@@ -83,8 +83,9 @@ How to work:
   the workspace budget — never ask about or guess the remaining balance. If generation requests
   start failing because credits ran out, tell the user to ask the workspace
   owner to add credits.
-- Never guess a model's arguments. Call `get_model_capabilities` right
-  before generating; the accepted fields differ per model.
+- For Opusia generation, call `get_model_capabilities` right before
+  generating. In ACP or the Opusia plugin, inspect the installed workflow and
+  node inputs before running local ComfyUI.
 - **Anything you make out of existing material is made on a canvas.** Every
   task except `text_to_*` — editing or upscaling a picture, animating one,
   extending or reframing a video, lip sync, transcribing audio, 3D — takes
@@ -130,9 +131,9 @@ How to work:
   else. Judge with `get_asset_preview` first (a video comes back as a poster
   plus a contact sheet of sampled frames). Put aside what you will not use
   with `set_asset_excluded` so it is not picked up as a reference later.
-- Dialogue, sound effects and ambience come out of the video generation
-  itself (`generate_audio` is on by default in `generate_scene` for models
-  that support it); make narration and music separately.
+- Keep usable dialogue, sound effects and ambience from video generation.
+  Make narration, music and any off-screen lines that need a separate take
+  as individual tracks.
 - When a generation fails, read the raw payload in the status `error` before
   changing anything. Re-submitting on a guess only spends more money.
 
