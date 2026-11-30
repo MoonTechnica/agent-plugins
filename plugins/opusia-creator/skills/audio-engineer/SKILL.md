@@ -130,7 +130,7 @@ generate_asset({
 | モデル | 参照音声の渡し方 | 条件 |
 |---|---|---|
 | `heygen-voice` | `reference_audio` に 1 本（1 人の声の録音） | 先頭 3 分だけ使われる。`language` で言語を指定できる |
-| `seed-audio-1.0` | `reference_audio` に最大 3 本。`prompt` で `@Audio1` と参照する | **1 本 30 秒まで・10MB まで**（wav / mp3 / pcm / ogg_opus）。`@Audio1` の書き方は fal に例が無いので、短い台詞で試して聴いてから本番を作る |
+| `seed-audio-1.0` | `reference_audio` に最大 3 本。`prompt` で `@Audio1` と参照する | **1 本 30 秒まで・10MB まで**（wav / mp3 / pcm / ogg_opus）。`@Audio1` は短い台詞で試して聴いてから本番を作る |
 | `qwen3-tts-1.7b` | 参照音声は渡さない。`character_voices` の `is_current` の声データを使う | 声データは見本音声からクローンして作る |
 | `elevenlabs-tts-v3` / `minimax-speech-2.8-hd` | 参照音声は受けない。既製の声の名前（`voice`） | ナレーションなど、特定のキャラの声が要らないとき |
 

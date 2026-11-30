@@ -54,7 +54,7 @@ list_model_assets(project_id, name_contains?) → [{ id, name, clips[], bones }]
 
 ## 3. 芝居のクリップ id（`clip_ids` に書く値）
 
-Meshy Animation Library の id。範囲は **`0`〜`696`**、外すと fal が 422 を返す。
+Meshy Animation Library の id。範囲は **`0`〜`696`**、範囲外の ID は使えない。
 **1 回に 10 本まで。**
 
 | 用途 | id | 名前 | いつ使うか |
@@ -66,7 +66,7 @@ Meshy Animation Library の id。範囲は **`0`〜`696`**、外すと fal が 4
 | 右へ振り向く | `583` | Walk_Turn_Right | 同上 |
 | 手を振る | `290` | Wave_One_Hand | 挨拶・呼びかけ |
 
-**座り**は id が確定していない。要るなら fal のモデルページで探し、確かめてから
+**座り**は id が確定していない。要るなら Meshy Animation Library で確認してから
 **このファイルを直す**（`core` 側には表を持たせていない。ここはデータであってコードではない）。
 
 **id は改廃される。** 外れていたらこのファイルを直すのが正しい直し方。

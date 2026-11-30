@@ -16,11 +16,14 @@ Opusia プラグイン**のセッションで適用する。
 | Managed Agent で生成するか | **Opusia のクラウド生成**。`get_model_capabilities` で用途に合うモデルと入力を確認する |
 | ACP または Opusia プラグインで生成するか | **プロジェクト指定の経路**。ローカルで生成した素材は MCP へ登録する |
 | 既存素材を ffmpeg / ImageMagick / 自分のコードで加工できるか | **手元**。落とす → 加工 → `register_upload(source_asset_id=元)` |
-| 鍵・課金・外部 API（fal / HyperFrames Cloud）を使うか | **サーバー**（`generate_*` / `measure_music` / `render_composition`） |
+| Opusia のクラウド生成・レンダリングを使うか | **サーバー**（`generate_*` / `measure_music` / `render_composition`） |
 | DB の整合を伴うか（確定・束ね・シーン / カット・スロット・系譜の自動配線） | **サーバー**（`set_*` / `bind_*` / `split_board_sheet` …） |
 | 入力も出力も**テキスト**か（脚本・字コンテ・タイムラインの HTML・JSON） | **tool の引数で渡す**（`put_document` / `put_composition_bundle`）。ファイルにして上げない |
 | 区間を「タイムラインで再生したい」だけか | **切らない**。`data-media-start` / `plan_footage_scenes` の区間で足りる |
 | 生成クリップの音を「タイムラインで鳴らさない」だけか | **剥がさない**。`data-has-audio` を書かなければ消音される（`compositor` §2） |
+
+クラウド生成は利用者に「Opusia のクラウド生成」と案内する。使ったモデル、結果、
+クレジット、失敗時の対処を伝え、内部の接続先やリクエスト ID は回答に含めない。
 
 ## 手元でやるもの（例）
 

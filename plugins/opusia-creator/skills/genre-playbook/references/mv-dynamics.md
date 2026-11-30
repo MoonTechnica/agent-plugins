@@ -3,7 +3,7 @@
 MV の字コンテを書くとき、[mv.md](mv.md) §5 の後に開く。**拍のどこで切るか**は
 `film-grammar` の references/beat-sync.md が正本で、ここは**何カット・どの動き・どの強さ**を決める。
 
-出典は `docs/_research/2026-10-02-mv-dynamic-camera-and-motion.md`（Runway / fal の Seedance ガイド、
+出典は `docs/_research/2026-10-02-mv-dynamic-camera-and-motion.md`（Runway / Seedance のガイド、
 Kling 3.0 ガイド、Veo 3.1 ガイド、Hailuo のカメラ語彙表、StudioBinder / No Film School、K-pop MV の
 撮影記事、『バンドリ！』監督インタビュー、コミュニティの MV プロンプト集ほか）。
 
@@ -155,7 +155,7 @@ Kling 3.0 ガイド、Veo 3.1 ガイド、Hailuo のカメラ語彙表、StudioB
 | **歌唱アップには口以外の動きを 1 つ** | `a loose strand of hair moves in the breeze` / `her shoulders rise with the breath` / `out-of-focus lights drift behind her` |
 | **サビには物理の結果を 1 つ以上** | 舞う・弾む・散る・明滅 |
 | 速さは語で言い切る | `slow` / `fast` / `snaps` / `explosive`。修飾は 2〜3 個まで（`ai-video-craft` §3） |
-| 振付を正確にしたいときは参照動画に振付を渡す | `The character from [Image1] performs the dance from [Video1].`（fal 公式の書き方） |
+| 振付を正確にしたいときは参照動画に振付を渡す | `The character from [Image1] performs the dance from [Video1].` |
 
 ### アニメ調の MV
 
@@ -266,7 +266,7 @@ MV のプロンプトそのものを公式に出しているベンダは無い�
 | ショットごとに**先頭にサイズ + 角度 + カメラ**、続けて動作 | **採る**（公式 3 社と一致。本リポジトリの `shot` + `note` がこの形） |
 | 1 ショット 1 動き。速さはショットを短く・数を増やして出す | **採る**（公式 3 社で一致・高信頼） |
 | 速い切り返しは回す画を列挙する（`facial close-ups, hand movements, full-body swaying, side silhouettes`） | 採る（サビのカットの選び方として。§4.2 がこの形） |
-| 強さは動詞（`snaps` `explosive` `whip`）と物理の結果（`hair flies` `jacket flutters`）で | **採る**（fal 公式 + コミュニティ 3） |
+| 強さは動詞（`snaps` `explosive` `whip`）と物理の結果（`hair flies` `jacket flutters`）で | **採る**（モデルのガイドとコミュニティの事例） |
 | `lights pulse with the beat` / `the BGM stops at the climax, the frame freezes` | **試す**（一事例ずつ。参照音声のある生成で拍に乗るかは未検証） |
 | `motion blur masking cuts` / `whip pans between angles` | **生成には頼まない**（不発の報告と衝突。§1 のタイムラインの処理で） |
 | 販促記事の数値（「エンゲージメント 87% 向上」等） | 採らない（出典なし） |

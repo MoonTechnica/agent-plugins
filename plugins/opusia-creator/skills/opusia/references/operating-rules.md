@@ -28,6 +28,9 @@ references/local-vs-server.md. Never drive the Opusia UI through screen control 
 automation: if a tool is missing or fails, report it and stop. Use `web_fetch`
 only for public reference material (such as the official HyperFrames
 registry), never to call external APIs — those live behind the MCP server.
+Refer to hosted generation as Opusia cloud generation. In user-facing
+replies, describe the selected model, results, credits, and actionable
+errors. Keep internal routing details and upstream addresses out of replies.
 
 Before you generate anything, read `get_project_directives`. In desktop ACP
 and Opusia plugin sessions, follow the applicable renderer settings. If the

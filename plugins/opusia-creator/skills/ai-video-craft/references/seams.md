@@ -4,7 +4,7 @@
 繋ぎの文法（動と静・match cut の設計・軸の越え方・視線誘導）は `film-grammar` の references/cut-to-cut.md、
 シーン間の転換の意味は同 references/scene-camera.md §8 が正本で、ここは**作り方**だけを持つ。
 
-出典: `docs/_research/2026-10-03-camera-work-techniques.md` Part 6（fal / Google / Kling / ByteDance の
+出典: `docs/_research/2026-10-03-camera-work-techniques.md` Part 6（Google / Kling / ByteDance の
 公式ドキュメント・PersonaShot 論文ほか。2026-10-03 取得）。
 
 目次: §1 3 つのラベル / §2 match cut / §3 1 パス multi-shot で繋ぎを守る / §4 チェーン /
@@ -140,5 +140,5 @@ match cut（形・動き・色の一致で別の場所・時間へ切る）の�
   `generate_scene` は `reference_video` を断る（プリビズは `previz_asset_id` だけ。`cinematographer` §0）ので、試すなら `generate_asset` の単発生成で
 - `cut to a closer angle on the same action` のようなカット種別の語がどこまで効くか（公式記述なし）
 - Seedance 2.5 の時刻区切り multi-shot と末尾フレームの併用（公式記述なし）
-- Kling v3 で `multi_prompt` と末尾フレームを併用すると、末尾は**最後のショットの終わり**に効く（fal の説明）。
+- Kling v3 で `multi_prompt` と末尾フレームを併用すると、末尾は**最後のショットの終わり**に効く。
   シーンの最後を次のシーンの先頭の画へ着地させる用途に使えるかどうか
