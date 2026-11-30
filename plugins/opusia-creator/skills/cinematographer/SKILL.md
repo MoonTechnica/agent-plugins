@@ -87,6 +87,10 @@ Kling 4 の R2V は `media` の `reference_image` / `reference_video` に素材�
 人物や物体を固定する場合、同じ素材 ID を `elements` の `frontal_asset_id`、
 `reference_asset_ids` または `video_asset_id` に指定する。通常版は既存の
 `voice_ids` や element の `voice_id` も指定できるが、Flash は声指定を受け付けない。
+Kling の声 ID は `list_characters` の `voices`（`engine` が `kling`）の `voice_id`。
+声が無いキャラの決め方は `audio-engineer` §3.6。
+**そのカットに映らないキャラの台詞とナレーションは、動画に声を作らせない。**
+`audio-engineer` の読み上げ（`text_to_speech`）で別の音声として作り、タイムラインで重ねる。
 動画参照の料金は入力と出力の長さを合わせ、入力が短い場合も出力と同じ長さを下限にする。
 
 R2V 以外は `get_model_capabilities` の `choices.resolution` を読み、画素数として最小の値を
