@@ -16,24 +16,51 @@ folder is only scratch space.
    `create_project` (it also makes the first timeline; it goes to their personal organization unless they name a team).
 3. **Start a conversation.** `start_session(project_id, title, engine)` — `engine` is `claude` in Claude Code and
    `codex` in Codex. It returns a `session_id` and the project's `directives`.
-   To continue earlier work, `resume_session(session_id)`.
-4. **Pass `session_id`** to every tool that accepts it (deliverables, checks, budget, generation, directives).
+   To continue earlier work, `resume_session(session_id)`. Share `https://opusia.app/projects/<project_id>?thread=<session_id>`
+   and the timeline name so the team can open the work while you are editing.
+4. **Pass `session_id`** to every tool that accepts it, including editing, uploads, checks, and exports.
    The work is recorded in that conversation and shows up in Opusia.
 5. **Read the `directives` and follow them.** They are what the person told this project to do, in their own words
    (for example "draw images in my local ComfyUI, never with credits"). `get_project_directives` re-reads them.
-6. **Read `references/operating-rules.md`** now: the standing rules Opusia gives its own agents. They apply here too.
-   Then read the `director` skill for the order of work, and the skill of each stage as you reach it.
+6. **Read `references/operating-rules.md`** and the `director` skill, then the skill for each stage.
+   Use the external-plugin steps below wherever the shared skills assume an in-app worker or delegated reviewer.
+   Carry out those production stages in this session.
+
+## Build the work in Studio as you go
+
+- For a video request, select the target timeline or use `start_timeline`. Save scene order and timing with
+  `plan_scenes` **before generating**. Place video scenes with `apply_scene_proposal`. For still-led pieces, save image
+  placeholders with `put_composition_bundle` and bind the images to those variables as they are adopted. Reuse the
+  timeline if it already exists. For proposal-only requests use `propose_scenes`; a lane request has reserved placement.
+- Use `create_canvas_nodes` to reserve the generation target. Keep candidates on the canvas, and bind the adopted
+  asset or canvas to the intended timeline clip. Use `place_asset_clip` to insert a registered image, video, or audio
+  into an empty range. Keep one `operation_id` per insertion and reuse it when retrying. Scene video slots take video.
+  For a standalone asset request, stop after saving and placing the requested asset.
+- After each scene or meaningful edit, save it in Opusia. Save captions, titles, audio and transitions as editable
+  HyperFrames layers. Read the current `head_seq` before replacing a bundle and preserve team edits. For local MP4
+  outputs, upload and `register_upload` them, then place the registered asset on the canvas and its intended clip.
+- On an export request, check the saved composition with HyperFrames, `record_check` for the same `head_seq`, and call
+  `render_composition` with `session_id` and `executor: "desktop"` in local Codex. Use the same executor for
+  `render_scene_motion`. If a queued export is unclaimed, ask the person to open the Opusia desktop app on the same Opusia account.
+  For a local previz export, place the previz layer on a composition and export that composition through Opusia.
+  Choose cloud export only when the person explicitly requests it. Track `get_render_status` and share the registered
+  output in Opusia. Treat an export awaiting team review as **review pending**. External plugin sessions cannot call `open_work`.
 
 ## Images and credits
 
 Server-side generation spends the person's credits. Do not spend them when a free route exists.
 
-- **In Codex, draw images yourself with `image_gen`.** Call `start_local_generation` with the same spec you would
+- **In Codex, use `image_gen` when there is no different image directive or request.** Call `start_local_generation` with the same spec you would
   give `generate_asset` / `generate_material_sheet`, draw from the returned prompt and references, upload the PNG
   with the returned `curl`, then `complete_local_generation`. The server refuses `generate_asset` for Codex.
-  If you truly cannot draw it, `cancel_local_generation` first; only then may the server route be used, once.
-- **If a directive says to draw locally (for example in ComfyUI)**, use `start_local_generation` with
-  `renderer: "comfyui"` and the ComfyUI MCP (`comfy-mcp`). It is not bundled: if its tools are missing, tell the
+  If you cannot draw it, `cancel_local_generation` to close the unfinished generation.
+- **For ComfyUI requested by the person or the project**, use `start_local_generation` with
+  `renderer: "comfyui"` and the ComfyUI MCP (`comfy-mcp`). Use the brief's prompt, size and references, and capture the
+  workflow's `prompt_id`. Fetch the intended PNG, PUT it with `upload.curl` and call `complete_local_generation` with
+  that ticket and `comfyui_output: { prompt_id, output_index }` (zero-based index). Retry a lost completion response
+  with the same path. If the PUT could not start because the ticket expired, get a fresh PNG ticket in the same
+  project with `create_upload_ticket` and upload the same output, then complete the original derivation.
+  If the ComfyUI tools are missing, tell the
   person how to register it (Claude Code: `claude mcp add`; Codex: `[mcp_servers]` in `config.toml`) and stop.
   If its tools fail with a refused connection, ComfyUI is not running: do not retry, tell the person.
 - **Never fall back to credits on your own** when the local route is unavailable. Tell the person and ask. Only if
