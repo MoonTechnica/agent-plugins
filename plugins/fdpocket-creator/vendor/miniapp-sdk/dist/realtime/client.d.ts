@@ -53,7 +53,9 @@ export interface Realtime {
     removeChannel(channel: RealtimeChannel): Promise<'ok'>;
     removeAllChannels(): Promise<'ok'[]>;
 }
+/** 復帰（表示に戻った・オンラインに戻った）を通知する。戻り値は購読解除 */
+export type RealtimeWakeSource = (wake: () => void) => () => void;
 /** One socket per authorized room; ephemeral commands are never replayed after disconnect. */
-export declare function createRealtime(transport: Transport, gateway: GatewayUrl, socketFactory?: RealtimeSocketFactory): Realtime & {
+export declare function createRealtime(transport: Transport, gateway: GatewayUrl, socketFactory?: RealtimeSocketFactory, subscribeWake?: RealtimeWakeSource): Realtime & {
     reauthenticate(): void;
 };

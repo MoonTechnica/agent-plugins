@@ -37,7 +37,14 @@ export function createClient(options) {
     let timer;
     let refreshing = null;
     let stopHost;
+    /** Host が次のトークンを渡すのを待っている refresh（埋め込みで期限が切れたとき） */
+    const hostWaiters = new Set();
     const bridge = createUiBridge();
+    /** Host との接続を切る。サインアウトと、Host が別のスコープのトークンを渡したときだけ */
+    function detachHost() {
+        stopHost?.();
+        stopHost = undefined;
+    }
     function set(next) {
         held = next;
         clearTimeout(timer);
@@ -46,10 +53,7 @@ export function createClient(options) {
             // 失敗は refresh() が session を捨てて通知する。ここで拾うのは未処理の reject を残さないため
             timer = setTimeout(() => void refresh().catch(() => undefined), Math.max(0, next.expiresAt - REFRESH_MARGIN_MS - Date.now()));
         }
-        else {
-            stopHost?.();
-            stopHost = undefined;
-        }
+        // 失効しても Host との接続は保つ。Host はスーパーアプリのセッションから新しいトークンを渡し直す
         const session = next?.session ?? null;
         for (const listener of listeners)
             listener(session);
@@ -64,9 +68,32 @@ export function createClient(options) {
         }
         return { token, expiresAt: Date.parse(expiresAt), session };
     }
+    /**
+     * 埋め込みでトークンの期限が切れたとき（スリープ明けなど）は Gateway へ送らず、Host が渡す新しい
+     * トークンを待つ。Host は復帰を検知して Supabase のセッションから取り直す（project-host の refresh.ts）。
+     */
+    function awaitHost() {
+        return new Promise((resolve, reject) => {
+            const done = (next) => {
+                clearTimeout(deadline);
+                hostWaiters.delete(done);
+                resolve(next.session);
+            };
+            const deadline = setTimeout(() => {
+                hostWaiters.delete(done);
+                set(null);
+                reject(new SdkError('SESSION_EXPIRED', 'host did not provide a fresh token', {
+                    retryable: false,
+                }));
+            }, HOST_TIMEOUT_MS);
+            hostWaiters.add(done);
+        });
+    }
     function refresh() {
         refreshing ??= (async () => {
             const current = held;
+            if (stopHost && (!current || current.expiresAt <= Date.now()))
+                return awaitHost();
             if (!current)
                 throw new SdkError('UNAUTHENTICATED', 'no project session');
             let response;
@@ -180,20 +207,28 @@ export function createClient(options) {
                             return;
                         }
                         const update = contextUpdateMessage.wire.safeParse(message.data);
-                        if (update.success && held && update.data.safeArea) {
+                        if (!update.success || !stopHost)
+                            return;
+                        if (update.data.safeArea)
                             bridge.setSafeArea(update.data.safeArea);
-                        }
-                        if (update.success && held && update.data.colorScheme) {
+                        if (update.data.colorScheme)
                             bridge.setColorScheme(update.data.colorScheme);
-                        }
-                        if (update.success && held && update.data.token && update.data.expiresAt) {
+                        // セッションが切れた後でも受け取る（スリープ明けに Host が取り直したトークンで戻る）
+                        const session = update.data.session ?? held?.session;
+                        if (update.data.token && update.data.expiresAt && session) {
+                            let next;
                             try {
-                                set(accept(update.data.token, update.data.expiresAt, update.data.session ?? held.session));
+                                next = accept(update.data.token, update.data.expiresAt, session);
                             }
                             catch {
-                                // 別のスコープのトークンは受け取らない（今のトークンを捨てる）
+                                // 別のスコープのトークンを渡す Host とは話さない（今のトークンも捨てる）
+                                detachHost();
                                 set(null);
+                                return;
                             }
+                            set(next);
+                            for (const waiter of [...hostWaiters])
+                                waiter(next);
                         }
                     });
                     port.start();
@@ -215,6 +250,7 @@ export function createClient(options) {
         refresh,
         async signOut() {
             const current = held;
+            detachHost();
             set(null);
             if (!current)
                 return;

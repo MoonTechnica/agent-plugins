@@ -11,10 +11,38 @@ function decodeRealtime(input) {
         ?.serialization;
     return deserialize(data, serialization);
 }
+function browserWakeSource(wake) {
+    if (typeof document === 'undefined' || typeof window === 'undefined')
+        return () => { };
+    const onVisibility = () => {
+        if (document.visibilityState === 'visible')
+            wake();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('online', wake);
+    return () => {
+        document.removeEventListener('visibilitychange', onVisibility);
+        window.removeEventListener('online', wake);
+    };
+}
 /** One socket per authorized room; ephemeral commands are never replayed after disconnect. */
-export function createRealtime(transport, gateway, socketFactory = (url) => new WebSocket(url)) {
+export function createRealtime(transport, gateway, socketFactory = (url) => new WebSocket(url), subscribeWake = browserWakeSource) {
     const channels = new Set();
     const reconnectors = new Map();
+    const wakers = new Map();
+    let stopWake;
+    function watchWake() {
+        stopWake ??= subscribeWake(() => {
+            for (const wake of [...wakers.values()])
+                wake();
+        });
+    }
+    function unwatchWake() {
+        if (wakers.size > 0)
+            return;
+        stopWake?.();
+        stopWake = undefined;
+    }
     const realtime = {
         reauthenticate() {
             for (const reconnect of reconnectors.values())
@@ -56,6 +84,7 @@ export function createRealtime(transport, gateway, socketFactory = (url) => new 
                 snapshot = [];
                 clearTimeout(deadline);
                 clearTimeout(reconnect);
+                reconnect = undefined;
                 clearInterval(heartbeat);
                 for (const request of pending.values()) {
                     clearTimeout(request.timer);
@@ -71,7 +100,10 @@ export function createRealtime(transport, gateway, socketFactory = (url) => new 
                 previous?.close(1000);
                 notify('CHANNEL_ERROR', failure);
                 if (active && retry)
-                    reconnect = setTimeout(() => void connect(), Math.min(30000, 1000 * 2 ** attempt++) * (0.75 + Math.random() * 0.5));
+                    reconnect = setTimeout(() => {
+                        reconnect = undefined;
+                        void connect();
+                    }, Math.min(30000, 1000 * 2 ** attempt++) * (0.75 + Math.random() * 0.5));
                 else
                     active = false;
             }
@@ -298,11 +330,23 @@ export function createRealtime(transport, gateway, socketFactory = (url) => new 
                     previous?.close(1000);
                     channels.delete(channel);
                     reconnectors.delete(channel);
+                    wakers.delete(channel);
+                    unwatchWake();
                     seen.clear();
                     notify('CLOSED');
                     return 'ok';
                 },
             };
+            // 画面に戻った・オンラインに戻ったとき、再接続の待ち（最大 30 秒）を飛ばしてすぐつなぎ直す
+            wakers.set(channel, () => {
+                if (!active || connected || reconnect === undefined)
+                    return;
+                clearTimeout(reconnect);
+                reconnect = undefined;
+                attempt = 0;
+                void connect();
+            });
+            watchWake();
             reconnectors.set(channel, () => {
                 if (!active)
                     return;
