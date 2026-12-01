@@ -126632,7 +126632,15 @@ function sessionApps(resolved, permissions, isAnonymous = false, onlyApp) {
   })).filter((app) => app.kind === "web" && app.canOpen);
 }
 async function issueForAccount(adapters, input2) {
-  const resolved = activeOrThrow(await adapters.registry.resolve({
+  async function timed(stage, action2) {
+    const start = performance.now();
+    try {
+      return await action2();
+    } finally {
+      input2.onTiming?.(stage, Math.round(performance.now() - start));
+    }
+  }
+  const resolved = activeOrThrow(await timed("resolve", () => adapters.registry.resolve({
     projectId: input2.projectId,
     environment: input2.environment,
     environmentId: input2.environmentId,
@@ -126640,7 +126648,7 @@ async function issueForAccount(adapters, input2) {
     userId: input2.userId,
     jti: null,
     cost: EXCHANGE_COST
-  }));
+  })));
   if (resolved.app.kind !== input2.kind)
     throw new GatewayError("FORBIDDEN", `expected a ${input2.kind} App`);
   const target = {
@@ -126653,20 +126661,20 @@ async function issueForAccount(adapters, input2) {
     testGrantId: null
   };
   const globalUserId = `${input2.issuer}:${input2.userId}`;
-  const db = await adapters.turso.connect(resolved.db);
-  const user = await bootstrapProjectUser(db, {
+  const db = await timed("connect", () => adapters.turso.connect(resolved.db));
+  const user = await timed("bootstrap", () => bootstrapProjectUser(db, {
     globalUserId,
     displayName: resolved.user.displayName,
     defaultRoles: resolved.defaultRoles,
     requestId: input2.requestId,
     appSlug: input2.appSlug,
     now: adapters.clock()
-  });
-  const actor = await loadProjectActor(db, user.id, [], resolved.user.bootstrap);
+  }));
+  const actor = await timed("actor", () => loadProjectActor(db, user.id, [], resolved.user.bootstrap));
   if (!actor)
     throw new Error("bootstrapped project user disappeared");
   assertAppAccess(resolved, actor.permissions);
-  const issued = await issue5(adapters, target, {
+  const issued = await timed("issue", () => issue5(adapters, target, {
     projectUserId: user.id,
     globalUserId,
     displayName: actor.displayName,
@@ -126675,7 +126683,7 @@ async function issueForAccount(adapters, input2) {
     resolved,
     issuedBy: input2.issuedBy,
     ...input2.metadata ? { metadata: input2.metadata } : {}
-  });
+  }));
   return { issued, resolved };
 }
 async function issue5(adapters, target, subject) {
@@ -127169,6 +127177,7 @@ function registerMcpRoutes(app, adapters, options2) {
       const startedAt = performance.now();
       const grant = await adapters.registry.mcpTokenCheck({ grantId, userId });
       const grantMs = performance.now() - startedAt;
+      const stages = {};
       const { issued, resolved } = await issueForAccount(adapters, {
         projectId: grant.projectId,
         environment: grant.environment,
@@ -127179,14 +127188,18 @@ function registerMcpRoutes(app, adapters, options2) {
         kind: "mcp",
         requestId: c2.get("requestId"),
         issuedBy: "mcp",
-        metadata: { mcp_grant_id: grantId }
+        metadata: { mcp_grant_id: grantId },
+        onTiming: (stage, durationMs) => {
+          stages[stage] = durationMs;
+        }
       });
       const totalMs = performance.now() - startedAt;
       if (totalMs >= 3000) {
         console.warn("mcp token issuance slow", {
           grantMs: Math.round(grantMs),
           issueMs: Math.round(totalMs - grantMs),
-          totalMs: Math.round(totalMs)
+          totalMs: Math.round(totalMs),
+          stages
         });
       }
       const body = {
