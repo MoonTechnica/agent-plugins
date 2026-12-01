@@ -1,6 +1,6 @@
 ---
 name: fdpocket-app-integrations
-description: api / jobs、利用者のデータを扱うバックグラウンド処理、外部 API、秘密、開発用モックを実装するときに使う。
+description: Gmail など利用者の外部アカウント連携、外部 API、api / jobs、秘密、開発用モックを実装するときに使う。
 ---
 
 # API・バックグラウンド処理・外部サービス
@@ -37,7 +37,13 @@ description: api / jobs、利用者のデータを扱うバックグラウンド
 
 ## 外部アカウントのデータを使う場合
 
-Google/Microsoft・Slack・Notion・Dropbox・Box・Salesforce・HubSpotの本人が接続したデータは `client.connections` を使う（spec.md §3.10）。`capabilities.connections` に対象サービスと `fdpocket-read` を宣言し、画面のタップから `request` → 許可後に `read`。OAuthフロー・Nangoキー・Provider tokenを生成コードで管理しない。APIからは本人の起動を引き継ぐ `server.asUser(request).connections.read` だけを使う。無人jobs/cronには個人接続を渡さない。一覧はcursorでページングし、実データを生成Agentやログへ自動投入しない。
+Google / Microsoft・Slack・Notion・Dropbox・Box・Salesforce・HubSpot の本人データを読むには `client.connections` を使う。対応サービスと操作は `spec.md` §3.10 を確認する。接続画面とミニアプリへの許可は FDPocket が管理し、OAuth の資格情報とトークン更新は Nango が管理する。作者に OAuth アプリ登録や Nango キーの設定を求めず、OAuth URL・アクセストークン・リフレッシュトークンを生成コードに持ち込まない。
+
+1. `infra/project.yaml` の画面 App の `capabilities.connections` にサービス ID と `fdpocket-read` を宣言する。Gmail の ID は `google-mail`。
+2. 「Gmail を接続」などのボタンから `client.connections.request('google-mail')` を呼ぶ。FDPocket の画面で利用者が接続先と読み取り範囲を確認する。取消で返る `null` は接続していない状態として扱う。
+3. 許可後は `client.connections.read(grantId, { operation: 'list', limit: 25 })` で読む。`nextCursor` があれば、同じ条件で `cursor` を指定して次を読む。本人の起動を引き継ぐ API では `server.asUser(request).connections.read` を使う。無人の jobs や cron から個人接続を使えない。実データを制作エージェントやログへ自動投入しない。
+
+許可取消や接続解除で読み取りが拒否されたら、利用者がボタンから改めて許可できるようにする。Gmail の手動再接続が成功すると、以前の接続とその接続への許可が失効する。新しい接続ではミニアプリごとに改めて許可が必要。通常のトークン更新は Nango が処理する。
 
 ## 独自の外部APIを使う場合
 

@@ -64,7 +64,7 @@
 | `$fdpocket-app-auth` | ログイン・外部会員の登録・受付範囲・本人 ID を決めるとき |
 | `$fdpocket-app-storage` | ファイル（画像・添付・書類）を扱うとき |
 | `$fdpocket-app-search` | キーワード検索・検索ボックス・横断検索・「探す」を入れるとき（全文検索。`@@platform.search` と `ftsMatch`） |
-| `$fdpocket-app-integrations` | 外部 API・api / jobs・秘密・利用者のデータを扱うバックグラウンド処理を作るとき |
+| `$fdpocket-app-integrations` | 利用者が接続した Gmail・カレンダーなどのデータを読むとき。外部 API・api / jobs・秘密を扱うときも使う |
 | `$fdpocket-app-notifications` | 通知テンプレート・利用者の同意・サーバーからの送信を扱うとき |
 | `$fdpocket-app-ai` | AI の機能（要約・下書き・分類・チャット・画像や PDF の読み取り）を入れるとき |
 | `$fdpocket-app-python` | 利用者の権限で DB・Storage を扱うバックグラウンド処理や、GPU を使う処理を作るとき |
@@ -221,7 +221,9 @@ AI・GPU を実際に使った費用はチャットの持ち主が払う。詳�
 | 管理画面が要るか | 利用者が「管理」「運営」「承認」「ユーザーの権限」を頼んだとき、または他人のデータを扱う役割があるときだけ作る（`$fdpocket-app-admin`） |
 | 依頼に無い機能を足したい | 足さない（`design/brief.md` の「作らないもの」に書く）。ただし必須チェック（§3）は入れる |
 | spec と記憶が食い違う | **spec と SDK の型が正本** |
-| 外部サービスとの連携・通知を頼まれた | api / jobs と `network` / `secrets` / 通知テンプレートで作る（spec §2・`$fdpocket-app-integrations`・`$fdpocket-app-notifications`）。秘密の値は作者が管理画面で入れるので、必要な秘密の名前と入れ方を `notes` に書く |
+| 利用者自身の Gmail・カレンダーなどからデータを読みたい | FDPocket の `client.connections` を使う（spec §3.10・`$fdpocket-app-integrations`）。画面 App で読み取りを宣言し、利用者の操作から接続と許可を求める。OAuth と資格情報は FDPocket と Nango が管理する |
+| 作者が契約した外部 API を使う | api / jobs と `network` / `secrets` で作る（spec §2・`$fdpocket-app-integrations`）。作者が管理画面で設定する秘密の名前と手順を `notes` に書く |
+| FDPocket の通知を送りたい | 通知テンプレートと利用者の同意を使う（`$fdpocket-app-notifications`） |
 | 受付を返してから独立して仕事を進める | 処理時間にかかわらず `jobs.schedule` で登録する。本人のデータが要るなら本人として登録し、宛先で `jobs.data` と `forJob` を使う。中断しても成立する補助処理には Worker の `ctx.waitUntil(task)` を使える（spec §3.2a・`$fdpocket-app-integrations`） |
 | AI の機能を頼まれた | `client.ai`（spec §3.8・`$fdpocket-app-ai`）。費用は使った利用者のクレジット。作者の API キーで特定の AI を使うと頼まれたときだけ `$fdpocket-app-integrations` |
 | GPU が要る AI の処理・Python のライブラリ（PyTorch・transformers など）が要る処理を頼まれた | `kind: python` の App（spec §2・§3.9・`$fdpocket-app-python`）。費用は依頼した利用者のクレジット |
