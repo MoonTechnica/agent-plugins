@@ -5,7 +5,7 @@ description: ミニアプリの画面を作る。shadcn の部品（packages/ui�
 
 # 画面を作る
 
-*この Skill は技術的な約束（ルート・データ・状態・スマホ幅）。幅ごとの形（タブレット・PC）は `$fdpocket-app-responsive`。**見た目**（色・余白・画面の型・自分の画面の確認）は `$fdpocket-app-visual`。画面を作る・直すときは両方を使う。*
+*この Skill は技術的な約束（ルート・データ・状態・スマホ幅）。React の書き方は `$fdpocket-app-react`、データが増えたときの原則（ページング・取る列・一括処理）は `$fdpocket-app-scale`、部品設計のパターンは `$fdpocket-app-react-patterns`、安全は `$fdpocket-app-security`、業務の記録の型は `$fdpocket-app-business-patterns`。幅ごとの形（タブレット・PC）は `$fdpocket-app-responsive`。**見た目**（色・余白・画面の型・自分の画面の確認）は `$fdpocket-app-visual`。画面を作る・直すときは両方を使う。*
 
 ## 1. 構成
 
@@ -58,7 +58,7 @@ function TaskList({ workspaceId }: { workspaceId: string }) {
 }
 ```
 
-- 増えうる一覧は**必ずページング**する。スマホの一覧は「もっと見る」ボタン（無限スクロールにするならボタンも DOM に残す）。
+- 増えうる一覧は**必ずページング**する（原則と方式の選び方は `$fdpocket-app-scale` §2）。スマホの一覧は「もっと見る」ボタン（無限スクロールにするならボタンも DOM に残す）。
   `take` を付けずに全件を取らない（Gateway は 200 件で切る）。
 - 書き込みのフック（`useCreate` / `useUpdate` / `useDelete`）は関係するクエリを自動で読み直す。手で `invalidateQueries` しない。
 - 二重送信を防ぎたい作成（注文・申請）は `client.idempotent(key).db.<model>.create(...)` で送り、送信中はボタンを無効にする。

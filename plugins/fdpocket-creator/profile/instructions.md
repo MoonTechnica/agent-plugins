@@ -47,6 +47,11 @@
 | `$fdpocket-app-design` | **必ず・最初に**。依頼を「誰が・何のために・どの画面で・どのデータを」に分け、画面とデータの案を決める。企画ターン（`concept`）にする条件、必須チェック |
 | `$fdpocket-app-data-model` | **データに触れるとき必ず**。ZModel とポリシーの書き方・保護する列・Workspace と Role、migration（`kit db migrate`・`migrations/`）、`masters.ts`、`seed.ts` |
 | `$fdpocket-app-ui` | **必ず**。画面の作り方（shadcn・Tailwind・スマホ幅とキーボード・5 つの状態・一覧のページング・エラーの出し方） |
+| `$fdpocket-app-react` | **画面のコンポーネント・フックを書く・直すとき必ず**（`$fdpocket-app-ui` と一緒に）。コンポーネントの分け方と合成、状態の置き場（URL・サーバー・フォーム）、Effect を書かない原則、測ってからのメモ化、Suspense とエラー境界、フォーム、よくある落とし穴 |
+| `$fdpocket-app-react-patterns` | コンポーネントの設計で迷ったとき・新しい部品や機能のまとまりを作るとき。合成（compound・slot・`asChild`）、カスタムフック、制御と非制御、状態機械、Context の分け方、URL を状態に、ダイアログ・表・Undo、機能ごとのフォルダー、アンチパターン |
+| `$fdpocket-app-business-patterns` | **業務の記録（受注・申請・在庫・請求・顧客）を扱うとき必ず**。状態遷移、承認、監査ログ、アーカイブ、同時編集（`version`）、二重実行、採番、金額、日付、CSV、添付・下書き・通知、マスタ、個人情報、migration の安全 |
+| `$fdpocket-app-security` | **画面・API・ファイル・取り込みを作る・レビューするとき必ず**。権限は画面でなくポリシーとサーバーで守る・他人の行に届かない確認（IDOR）・入力の検証・XSS・遷移先・ファイル・秘密・CSV・ログ・回数の制限 |
+| `$fdpocket-app-scale` | **一覧・集計・検索・インポート / エクスポート・ダッシュボード・ファイルを扱うとき必ず**。**一覧は最初からページング（`take` の無い `findMany` を書かない）**、全件取得の禁止、取る列を絞る、index、集計はサーバーで、一括処理は分割とジョブ、上限、失敗と再試行 |
 | `$fdpocket-app-visual` | **画面を作る・直すとき必ず**（`$fdpocket-app-ui` と一緒に）。方向を 3 行で決める → トークン（`--brand-hue`）と部品で組む → `kit shot` で撮って見て直す。クラウドでも手元でも同じ手順 |
 | `$fdpocket-ui-ux-pro-max` | `$fdpocket-app-visual` から使う。業種に合う色・書体・スタイル・119 の UX 指針を `search.py` で検索する（Python のみ・ネット不要） |
 | `$fdpocket-ios-design-guidelines` | `$fdpocket-app-visual`・`$fdpocket-app-ux-patterns`・`$fdpocket-app-design-review` から使う。Apple HIG の規則。スマホ幅の画面の型（ナビ・戻る・一覧・詳細・シート・押せる大きさ）を決める・採点するとき、該当する章を読む |
