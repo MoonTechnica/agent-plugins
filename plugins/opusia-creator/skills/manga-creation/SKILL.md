@@ -1,35 +1,35 @@
 ---
 name: manga-creation
-description: Create, review, and hand off right-to-left manga and vertical-scroll WEBTOON in Opusia, with HTML storyboards, editable balloons, and artwork generated for each format.
+description: Plan, storyboard, draw, letter, review, adapt, and deliver page manga and vertical-scroll webcomics or WEBTOON. Use for ネーム, コマ割り, 見開き, 漫画, 縦読み, comic pacing, page-to-panel drawing prompts, balloon layout, hand-inked manga, consistent generated artwork, reducing AI-looking image artifacts, monochrome or color art, manga-to-Webtoon conversion, and Opusia comic editing.
 ---
 
-# 漫画ネーム制作
+# 漫画・Webtoon制作
 
-最初に媒体を決める。WEBTOONでは[縦スクロール制作](references/webtoon.md)を先に読み、ネームで各区間の演出・余白・つなぎ方を決めてから作画する。隣接区間を並べてスマホ幅で読み、継ぎ目と見せ場の出現順を直してから完成とする。以下のページ・見開きの手順は右開き漫画に使う。
+## 制作手順
 
-1. 読者、ジャンル、尺、画風、右開きの開始面を確定する。連作では前話の結末を読み、キャラの状態と未回収の約束を引き継ぐ。
-2. 登場人物・場所・衣装・小道具の ID と参照を揃える。Opusia では `art-director` のキャラシ、背景マスター、ラインナップ、画風マップを再利用する。
-3. 各ページの役割、見開きの見せ場、めくり前の問いと次面の答えを書く。視点人物が知る情報と読者が知る情報を分ける。
-4. コマ割りとカメラを決め、人物の位置、目線、動作とセリフを同時にラフに置く。セリフを組むときは[吹き出しと写植](references/dialogue-and-balloons.md)を読み、読み順、改行、文字の余白を決める。紙面を縮小して視線を追う。
-5. [HTML の契約](references/html-authoring.md) に従い、一話を一つの HTML として保存する。テンプレートは [starter.html](assets/starter.html)。特殊なコマは SVG で記述し、吹き出しは別レイヤーに置く。
-6. 単ページ、見開き、一覧でブラウザ表示し、全ページ・全見開きを撮る。 [品質基準](references/quality.md) で見つけた問題を修正し、修正後を再撮影する。
-7. 承認された構図から作画用 PNG と JSON を出す。[画像生成への引き渡し](references/image-generation.md) に従い、コマ／ページ／見開きの単位を選ぶ。生成環境がある場合は画像を受け取り、下絵の上、吹き出しの下に置く。
-8. 完成候補はセリフを隠して読み、道具・手元・動作の結果が前後でつながるか確かめる。サムネイルで見せ場、原寸でペン入れと小道具を確認する。背景の細線が主役と競合する箇所を直し、吹き出しを再調整する。次話へ残す設定・衣装・時系列・持ち物を短く記録する。
+1. **企画**。読者、ジャンル、作品形式、言語、読む方向、尺、画風、公開・入稿先を定める。読み切りは読後に残す変化、連載は今話の決着と次話へ持ち越す問いを決める。前話の人物の状態、時系列、未回収の約束を引き継ぐ。
+2. **脚本**。各場面で誰が何を望み、どう選び、何が変わるかを決める。各ビートは「読者に見せる事実・推測させる事実・まだ隠す事実」と、絵・セリフ・効果音の役割まで書く。[ネームの演出](references/storytelling.md)
+3. **ネーム**。ページ・見開き（Webtoonでは区間）の役割を決め、一コマずつ描く瞬間と読み順を記録する。人物、視線、動作、吹き出し、効果音を同時にラフで置く。右開き漫画は実際の開始面と綴じを決め、めくり前後と見開きで確認する。Webtoonはスマホの画面内に入る範囲と見せ場までの距離を確認する。両方作る場合はビートと台詞を共有し、配置は媒体ごとに組む。[紙面設計](references/layout.md) ・ [縦スクロール制作](references/webtoon.md) ・ [ページ漫画とWebtoonの相互展開](references/adaptation.md)
+4. **作画と写植**。ページの狙いと、ページ番号付きのコマ指示を同じ版のネームPNGと一緒に渡す。人物は棒人間のアタリで重心・関節を示し、必要な手と表情だけ足す。越境・効果線はネームに描き、位置や範囲を指示に記す。[ネームから作画プロンプトを組む](references/name-to-art.md) 人物・場所・衣装・小道具の参照を揃え、各コマの焦点、シルエット、明暗、背景の情報量を決める。セリフと原画を編集可能な状態で持ち、媒体ごとに組み直す。[作画と効果](references/drawing.md) ・ [吹き出しと写植](references/dialogue-and-balloons.md)
+5. **実読と納品**。ネームと完成稿をそれぞれ、誘導表示を隠し、対象の紙面・リーダー・スマホ寸法で通読する。飛んだコマ、話者違い、見せ場の先読み、動作の断絶、行の見切れを位置付きで直し、前後を含めて再読する。書き出したファイルでもページ順や継ぎ目を確認する。[品質確認](references/quality.md) ・ [印刷・電子・翻訳の納品](references/delivery.md)
 
-**写植の完了条件（必須）**。納品物・作例・スクリーンショットに載るすべてのセリフを、読者が見る寸法で実際にレンダリングして読む。不自然な改行、見切れ、輪郭に近すぎる文字を見つけたら、吹き出しの幅・高さ・配置と文字サイズを調整し、必要に応じて文節で改行を指定する。修正後に同じ表示で全行を読み直し、問題が解消するまで提出しない。縦読みはスマホ幅とWeb・デスクトップのリーダーで確認する。 [写植の仕上げ手順](references/dialogue-and-balloons.md#仕上げの確認)
+## Opusiaで制作する
 
-- 物語、テンポ、ショット、連続性 → [ネームの演出](references/storytelling.md)
-- 変形ゴマ、越境、視線、見開き → [紙面設計](references/layout.md)
-- 人物、背景、描き文字、効果 → [画面の要素](references/drawing.md)
-- 吹き出しの位置、形、尾、文字サイズ、長いセリフ → [吹き出しと写植](references/dialogue-and-balloons.md)
-- 調査経緯と採用判断 → [出典](references/research-sources.md)
+エージェントが企画から納品まで担当する場合は、[MCPとCLIを使う制作手順](references/agent-workflow.md)を最初に読む。
 
+- 作画前に[設定素材を揃える](references/agent-workflow.md#設定素材を揃える)。同じプロジェクトの映像・漫画で確定したキャラシ、背景、小物、衣装を元の素材IDで使い、不足分は `art-director` の手順で用意する。
+- [HTML の契約](references/html-authoring.md) に従い、一話を一つの HTML に保存する。[ページ漫画テンプレート](assets/starter.html) を使い、特殊なコマは SVG、吹き出しは別レイヤーで扱う。縦読みの属性と区間指定は[縦スクロール制作](references/webtoon.md#ネームでスクロールを設計する)に従う。
+- ページ漫画は単ページ・見開き・一覧、縦読みは隣接区間をつないだスマホ幅と広いリーダーで確認する。ネーム確定後、作画用PNGと生成欄の下書きを照合する。ネームの役割、ページ・コマの対応、越境や効果の指定を補ってから生成し、採用候補は吹き出しの下に置く。[画像生成への引き渡し](references/image-generation.md)
+- 画風の指定がない白黒のページ漫画では、初回の作画プロンプト冒頭に `Japanese manga-style` を置く。候補を読んで調整が必要なコマを特定し、[手描きのページ漫画に仕上げる](references/hand-drawn-manga.md)に沿って線や背景を指定する。
+- 漫画・Webtoonの生成画で人物、手、光、線、質感、色に違和感が出たら、[生成作画の違和感を見つけて直す](references/image-art-direction.md)を使って修正範囲を決め、候補を比較する。
+- 写植では全セリフを納品寸法で実際にレンダリングする。不自然な改行、見切れ、余白不足は、枠・文字サイズ・文章を組み直して同じ寸法で再確認する。[写植の仕上げ手順](references/dialogue-and-balloons.md#仕上げの確認)
+- 技法の根拠、適用範囲、調査先は[出典](references/research-sources.md)を参照する。
 
 ## Opusiaで共同編集する
 
 1. list_comic_episodes で対象の話を選ぶ。get_comic_episode の include_html を false にすると版とページ構成だけを確認できる。コマ割り・SVG・見開き構成を変えるときは話のHTMLを読み、put_comic_episode に更新HTMLと episode_id、読み取った base_version を渡す。新しい話はIDと版を省いて作る。
 2. 吹き出しの追加には add_comic_balloon、修正には update_comic_balloon を使う。どちらもページ番号（WEBTOONではセクション番号）と読み取った版を渡す。追加結果に次の操作で使う吹き出しIDと版が返る。日本語は原則縦書きにし、短いセリフは作例・スクリーンショットでも一列に収める。改行が不自然な場合は本文を変えず、吹き出しの寸法や文字サイズ・折り返しを調整する。「っ」などの文字も含め一字ずつ目視で確認する。
-3. 既存の画像生成ツールで作画し、採用する画像素材IDを apply_comic_artwork へ渡す。見開き全体に一枚を採用するときは spread=true。生成時の指示と参照素材は生成履歴に残り、ページまたは見開きのAIキャンバスで再編集できる。吹き出しは別レイヤーに置く。
+3. 既存の画像生成ツールで作画し、採用する画像素材IDを apply_comic_artwork へ渡す。見開き全体に一枚を採用するときは spread=true。生成時の指示と参照素材は生成履歴に残り、採用した作画のAIキャンバスで再編集に使える。候補の素材IDを控え、採用後に紙面を再読み込みして吹き出しとの重なりを確認する。
 4. 版が進んでいたら最新版を取り直し、人の変更を含めて編集する。Web版とデスクトップ版は同じプロジェクト文書を開く。開いている画面には「話を再読み込み」で取り込める。
 
 ### PDFとEPUBの納品

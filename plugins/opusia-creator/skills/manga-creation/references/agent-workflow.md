@@ -1,0 +1,50 @@
+# エージェントによる漫画・Webtoon制作
+
+## プロジェクトを開く
+
+Opusiaに接続してプロジェクトを選び、制作依頼の会話を開始または再開する。プロジェクトの制作方針、発注範囲、画像生成の経路と予算を確認する。ローカルのエージェントとプラグインは同梱CLIを使える。Managed Agentではプロジェクトにこのスキルが登録されていることも確認する。作画の前に、実行環境でNode.js、`playwright-core`、ChromeまたはChromiumが利用できることを確認する。導入と実行コマンドは[書き出し](#保存した版を書き出す)を参照する。
+
+|工程|エージェントが行うこと|完了の確認|
+|---|---|---|
+|企画・脚本|作品の形式、読者、尺、納品形式を定め、場面とビートから台割りまたは縦読みの区間を設計する。シリーズ設定・人物設定をプロジェクトに残す場合は `put_document` で対応する既存の文書形式を使う|今回の話で何が変わり、最後に何を読ませるかが決まっている|
+|ネーム|既存話は `list_comic_episodes` と `get_comic_episode` で特定する。MCPが返す `format`、`sheets`、`version` を使う。SVGと別レイヤーの写植を含むHTMLを `put_comic_episode` で保存する|ページ・見開きまたは区間の順序が正しく、話ごとに漫画かWebtoonを選べる|
+|設定素材|ネームに登場する人物・衣装・場所・時間帯・小物を洗い出し、映像・既刊の確定素材を再利用する。足りない資料を揃える|各ページ・区間で必要な参照の素材IDが分かる|
+|作画|対象単位の `reference` でPNGと作画指示を取り出し、ページの狙いとコマごとの補足を添える。下記の生成手順で候補を画像素材として登録する|素材プレビューでネームと照合し、ぶち抜き・構図・効果・空きが読める|
+|採用・写植|`apply_comic_artwork` で素材IDを対象のページ・区間に採用する。見開きは `spread=true`。 `add_comic_balloon`／`update_comic_balloon` で話者の順、文字、位置、組み方向を調整する|保存した版を読み直し、採用画像、描き文字、吹き出しを重ねた状態で確認した|
+|書き出し・納品|最新版のHTMLを取得し、`review` で紙面と写植を確認して `deliver` で指定形式のファイルを作る。読み手が開ける成果物のリンクを返す|実ファイルのページ・区間順、見開きの中央、縦読みの継ぎ目を確認し、話IDと書き出した版を控えた|
+
+既存話を更新する操作には読み取った最新版を渡す。同じ話へ複数の候補を反映するときは採用を順に適用し、返った版を次の更新に使う。競合が返ったら最新版を読み、対象と人の編集を突き合わせ、既存の候補素材IDを再利用する。漫画版とWebtoon版を同じプロジェクトで作るときはそれぞれ別の話として保存し、設定資料や作画素材を共有する。
+
+## 設定素材を揃える
+
+1. 台割りや縦ネームから、人物と衣装、場所と時間帯、繰り返し出る背景、手で扱う小物、車両などの固有物をページ・区間ごとに拾う。人物の身長差や、手掛かりになる道具の見え方まで必要に応じて記録する。映像制作の設定素材を扱う `art-director` の素材分解と確認手順を使う。
+2. 同じプロジェクトの `list_slots` と `resolve_slot` でキャラシ、衣装、背景・小物シートの確定版を探す。スロット外の背景マスターや静止画は `search_assets` をプロジェクト全体・画像・`excluded=false` で検索する。ショートアニメなどの動画タイムラインで使った画像もここで確認する。 `get_asset_preview` で見た目と用途を照合し、使える素材は元の素材IDのまま参照する。
+3. 必要な人物・衣装、場所と時間帯、固有小物の参照が足りない場合は、先に設定文書を作るか既存文書を更新する。 `art-director` に沿って `generate_material_sheet` またはローカル生成で不足分を用意し、確認した候補を `bind_material_sheet` で確定する。映像と共通の資料はプロジェクトの共通素材として使い、漫画専用の差分が必要なら元の素材を参照した別素材として保存する。
+4. 作画ではネームPNGを構図の参照にし、各ページ・区間で使う画像素材IDをモデルの参照入力に指定する。必要に応じてネームの `data-comic-asset` に対象と素材IDを記録する。色付きのアニメ素材から白黒漫画を作る場合は、顔・髪・衣装・場所の構造・小物の形を引き継ぎ、トーンや線の仕上げは漫画の作画指示で指定する。
+
+## 作画とアセット登録
+
+1. `get_comic_episode` で保存済みネームのHTMLを取り出し、`reference` を実行する。返ったJSONの `prompt` はStudioと同じ下書き。[ネームから作画指示を組む](name-to-art.md) に沿って対象単位の狙い、コマID、越境と効果を明記する。
+2. 作画参照PNGは `create_upload_ticket` → 発行されたURLにPUT → `register_upload` でプロジェクトへ登録する。素材名に話・ページ・ネームの版などを含め、同じ参照を使う再試行では既存の素材IDを使う。
+3. レイアウト参照付きの作画は、既存のページ用キャンバスを再利用するか、`create_canvas` で対象単位の画像キャンバスを用意する。`create_canvas_nodes` に空の画像ノードを渡し、得た `canvas_node_id` を生成依頼へ渡す。ページのHTMLと同じキャンバスにしたい場合は、対象シートの `data-canvas-id`（見開きの片面は `data-right-canvas-id`／`data-left-canvas-id`）を最新のHTMLに保存する。
+4. 作品に生成モデルの指定があれば優先する。Opusia側でモデルを選ぶ場合は、指定がなければ画像参照に対応する GPT Image 2.6 を第一候補にし、`get_model_capabilities` で入力要件を確かめる。CodexのACPやプラグインで標準の画像生成が使える場合は、標準ツールを使う。レイアウト参照を最初に渡し、追加素材の役割を指定する。Codexローカル生成は `start_local_generation` → Codex標準の画像生成 → アップロード → `complete_local_generation`。サーバー生成を選んだ場合は `generate_asset` → `get_generation_status` または `wait_for_generations` を使う。
+5. `get_asset_preview` で候補を確認し、採用素材を `set_canvas_confirmed` と `apply_comic_artwork` で記録する。吹き出しや効果文字はネームのレイヤーを使い、修正ごとに重ねた画面を見直す。
+
+## 保存した版を書き出す
+
+スキルのフォルダに移動して `node scripts/comic.mjs` を使う。開発リポジトリでは同じCLIを `devenv shell -- comic` で起動する。Node.jsから `playwright-core` が見つからない場合はスキルと同じ作業環境に導入し、`COMIC_CHROME` に利用できるChromeの実行ファイルを指定するか、PlaywrightのChromiumを導入する。クラウドで実行する場合もファイルを保存でき、ブラウザを起動できる環境が必要。
+
+```sh
+node scripts/comic.mjs reference episode.html spread:8 spread-8-9
+node scripts/comic.mjs review episode.html spread:8 proof.png
+node scripts/comic.mjs deliver episode.html pdf manga.pdf
+node scripts/comic.mjs deliver episode.html pdf-spreads manga-spreads.pdf
+node scripts/comic.mjs deliver episode.html epub manga.epub
+node scripts/comic.mjs reference webtoon.html 1 section-1
+node scripts/comic.mjs deliver webtoon.html canvas webtoon-CANVAS.zip
+node scripts/comic.mjs deliver webtoon.html html webtoon-reader.html
+```
+
+`reference` は作画参照PNGとプロンプトJSON、`review` は採用画像と写植を重ねたPNG。対象はページ番号または区間番号で指定し、見開き全体は `spread:` に片側のページ番号を続ける。`deliver html` は両形式で閲覧用HTMLを作る。書き出しには採用画像と必要なフォントを内包した保存済みHTMLを使う。公開先の仕様に従い、依頼された成果物を作る。 [Playwright・PDFとスクリーンショット](https://playwright.dev/docs/api/class-page) ・ [WEBTOON CANVAS・投稿手順](https://webtooncanvas.zendesk.com/hc/en-us/articles/18556588863380-How-to-Publish-on-WEBTOON)
+
+PDFをプロジェクト資料として求められた場合は `application/pdf` のアップロード券と `register_upload` を使い、話の素材IDと書き出し時の版を記録する。EPUB・CANVAS用ZIP・閲覧用HTMLは実行環境のファイル納品として共有する。汎用アップロードのZIP・HTMLはHyperFrames用の素材種別なので、漫画の納品物の登録には使わない。処理環境で指定形式を書き出せない場合は、保存済みのエピソードと完了した工程、具体的な実行環境の制約を伝える。

@@ -10,8 +10,12 @@ HTML は携帯可能な制作ファイル。 `<!-- comic:styles -->` と `<!-- c
 
 各話の作画設定は `main[data-comic]` の直下に保存する。`<aside data-comic-style hidden>黒ベタと薄い網トーン</aside>` に画材・仕上げ、`<aside data-comic-drawing hidden>横長の目、角のあるあご、長い手足</aside>` に絵柄の特徴を記す。作品設定や場面情報を記す `data-comic-brief` と併用する。アプリの「作画設定」からも編集できる。MCP・ACP・プラグインからは話の HTML を取得し、同じ要素を更新して保存する。
 
-コマ枠より上に置いた越境人物は、その人物の `data-panel-ref` で対象コマを指定する。視線の先は人物・小道具・画面外方向のいずれかを `data-gaze` に書く。ショットは `data-shot="close"`、角度は `data-angle="profile"` のように併記する。ノドをまたいで描いた共有コマは `data-technique="partial-spread"` または `full-spread` を指定する。
+コマ枠より上に置いた越境人物は、その人物の `data-panel-ref` で対象コマを指定する。人物の演技は、`data-bones` に重心と関節、`data-hands` に左右の手・指・接点、`data-expression` に眉・目・口、`data-gaze` に見る対象を記す。これらは任意で、画角に含まれる情報を必要に応じて書く。ショットは `data-shot="close"`、角度は `data-angle="profile"` のように併記する。ノドをまたいで描いた共有コマは `data-technique="partial-spread"` または `full-spread` を指定する。
+
+コマの技法と人物属性はネームの構造と引き継ぎJSONに残り、Studioで作画指示にも展開される。[生成欄に自動で入る情報と補い方](name-to-art.md#現行のopusiaに情報を渡す)を参照。効果線は紙面直下のSVG内にパス・線で描き、描き文字の `data-sfx` や作画補助の `.guide` とは別の層に置く。
 
 同じフォルダを Skill ローダーの探索パス（例 `.agents/skills/manga-creation`）へ配置する。Opusia の ACP とプラグインパッケージの公開対象は既存レジストリ経由。リポジトリ内では `devenv shell -- comic build SOURCE OUTPUT` を使う。
 
 配布版では Node.js で `node scripts/comic.mjs build SOURCE OUTPUT` を実行する。HTML のビルドに追加ライブラリは不要。撮影・検査・PDF では Playwright Core と Chromium を使う。必要に応じて展開したフォルダで `npm install --no-save playwright-core`、`npx playwright-core install chromium` を実行する。既設の Chrome や Chromium を使う場合は、実行ファイルを `COMIC_CHROME` で指定する。
+
+保存済みのHTMLからStudioと同じ作画参照・プレビュー・納品ファイルを作るには、同梱CLIの `reference`、`review`、`deliver` を使う。[エージェントの書き出し手順](agent-workflow.md#保存した版を書き出す)

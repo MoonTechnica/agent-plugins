@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+const rendererPath = fileURLToPath(new URL('./comic-renderer.generated.js', import.meta.url))
 const asset = (name) => readFile(new URL(`../assets/${name}`, import.meta.url), 'utf8')
 
 export function spreads(count, start) {
@@ -75,79 +76,52 @@ async function launchBrowser() {
 }
 
 
-async function exportPdf(input, output, layout) {
-  if (!['pages', 'spreads'].includes(layout)) throw new Error('PDF layout must be pages or spreads')
+async function runWorkflow(action, input, target, output) {
   const html = await readFile(input, 'utf8')
   const browser = await launchBrowser()
   try {
-    const page = await browser.newPage({ viewport: { width: 1600, height: 1100 } })
-    await page.setContent(`<!doctype html><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:">
-<style>
-@page { size: 200mm 275mm; margin: 0; }
-@page comic-wide { size: 400mm 275mm; margin: 0; }
-@media print {
-  html, body { margin: 0; padding: 0; background: white; }
-  #comic-print { width: 100%; max-width: none; margin: 0; padding: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .printed-sheet { width: 200mm; display: flow-root; contain: strict; height: 274.9mm; overflow: hidden; break-inside: avoid; }
-  .printed-sheet > :is(.comic-sheet, .comic-crop) { width: 200mm; height: 274.9mm; }
-  .printed-sheet[data-spread], .printed-sheet[data-spread] > .comic-sheet,
-  .printed-sheet .comic-crop > .comic-sheet { width: 400mm; height: 274.9mm; }
-  .printed-sheet .comic-crop[data-side="right"] > .comic-sheet { left: -200mm; }
-  .printed-sheet:not(:last-child) { break-after: page; }
-  .printed-sheet[data-spread] { page: comic-wide; }
-  .printed-sheet .guide { display: none !important; }
-  .printed-sheet .comic-sheet { container-type: normal !important; --comic-print-cqw: 2mm; }
-  .printed-sheet .comic-sheet[data-pages*=" "] { --comic-print-cqw: 4mm; }
-}
-</style><main id="comic-print" data-mode="clean"></main>`)
-    const sheets = await page.evaluate(({ html, layout }) => {
-      const source = document.createElement('template')
-      source.innerHTML = html
-      const root = document.querySelector('#comic-print')
-      const printUnits = (css) => css.replace(/(-?(?:\d+\.?\d*|\.\d+))cqw\b/g, 'calc($1 * var(--comic-print-cqw, 1cqw))')
-      const styles = Array.from(source.content.querySelectorAll('style'))
-      for (const style of styles) style.textContent = printUnits(style.textContent)
-      document.head.prepend(...styles)
-      const title = source.content.querySelector('title')
-      document.title = title?.textContent || 'Comic'
-      const sheets = source.content.querySelectorAll('main[data-comic] > .comic-sheet[data-pages]')
-      for (const sheet of sheets) {
-        for (const element of sheet.querySelectorAll('iframe, object, embed, link, meta, base, script, form, audio, video')) {
-          element.remove()
-        }
-        for (const anchor of sheet.querySelectorAll('a')) {
-          anchor.removeAttribute('href')
-          anchor.removeAttribute('xlink:href')
-        }
-        for (const element of sheet.querySelectorAll('[style]')) {
-          element.setAttribute('style', printUnits(element.getAttribute('style')))
-        }
-        if (sheet.hasAttribute('style')) sheet.setAttribute('style', printUnits(sheet.getAttribute('style')))
-        const pages = sheet.dataset.pages.trim().split(/\s+/)
-        const spread = pages.length === 2
-        const continuous = spread && layout === 'spreads'
-        for (const number of continuous ? [null] : pages) {
-          const printed = document.createElement('section')
-          printed.className = 'printed-sheet'
-          if (continuous) printed.dataset.spread = ''
-          if (spread && number !== null) {
-            const crop = document.createElement('div')
-            crop.className = 'comic-crop'
-            crop.dataset.side = number === pages[0] ? 'right' : 'left'
-            crop.append(sheet.cloneNode(true))
-            printed.append(crop)
-          } else printed.append(sheet.cloneNode(true))
-          root.append(printed)
-        }
+    const page = await browser.newPage({ deviceScaleFactor: 1 })
+    // A loopback origin enables the Web Crypto API used by the shared EPUB renderer.
+    // Fulfill it locally in Playwright and block every other request.
+    const origin = 'http://localhost/comic-renderer'
+    await page.route('**/*', (route) =>
+      route.request().url() === origin
+        ? route.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset="utf-8">' })
+        : route.abort())
+    await page.goto(origin)
+    await page.addScriptTag({ path: rendererPath })
+    const result = await page.evaluate(({ html, action, target }) =>
+      globalThis.prepareComic(html, action, target), { html, action, target })
+
+    if (result.data) {
+      const bytes = Buffer.from(result.data.slice(result.data.indexOf(',') + 1), 'base64')
+      if (action === 'reference') {
+        await writeFile(`${output}.png`, bytes)
+        await writeFile(`${output}.json`, JSON.stringify(result.metadata, null, 2) + '\n')
+      } else {
+        await writeFile(output, bytes)
       }
-      return root.children.length
-    }, { html, layout })
-    if (!sheets) throw new Error('No comic sheets to export')
-    await page.emulateMedia({ media: 'print' })
+      return
+    }
+
+    if (action === 'deliver' && target === 'html') {
+      await writeFile(output, result.markup)
+      return
+    }
+
+    await page.setViewportSize({ width: result.width ?? 1600, height: result.height ?? 1100 })
+    await page.setContent(result.markup)
     await page.evaluate(() => document.fonts.ready)
-    await page.pdf({ path: output, printBackground: true, preferCSSPageSize: true })
-    console.log(`PDF: ${sheets} sheets`)
+    if (action === 'review') {
+      const paper = page.locator('#preview > :is(.comic-sheet, .comic-crop)')
+      await paper.evaluate((element, height) => {
+        element.style.height = `${height}px`
+        element.style.overflow = 'hidden'
+      }, result.height)
+      await paper.screenshot({ path: output })
+    } else {
+      await page.pdf({ path: output, printBackground: true, preferCSSPageSize: true })
+    }
   } finally {
     await browser.close()
   }
@@ -288,24 +262,17 @@ figure{margin:0;text-align:center} img{display:block;width:100%;height:auto}
       await page.locator('#pages').screenshot({ path: resolve(directory, 'contact-pages.png') })
       await page.locator('#spreads').screenshot({ path: resolve(directory, 'contact-spreads.png') })
       await bundleReferences(input, directory, info.assets)
+      await page.addScriptTag({ path: rendererPath })
+      const finish = await page.evaluate(({ artStyle, drawingTraits }) =>
+        globalThis.comicImageInstructions(artStyle, drawingTraits), {
+        artStyle: info.artStyle ?? '',
+        drawingTraits: info.drawingTraits ?? '',
+      })
       await writeFile(resolve(directory, 'handoff.json'), JSON.stringify({
         schema: 'opusia.comic.handoff.v1', direction: 'rtl',
         artPrompt: [
           'Draw finished Japanese narrative manga. Use the first reference for layout and staging. Preserve framing, action, panel boundaries, gutters, and right-to-left reading order. Use additional references for character identity, setting, or the specified finish.',
-          'Make the page readable at thumbnail size. Give each panel a visual focus and keep a few recognizable landmarks that establish the location.',
-          ...(info.artStyle ? [
-            `Current episode art direction (apply to every panel): ${info.artStyle}`,
-            'Use this direction for medium, color, linework, texture and shadows throughout the page. Keep the focal action clear using contrast, edges and space appropriate to this style.',
-          ] : [
-            'Follow the requested medium and mark-making in the brief or designated style reference. For a default monochrome finish, use black ink, open white, solid-black shadows and limited flat gray screentone.',
-            'Give the main subject stronger contours and use selective interior lines. Simplify repeated scenery and distant detail into flat shapes. Use sparse effect lines to show direction or attention. Keep dense marks local to key beats and avoid all-over crosshatching and grain in this default finish.',
-          ]),
-          ...(info.drawingTraits ? [
-            `Drawing traits for this episode: ${info.drawingTraits}`,
-            'Keep these drawing traits consistent across shots, poses, expressions and panels. Keep each character’s identifying features distinct within this shared drawing style.',
-          ] : []),
-          'Default to monochrome manga artwork: black, white, and neutral gray. Use color only when the requested finish explicitly calls for color or a color palette for the final artwork. Reference colors alone, costume colors and lighting notes do not request color output.',
-          'Return artwork only. Leave open space for later lettering. Omit all balloons, including empty outlines and tails, as well as captions, dialogue, sound-effect lettering, guide labels and text.',
+          finish,
         ].join('\n'),
         ...info, captures,
       }, null, 2))
@@ -319,10 +286,16 @@ figure{margin:0;text-align:center} img{display:block;width:100%;height:auto}
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [action, first, second, third] = process.argv.slice(2)
   if (action === 'build' && first && second) await build(first, second)
-  else if (action === 'pdf' && first && second) await exportPdf(first, second, third ?? 'pages')
+  else if (action === 'pdf' && first && second) {
+    if (third && third !== 'pages' && third !== 'spreads') throw new Error('PDF layout must be pages or spreads')
+    await runWorkflow('deliver', first, third === 'spreads' ? 'pdf-spreads' : 'pdf', second)
+  }
+  else if (['reference', 'review', 'deliver'].includes(action) && first && second && third) {
+    await runWorkflow(action, first, second, third)
+  }
   else if (action === 'validate' && first) await inspect(first)
   else if (action === 'export' && first && second) await inspect(first, second)
   else if (action === 'panel' && first && second && third) await inspect(first, third, undefined, second)
   else if (action === 'proof' && first && second && third) await inspect(first, undefined, { image: second, output: third })
-  else throw new Error('comic build SOURCE HTML | comic validate HTML | comic pdf HTML PDF [pages|spreads] | comic export HTML DIRECTORY | comic panel HTML PANEL_ID PNG | comic proof HTML ART.png PNG')
+  else throw new Error('comic reference HTML PAGE_OR_SPREAD PREFIX | comic review HTML PAGE_OR_SPREAD PNG | comic deliver HTML FORMAT OUTPUT | comic build SOURCE HTML | comic validate HTML | comic pdf HTML PDF [pages|spreads] | comic export HTML DIRECTORY | comic panel HTML PANEL_ID PNG | comic proof HTML ART.png PNG')
 }
