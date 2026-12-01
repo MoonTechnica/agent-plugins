@@ -75813,10 +75813,9 @@ var init_erase2 = __esm(() => {
 });
 
 // frontend/packages/project-gateway/src/internal/role-grants.ts
-async function prepareRoleAuthorization(db, userId, bootstrap) {
+async function withRoleWriteConflict(operation) {
   try {
-    await ensureRoleGrantMetadata(db, bootstrap.legacyRoles);
-    await syncBootstrapRelations(db, userId, bootstrap);
+    return await operation();
   } catch (error151) {
     const code = typeof error151 === "object" && error151 !== null && "code" in error151 ? String(error151.code) : "";
     if (/^SQLITE_(BUSY|LOCKED)/.test(code))
@@ -75850,19 +75849,23 @@ async function ensureRoleGrantMetadata(db, roles) {
     known.add(role);
   cataloguedRoles.set(db, known);
 }
-async function syncBootstrapRelations(db, userId, bootstrap) {
+function bootstrapRoleChanges(column, identity2, bootstrap) {
   const roles = JSON.stringify(bootstrap.roles);
   const eligible = bootstrap.eligible ? 1 : 0;
-  const proof = 'NOT EXISTS(SELECT 1 FROM "_platform_role_provenance" p WHERE p."userId"=ur."userId" AND p."roleId"=ur."roleId")';
-  const inherited = 'NOT EXISTS(SELECT 1 FROM "_platform_bootstrap_grants" b WHERE b."userId"=ur."userId" AND b."roleId"=ur."roleId")';
-  const stale = `(${inherited} OR ?=0 OR r.name NOT IN (SELECT value FROM json_each(?)))`;
-  const candidates = `SELECT ur."userId",ur."roleId" FROM "UserProjectRole" ur JOIN "ProjectRole" r ON r.id=ur."roleId" WHERE ur."userId"=? AND ${proof} AND (EXISTS(SELECT 1 FROM "_platform_bootstrap_catalog" c WHERE c.name=r.name) OR NOT (${inherited}) OR EXISTS(SELECT 1 FROM "_platform_legacy_role_grants" l WHERE l."userId"=ur."userId" AND l."roleId"=ur."roleId"))`;
-  const changes = await db.execute({
-    sql: `${candidates} AND ${stale} UNION SELECT ?,r.id FROM "ProjectRole" r WHERE ?=1 AND r.name IN (SELECT value FROM json_each(?)) AND NOT EXISTS(SELECT 1 FROM "UserProjectRole" ur WHERE ur."userId"=? AND ur."roleId"=r.id) LIMIT 1`,
-    args: [userId, eligible, roles, userId, eligible, roles, userId]
-  });
-  if (changes.rows.length === 0)
-    return;
+  return {
+    sql: `WITH subject(id) AS (SELECT id FROM "User" WHERE "${column}"=?)
+          ${roleCandidates("(SELECT id FROM subject)")} AND ${stale}
+          UNION ALL SELECT subject.id,r.id FROM subject CROSS JOIN "ProjectRole" r
+          WHERE ?=1 AND r.name IN (SELECT value FROM json_each(?))
+            AND NOT EXISTS(SELECT 1 FROM "UserProjectRole" ur WHERE ur."userId"=subject.id AND ur."roleId"=r.id)
+          LIMIT 1`,
+    args: [identity2, eligible, roles, eligible, roles]
+  };
+}
+async function applyBootstrapRoleChanges(db, userId, bootstrap) {
+  const roles = JSON.stringify(bootstrap.roles);
+  const eligible = bootstrap.eligible ? 1 : 0;
+  const candidates = roleCandidates("?");
   await db.batch([
     {
       sql: `INSERT OR IGNORE INTO "_platform_legacy_role_grants" SELECT "userId","roleId",'legacy',strftime('%Y-%m-%dT%H:%M:%fZ','now') FROM (${candidates} AND ${inherited})`,
@@ -75937,7 +75940,7 @@ function manualRoleProvenancePlugin(actorId, permissions, activeTransaction) {
     }
   };
 }
-var NO_BOOTSTRAP, definitions, metadataReady, cataloguedRoles;
+var NO_BOOTSTRAP, definitions, metadataReady, cataloguedRoles, proof = 'NOT EXISTS(SELECT 1 FROM "_platform_role_provenance" p WHERE p."userId"=ur."userId" AND p."roleId"=ur."roleId")', inherited = 'NOT EXISTS(SELECT 1 FROM "_platform_bootstrap_grants" b WHERE b."userId"=ur."userId" AND b."roleId"=ur."roleId")', stale, roleCandidates = (subject) => `SELECT ur."userId",ur."roleId" FROM "UserProjectRole" ur JOIN "ProjectRole" r ON r.id=ur."roleId" WHERE ur."userId"=${subject} AND ${proof} AND (EXISTS(SELECT 1 FROM "_platform_bootstrap_catalog" c WHERE c.name=r.name) OR NOT (${inherited}) OR EXISTS(SELECT 1 FROM "_platform_legacy_role_grants" l WHERE l."userId"=ur."userId" AND l."roleId"=ur."roleId"))`;
 var init_role_grants = __esm(() => {
   init_errors6();
   NO_BOOTSTRAP = { eligible: false, roles: [], legacyRoles: [] };
@@ -75949,6 +75952,7 @@ var init_role_grants = __esm(() => {
   ];
   metadataReady = new WeakSet;
   cataloguedRoles = new WeakMap;
+  stale = `(${inherited} OR ?=0 OR r.name NOT IN (SELECT value FROM json_each(?)))`;
 });
 
 // frontend/packages/project-gateway/src/internal/project-users.ts
@@ -76021,17 +76025,32 @@ function blockedGlobalUserIds(gid, platformUserIds) {
   return platformUserIds.map((id) => `${issuer}${id}`);
 }
 async function loadProjectActor(db, userId, blockedGlobalIds = [], bootstrap = NO_BOOTSTRAP) {
-  await prepareRoleAuthorization(db, userId, bootstrap);
-  const [users, permissions, blocked] = await db.batch([
+  return loadCurrentActor(db, "id", userId, blockedGlobalIds, bootstrap);
+}
+async function loadExistingProjectActor(db, globalUserId, bootstrap) {
+  return loadCurrentActor(db, "globalUserId", globalUserId, [], bootstrap);
+}
+async function loadCurrentActor(db, column, identity2, blockedGlobalIds, bootstrap) {
+  await withRoleWriteConflict(() => ensureRoleGrantMetadata(db, bootstrap.legacyRoles));
+  const snapshot = await readActor(db, column, identity2, blockedGlobalIds, bootstrap);
+  if (!snapshot)
+    return null;
+  if (!snapshot.roleChanges)
+    return snapshot.actor;
+  await withRoleWriteConflict(() => applyBootstrapRoleChanges(db, snapshot.actor.id, bootstrap));
+  return (await readActor(db, column, identity2, blockedGlobalIds, bootstrap))?.actor ?? null;
+}
+async function readActor(db, column, identity2, blockedGlobalIds, bootstrap) {
+  const [users, permissions, blocked, changes] = await db.batch([
     {
-      sql: `SELECT "id", "globalUserId", "displayName" FROM "User" WHERE "id" = ?`,
-      args: [userId]
+      sql: `SELECT "id", "globalUserId", "displayName" FROM "User" WHERE "${column}" = ?`,
+      args: [identity2]
     },
     {
       sql: `SELECT DISTINCT rp."permission" FROM "UserProjectRole" upr
               JOIN "RolePermission" rp ON rp."roleId" = upr."roleId"
               JOIN "ProjectRole" r ON r.id=upr."roleId"
-              WHERE upr."userId" = ? AND (
+              WHERE upr."userId" = (SELECT id FROM "User" WHERE "${column}"=?) AND (
                 (NOT EXISTS(SELECT 1 FROM "_platform_bootstrap_catalog" legacy WHERE legacy.name=r.name)
                  AND NOT EXISTS(SELECT 1 FROM "_platform_bootstrap_grants" b WHERE b."userId"=upr."userId" AND b."roleId"=upr."roleId")
                  AND NOT EXISTS(SELECT 1 FROM "_platform_legacy_role_grants" l WHERE l."userId"=upr."userId" AND l."roleId"=upr."roleId"))
@@ -76039,22 +76058,26 @@ async function loadProjectActor(db, userId, blockedGlobalIds = [], bootstrap = N
                   WHERE proof."userId"=upr."userId" AND proof."roleId"=upr."roleId"))
               UNION SELECT rp.permission FROM "ProjectRole" r JOIN "RolePermission" rp ON rp."roleId"=r.id
                 WHERE ?=1 AND r.name IN (SELECT value FROM json_each(?)) ORDER BY permission`,
-      args: [userId, bootstrap.eligible ? 1 : 0, JSON.stringify(bootstrap.roles)]
+      args: [identity2, bootstrap.eligible ? 1 : 0, JSON.stringify(bootstrap.roles)]
     },
     {
       sql: `SELECT "id" FROM "User" WHERE "globalUserId" IN (SELECT value FROM json_each(?)) ORDER BY "id"`,
       args: [JSON.stringify(blockedGlobalIds)]
-    }
+    },
+    bootstrapRoleChanges(column, identity2, bootstrap)
   ], "read");
   const user = users?.rows[0];
   if (!user)
     return null;
   return {
-    id: String(user.id),
-    globalUserId: String(user.globalUserId),
-    displayName: user.displayName === null ? null : String(user.displayName),
-    permissions: (permissions?.rows ?? []).map((row) => String(row.permission)),
-    blockedUserIds: (blocked?.rows ?? []).map((row) => String(row.id))
+    actor: {
+      id: String(user.id),
+      globalUserId: String(user.globalUserId),
+      displayName: user.displayName === null ? null : String(user.displayName),
+      permissions: (permissions?.rows ?? []).map((row) => String(row.permission)),
+      blockedUserIds: (blocked?.rows ?? []).map((row) => String(row.id))
+    },
+    roleChanges: Boolean(changes?.rows.length)
   };
 }
 async function findProjectUser(db, userId) {
@@ -126681,20 +126704,23 @@ async function issueForAccount(adapters, input2) {
   };
   const globalUserId = `${input2.issuer}:${input2.userId}`;
   const db = await timed("connect", () => adapters.turso.connect(resolved.db));
-  const user = await timed("bootstrap", () => bootstrapProjectUser(db, {
-    globalUserId,
-    displayName: resolved.user.displayName,
-    defaultRoles: resolved.defaultRoles,
-    requestId: input2.requestId,
-    appSlug: input2.appSlug,
-    now: adapters.clock()
-  }));
-  const actor = await timed("actor", () => loadProjectActor(db, user.id, [], resolved.user.bootstrap));
+  let actor = input2.kind === "mcp" ? await timed("existingActor", () => loadExistingProjectActor(db, globalUserId, resolved.user.bootstrap)) : null;
+  if (!actor || actor.displayName === null && resolved.user.displayName !== null) {
+    const user = await timed("bootstrap", () => bootstrapProjectUser(db, {
+      globalUserId,
+      displayName: resolved.user.displayName,
+      defaultRoles: resolved.defaultRoles,
+      requestId: input2.requestId,
+      appSlug: input2.appSlug,
+      now: adapters.clock()
+    }));
+    actor = await timed("actor", () => loadProjectActor(db, user.id, [], resolved.user.bootstrap));
+  }
   if (!actor)
     throw new Error("bootstrapped project user disappeared");
   assertAppAccess(resolved, actor.permissions);
   const issued = await timed("issue", () => issue5(adapters, target, {
-    projectUserId: user.id,
+    projectUserId: actor.id,
     globalUserId,
     displayName: actor.displayName,
     isAnonymous: false,
@@ -129113,19 +129139,19 @@ function registerSessionInitializationRoute(app, adapters, logger) {
     try {
       if (!adapters.turso.connectInitialization)
         throw new GatewayError("GATEWAY_UNAVAILABLE", "initialization connector is unavailable");
-      const proof = {
+      const proof2 = {
         environmentId: target.context.environmentId,
         resourceGeneration: target.context.resourceGeneration,
         initializationId: target.context.initializationId,
         artifactHash,
         credentialHash: await sessionSeedDigest(credential)
       };
-      const db = await adapters.turso.connectInitialization(target.db, proof);
+      const db = await adapters.turso.connectInitialization(target.db, proof2);
       try {
         stage = "authority";
         const current = await adapters.registry.resolveSessionInitialization({
-          environmentId: proof.environmentId,
-          credentialHash: proof.credentialHash,
+          environmentId: proof2.environmentId,
+          credentialHash: proof2.credentialHash,
           artifactHash
         });
         if (!current || !sessionSeedContextMatches(current.context, target.context) || current.artifactHash !== artifactHash || current.schemaHash !== target.schemaHash || current.db.name !== target.db.name || current.db.group !== target.db.group)
@@ -129224,7 +129250,7 @@ function registerSessionSampleRoute(app, adapters, logger) {
       slot,
       roles: target.identities.find((identity2) => identity2.slot === slot)?.roles ?? []
     }));
-    const proof = {
+    const proof2 = {
       environmentId: environment.data,
       resourceGeneration: target.context.resourceGeneration,
       operationId: target.operationId,
@@ -129240,7 +129266,7 @@ function registerSessionSampleRoute(app, adapters, logger) {
       });
     }
     try {
-      const db = await adapters.turso.connectSample(target.db, proof);
+      const db = await adapters.turso.connectSample(target.db, proof2);
       try {
         const current = await resolve2();
         if (!current || JSON.stringify(current) !== JSON.stringify(target))
