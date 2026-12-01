@@ -82040,6 +82040,7 @@ function registerDbRoutes(app, adapters, config5, logger, runtime) {
       actor,
       appSlug: claims.app,
       isAnonymous: claims.anon,
+      skipMetadata: true,
       plugins: recorder ? [recorder.plugin] : [],
       observeTransaction: (tx) => {
         transaction = tx;
