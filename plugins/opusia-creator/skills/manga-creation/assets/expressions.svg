@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Draw over a head centered at (0,0). Use fill="none" and a thin round stroke. -->
+  <defs>
+    <path id="face-neutral" d="M-11 0h5m12 0h5m-16 10h10"/>
+    <path id="face-smile" d="M-12 2q3-6 7 0m10 0q4-6 7 0m-18 7q6 9 12 0"/>
+    <path id="face-joy" d="M-13 2l4-5 4 5m10 0 4-5 4 5m-20 7q7 18 14 0Z"/>
+    <path id="face-anger" d="M-14-6l9 4m10 0 9-4m-25 8h5m12 0h5m-17 11q6-7 12 0"/>
+    <path id="face-sad" d="M-14-5l8-3m12 0 8 3m-24 7h4m12 0h4m-15 10q5-6 10 0"/>
+    <path id="face-cry" d="M-13 3l5 3 4-4m8 0 4 4 5-3m-21 5v11m16-11v11m-14-1q6-14 12 0Z"/>
+    <path id="face-surprise" d="M-13-6h8m10 0h8M-11 1h3m16 0h3M-3 12a3 4 0 1 0 6 0 3 4 0 1 0-6 0"/>
+    <path id="face-fear" d="M-14-6l6-4 5 4m6 0 5-4 6 4M-10 1h2m16 0h2m-16 14q-2-8 6-8t6 8Z"/>
+    <path id="face-confused" d="M-13-3q4-6 8-5m10 3h8m-24 5 5 3m12-3h5m-15 11 8-2"/>
+    <path id="face-panic" d="M-14-5l8-4m12 2 8 2m-25 6h3m16 0h3m-16 11 5-3 6 6m9-23-3 7"/>
+    <path id="face-tense" d="M-13-4h7m12 0h7m-24 6h4m14 0h4m-16 9h10M-6 15H6"/>
+    <path id="face-shy" d="M-13 2l6 3m14 0 6-3m-16 10q4 4 8 0M-15 9l-2 5m32-5-2 5"/>
+    <path id="face-pain" d="M-13-3l7 5-7 3m26-8-7 5 7 3m-19 7 4-4 5 2 4 5"/>
+    <path id="face-doubt" d="M-14-5q4-4 9-3m12 4h6m-24 6h5m12 0h5m-15 10 8-3"/>
+    <path id="face-resolve" d="M-13-5l8 3m10 0 8-3m-24 6h5m12 0h5m-16 10h10"/>
+  </defs>
+</svg>

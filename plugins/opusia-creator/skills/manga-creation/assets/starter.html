@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>作品名</title>
+<!-- comic:styles -->
+<style>#comic-reader {width:min(800px,100%);margin:auto} #comic-reader[data-view="spread"] {width:min(1600px,100%)}</style>
+<nav id="comic-controls" hidden aria-label="ネーム閲覧">
+<button data-step="-1">前へ</button><label>ページ <select name="page"></select></label><button data-step="1">次へ</button>
+<label>閲覧 <select name="view"><option value="page">単ページ</option><option value="spread">見開き</option><option value="all">全ページ</option></select></label>
+<label>レイヤー <select name="mode"><option value="clean">ネーム</option><option value="guides">作画補助</option><option value="art">作画用</option></select></label>
+</nav>
+<div id="comic-reader"></div>
+<main data-comic="episode-01" data-start="left" data-characters="aki">
+<aside data-comic-brief hidden>髪の短いアキ。早朝の港。</aside>
+<section class="comic-sheet" data-pages="1" aria-label="1ページ">
+<svg viewBox="0 0 800 1100" xmlns="http://www.w3.org/2000/svg">
+<defs><clipPath id="clip-p1"><polygon points="28,32 772,32 728,1020 28,1050"/></clipPath></defs>
+<g id="p1" data-panel="p1" data-page="1" data-order="1" data-shot="wide" data-direction="港を見渡すアキ。視線の先を大きく空ける。">
+<g clip-path="url(#clip-p1)">
+<rect width="800" height="1100" fill="#dbe7ec"/>
+<path d="M0 600H800V1100H0Z" fill="#8aa5b5"/>
+<g data-character="aki" data-pose="stand" data-facing="left" transform="translate(510 635)" stroke="#202731" stroke-width="9" fill="#fff">
+<circle r="20"/><path d="M0 20V95L-23 145M0 95L25 145M0 36L-27 70M0 36L24 67"/>
+</g>
+</g>
+<polygon points="28,32 772,32 728,1020 28,1050" fill="none" stroke="#202731" stroke-width="4"/>
+</g>
+</svg>
+<div class="comic-overlay">
+<div data-balloon="p1-b1" data-panel-ref="p1" data-speaker="aki" data-kind="talk" data-tail="left" style="--x:73%;--y:34%;--w:13%;--h:20%"><span>風が来た。</span></div>
+<span class="guide" style="--x:61%;--y:70%">アキ</span>
+</div>
+</section>
+</main>
+<!-- comic:reader -->
+</html>

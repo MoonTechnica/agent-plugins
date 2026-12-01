@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <path id="mark-anger" d="M-12-4q9 3 8-8m8 0q-1 10 8 8m0 8q-10-1-8 8m-8 0q2-9-8-8"/>
+    <path id="mark-sweat" d="M0-12C-10 3-7 11 0 11S10 3 0-12Z"/>
+    <path id="mark-tears" d="M-2-12q-8 12 0 14t2-14m6 11q-7 10 0 11t1-11"/>
+    <path id="mark-pale" d="M-8-11v19m6-19v14m6-14V1m6-12v7"/>
+    <path id="mark-surprise" d="M0-12V3m0 5v3"/>
+    <path id="mark-question" d="M-6-8q12-10 13 0 0 4-6 8v3m0 5v3"/>
+    <path id="mark-heart" d="M0 10C-25-8-5-18 0-7 5-18 25-8 0 10Z"/>
+    <path id="mark-blush" d="M-9-3l-4 8m11-8-4 8m12-8-4 8m11-8-4 8"/>
+    <path id="mark-tremble" d="M-8-11l-4 5 4 5-4 5 4 5m16-20 4 5-4 5 4 5-4 5"/>
+    <path id="mark-shine" d="M0-12Q1-1 12 0 1 1 0 12-1 1-12 0-1-1 0-12Z"/>
+    <path id="mark-gloom" d="M-8-12V4m8-16v23m8-23V5"/>
+    <path id="mark-dizzy" d="M-11-5q11-12 22 0t-16 5q-11-7 0-8t9 3"/>
+    <path id="mark-silence" d="M-9 0h1m7 0h1m7 0h1"/>
+  </defs>
+</svg>

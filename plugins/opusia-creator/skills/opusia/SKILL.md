@@ -28,6 +28,10 @@ folder is only scratch space.
 
 ## Build the work in Studio as you go
 
+- For manga or comics, use the bundled manga-creation skill. Use list_comic_episodes to find the target,
+  put_comic_episode for the HTML, add_comic_balloon and update_comic_balloon for lettering, and apply_comic_artwork to adopt an
+  image asset. Read the current version before revising an existing episode. Preserve generated assets
+  so the Studio AI Canvas can recover their prompt and references.
 - For a video request, select the target timeline or use `start_timeline`. Save scene order and timing with
   `plan_scenes` **before generating**. Place video scenes with `apply_scene_proposal`. For still-led pieces, save image
   placeholders with `put_composition_bundle` and bind the images to those variables as they are adopted. Reuse the
