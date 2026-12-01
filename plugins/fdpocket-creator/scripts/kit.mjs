@@ -75813,6 +75813,14 @@ var init_erase2 = __esm(() => {
 });
 
 // frontend/packages/project-gateway/src/internal/role-grants.ts
+function isMissingRoleGrantMetadata(error151) {
+  return error151 instanceof Error && /no such table: (?:main\.)?_platform_(?:bootstrap_catalog|role_provenance|bootstrap_grants|legacy_role_grants)\b/i.test(error151.message);
+}
+async function repairRoleGrantMetadata(db, roles) {
+  metadataReady.delete(db);
+  cataloguedRoles.delete(db);
+  await withRoleWriteConflict(() => ensureRoleGrantMetadata(db, roles));
+}
 async function withRoleWriteConflict(operation) {
   try {
     return await operation();
@@ -76031,17 +76039,28 @@ async function loadExistingProjectActor(db, globalUserId, bootstrap) {
   return loadCurrentActor(db, "globalUserId", globalUserId, [], bootstrap);
 }
 async function loadCurrentActor(db, column, identity2, blockedGlobalIds, bootstrap) {
-  await withRoleWriteConflict(() => ensureRoleGrantMetadata(db, bootstrap.legacyRoles));
-  const snapshot = await readActor(db, column, identity2, blockedGlobalIds, bootstrap);
+  const read = () => readActor(db, column, identity2, blockedGlobalIds, bootstrap);
+  let snapshot = await read().catch(async (error151) => {
+    if (!isMissingRoleGrantMetadata(error151))
+      throw error151;
+    await repairRoleGrantMetadata(db, bootstrap.legacyRoles);
+    return read();
+  });
+  if (snapshot?.catalogIncomplete) {
+    await repairRoleGrantMetadata(db, bootstrap.legacyRoles);
+    snapshot = await read();
+  }
   if (!snapshot)
     return null;
+  if (snapshot.catalogIncomplete)
+    throw new Error("bootstrap role catalogue is incomplete");
   if (!snapshot.roleChanges)
     return snapshot.actor;
   await withRoleWriteConflict(() => applyBootstrapRoleChanges(db, snapshot.actor.id, bootstrap));
-  return (await readActor(db, column, identity2, blockedGlobalIds, bootstrap))?.actor ?? null;
+  return (await readActor(db, "id", snapshot.actor.id, blockedGlobalIds, bootstrap))?.actor ?? null;
 }
 async function readActor(db, column, identity2, blockedGlobalIds, bootstrap) {
-  const [users, permissions, blocked, changes] = await db.batch([
+  const [users, permissions, blocked, changes, missingRoles] = await db.batch([
     {
       sql: `SELECT "id", "globalUserId", "displayName" FROM "User" WHERE "${column}" = ?`,
       args: [identity2]
@@ -76064,7 +76083,13 @@ async function readActor(db, column, identity2, blockedGlobalIds, bootstrap) {
       sql: `SELECT "id" FROM "User" WHERE "globalUserId" IN (SELECT value FROM json_each(?)) ORDER BY "id"`,
       args: [JSON.stringify(blockedGlobalIds)]
     },
-    bootstrapRoleChanges(column, identity2, bootstrap)
+    bootstrapRoleChanges(column, identity2, bootstrap),
+    {
+      sql: `SELECT 1 FROM json_each(?) role
+              WHERE NOT EXISTS(SELECT 1 FROM "_platform_bootstrap_catalog" c WHERE c.name=role.value)
+              LIMIT 1`,
+      args: [JSON.stringify(bootstrap.legacyRoles)]
+    }
   ], "read");
   const user = users?.rows[0];
   if (!user)
@@ -76077,7 +76102,8 @@ async function readActor(db, column, identity2, blockedGlobalIds, bootstrap) {
       permissions: (permissions?.rows ?? []).map((row) => String(row.permission)),
       blockedUserIds: (blocked?.rows ?? []).map((row) => String(row.id))
     },
-    roleChanges: Boolean(changes?.rows.length)
+    roleChanges: Boolean(changes?.rows.length),
+    catalogIncomplete: Boolean(missingRoles?.rows.length)
   };
 }
 async function findProjectUser(db, userId) {
