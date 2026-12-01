@@ -18,7 +18,7 @@ description: Plan, storyboard, draw, letter, review, adapt, and deliver page man
 エージェントが企画から納品まで担当する場合は、[MCPとCLIを使う制作手順](references/agent-workflow.md)を最初に読む。
 
 - 作画前に[設定素材を揃える](references/agent-workflow.md#設定素材を揃える)。同じプロジェクトの映像・漫画で確定したキャラシ、背景、小物、衣装を元の素材IDで使い、不足分は `art-director` の手順で用意する。
-- [HTML の契約](references/html-authoring.md) に従い、一話を一つの HTML に保存する。[ページ漫画テンプレート](assets/starter.html) を使い、特殊なコマは SVG、吹き出しは別レイヤーで扱う。縦読みの属性と区間指定は[縦スクロール制作](references/webtoon.md#ネームでスクロールを設計する)に従う。
+- [HTML の契約](references/html-authoring.md) に従い、一話を一つの HTML にまとめる。[ページ漫画テンプレート](assets/starter.html) を使い、保存前に[紙面をレンダリングして確認する](references/agent-workflow.md#保存前の紙面確認)。縦読みの属性と区間指定は[縦スクロール制作](references/webtoon.md#ネームでスクロールを設計する)に従う。
 - ページ漫画は単ページ・見開き・一覧、縦読みは隣接区間をつないだスマホ幅と広いリーダーで確認する。ネーム確定後、作画用PNGと生成欄の下書きを照合する。ネームの役割、ページ・コマの対応、越境や効果の指定を補ってから生成し、採用候補は吹き出しの下に置く。[画像生成への引き渡し](references/image-generation.md)
 - 画風の指定がない白黒のページ漫画では、初回の作画プロンプト冒頭に `Japanese manga-style` を置く。候補を読んで調整が必要なコマを特定し、[手描きのページ漫画に仕上げる](references/hand-drawn-manga.md)に沿って線や背景を指定する。
 - 漫画・Webtoonの生成画で人物、手、光、線、質感、色に違和感が出たら、[生成作画の違和感を見つけて直す](references/image-art-direction.md)を使って修正範囲を決め、候補を比較する。
