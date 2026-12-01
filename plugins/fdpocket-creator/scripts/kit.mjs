@@ -46215,6 +46215,7 @@ var init_app = __esm(() => {
   REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{1,64}$/;
   HOST_ONLY_PATHS = new Set([
     "/v1/apps",
+    "/v1/mcp/consent",
     "/v1/token/exchange",
     "/v1/auth/direct/issue",
     "/v1/connections/requests"
@@ -126428,6 +126429,24 @@ var init_runtime = __esm(() => {
 
 // frontend/packages/project-gateway/src/token/routes.ts
 function registerTokenRoutes(app, adapters, config6) {
+  app.post("/v1/mcp/consent", async (c2) => {
+    const identity2 = await adapters.jwks.verifySupabaseToken(bearerOf(c2));
+    const parsed = exports_external3.strictObject({ projectId: exports_external3.uuid(), environment: exports_external3.enum(["main", "prod"]) }).safeParse(await jsonBody(c2));
+    if (!parsed.success)
+      throw new GatewayError("VALIDATION_FAILED", "invalid MCP consent request");
+    activeOrThrow(await adapters.registry.resolve({
+      projectId: parsed.data.projectId,
+      environment: parsed.data.environment,
+      appSlug: null,
+      userId: identity2.userId,
+      environmentId: null,
+      testIdentity: null,
+      jti: null,
+      cost: EXCHANGE_COST
+    }));
+    c2.header("Cache-Control", "private, no-store");
+    return c2.json({ ok: true });
+  });
   app.post("/v1/apps", async (c2) => {
     const identity2 = await adapters.jwks.verifySupabaseToken(bearerOf(c2));
     const body = await jsonBody(c2);
@@ -126753,6 +126772,7 @@ async function issue5(adapters, target, subject) {
 var EXCHANGE_COST = 5, READ_COST = 1;
 var init_routes5 = __esm(() => {
   init_src();
+  init_zod3();
   init_errors6();
   init_project_users();
   init_gateway_port();
