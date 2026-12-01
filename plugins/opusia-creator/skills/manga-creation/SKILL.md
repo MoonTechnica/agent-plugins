@@ -1,14 +1,14 @@
 ---
 name: manga-creation
-description: Plan, storyboard, draw, letter, review, adapt, and deliver page manga and vertical-scroll webcomics or WEBTOON. Use for ネーム, コマ割り, 見開き, 漫画, 縦読み, comic pacing, page-to-panel drawing prompts, balloon layout, hand-inked manga, consistent generated artwork, reducing AI-looking image artifacts, monochrome or color art, manga-to-Webtoon conversion, and Opusia comic editing.
+description: Plan, storyboard, draw, letter, review, adapt, and deliver page manga and vertical-scroll webcomics or WEBTOON. Use for 漫画, 縦読み, 読み切り, 連載, 単行本, ネーム, コマ割り, 見開き, story structure, chapter and volume length, comic pacing, page-to-panel drawing prompts, balloon layout, hand-inked manga, consistent generated artwork, reducing AI-looking image artifacts, manga-to-Webtoon conversion, and Opusia comic editing.
 ---
 
 # 漫画・Webtoon制作
 
 ## 制作手順
 
-1. **企画**。読者、ジャンル、作品形式、言語、読む方向、尺、画風、公開・入稿先を定める。読み切りは読後に残す変化、連載は今話の決着と次話へ持ち越す問いを決める。前話の人物の状態、時系列、未回収の約束を引き継ぐ。
-2. **脚本**。各場面で誰が何を望み、どう選び、何が変わるかを決める。各ビートは「読者に見せる事実・推測させる事実・まだ隠す事実」と、絵・セリフ・効果音の役割まで書く。[ネームの演出](references/storytelling.md)
+1. **企画**。読者、ジャンル、作品形式、言語、読む方向、尺、画風、公開・入稿先を定める。読み切りは読後に残す変化、連載は今話の決着と次話へ持ち越す問いを決める。誌面の一話、単行本一巻、縦読みのコマ数は[媒体と尺の目安](references/story-length.md)で確認する。
+2. **脚本**。[ストーリー構成と緩急](references/story-structure.md)から作品に合う型を選ぶ。各場面で誰が何を望み、どう選び、何が変わるかを書く。前話から時系列、人物の状態、未回収の問いを引き継ぐ。見せる事実とまだ隠す事実、絵・セリフ・効果音の役割を決め、台割りとネームを見直す。[コマごとの演出](references/storytelling.md)
 3. **ネーム**。ページ・見開き（Webtoonでは区間）の役割を決め、一コマずつ描く瞬間と読み順を記録する。人物、視線、動作、吹き出し、効果音を同時にラフで置く。右開き漫画は実際の開始面と綴じを決め、めくり前後と見開きで確認する。Webtoonはスマホの画面内に入る範囲と見せ場までの距離を確認する。両方作る場合はビートと台詞を共有し、配置は媒体ごとに組む。[紙面設計](references/layout.md) ・ [縦スクロール制作](references/webtoon.md) ・ [ページ漫画とWebtoonの相互展開](references/adaptation.md)
 4. **作画と写植**。ページの狙いと、ページ番号付きのコマ指示を同じ版のネームPNGと一緒に渡す。人物は棒人間のアタリで重心・関節を示し、必要な手と表情だけ足す。越境・効果線はネームに描き、位置や範囲を指示に記す。[ネームから作画プロンプトを組む](references/name-to-art.md) 人物・場所・衣装・小道具の参照を揃え、各コマの焦点、シルエット、明暗、背景の情報量を決める。セリフと原画を編集可能な状態で持ち、媒体ごとに組み直す。[作画と効果](references/drawing.md) ・ [吹き出しと写植](references/dialogue-and-balloons.md)
 5. **実読と納品**。ネームと完成稿をそれぞれ、誘導表示を隠し、対象の紙面・リーダー・スマホ寸法で通読する。飛んだコマ、話者違い、見せ場の先読み、動作の断絶、行の見切れを位置付きで直し、前後を含めて再読する。書き出したファイルでもページ順や継ぎ目を確認する。[品質確認](references/quality.md) ・ [印刷・電子・翻訳の納品](references/delivery.md)
@@ -23,7 +23,7 @@ description: Plan, storyboard, draw, letter, review, adapt, and deliver page man
 - 画風の指定がない白黒のページ漫画では、初回の作画プロンプト冒頭に `Japanese manga-style` を置く。候補を読んで調整が必要なコマを特定し、[手描きのページ漫画に仕上げる](references/hand-drawn-manga.md)に沿って線や背景を指定する。
 - 漫画・Webtoonの生成画で人物、手、光、線、質感、色に違和感が出たら、[生成作画の違和感を見つけて直す](references/image-art-direction.md)を使って修正範囲を決め、候補を比較する。
 - 写植では全セリフを納品寸法で実際にレンダリングする。不自然な改行、見切れ、余白不足は、枠・文字サイズ・文章を組み直して同じ寸法で再確認する。[写植の仕上げ手順](references/dialogue-and-balloons.md#仕上げの確認)
-- 技法の根拠、適用範囲、調査先は[出典](references/research-sources.md)を参照する。
+- 技法の根拠は[調査資料](references/research-sources.md)を参照する。新しいノウハウや掲載先の条件を調べるときは、[一次資料の確認手順](references/research-sources.md#新しいノウハウを調べる手順)に沿って、適用できる範囲を確かめる。
 
 ## Opusiaで共同編集する
 

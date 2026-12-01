@@ -78,3 +78,25 @@
 |[ControlNet](https://arxiv.org/abs/2302.05543) ・ [DiffSensei](https://arxiv.org/abs/2412.07589) ・ [GenEval](https://papers.neurips.cc/paper_files/paper/2023/hash/a3bf71c7c63f0c3bcb7ff67c67b1e7b1-Abstract-Datasets_and_Benchmarks.html)|空間の条件付け、人物参照による一貫性、位置と属性の取り違えを検討する根拠。制作上は、衣装・人物・小道具の位置を別々に観察する。|
 |[Midjourney・Style Reference](https://docs.midjourney.com/hc/en-us/articles/32180011136653-Style-Reference) ・ [Diffusers・IP-Adapter](https://huggingface.co/docs/diffusers/using-diffusers/ip_adapter) ・ [生成の再現性](https://huggingface.co/docs/diffusers/using-diffusers/reusing_seeds)|画風参照の影響を変えられる環境では、同じ条件で比較する。設定名と適用範囲は基盤と版で異なる。|
 |[ComfyUI・Inpainting](https://docs.comfy.org/tutorials/basic/inpaint) ・ [CLIP STUDIO PAINT・網点レイヤー](https://help.clip-studio.com/en-us/manual_en/180_layers/Tone_layers.htm)|部分編集と、原画の輪郭や写植から分けて網点を仕上げる流れ。|
+
+## ストーリー構成・緩急・尺
+
+2026年12月2日確認。[ストーリー構成と緩急](story-structure.md)と[媒体ごとの尺](story-length.md)の根拠。媒体や賞に固有のページ数、現場例、スキルの仮配分を区別する。
+
+|一次資料|使った点|
+|---|---|
+|[小学館・ストーリーの構成](https://shincomi.shogakukan.co.jp/training/016.html) ・ [起承転結](https://shincomi.shogakukan.co.jp/training/015.html) ・ [作品ならではのキャッチ](https://shincomi.shogakukan.co.jp/training/011.html)|例として32ページの読み切りを台割りから検討する手順、人物の言動を支える理由、読者の予想と展開の変化。作品固有の魅力を早めに見せる。|
+|[少年ジャンプ＋編集者の座談会](https://note.com/events/n/n3eb804957628) ・ [週刊少年マガジン編集者の制作助言](https://note.com/notemag/n/n74e00ee49d77)|冒頭で主人公と作品の魅力を見せる、会話による設定説明を点検する、期待を作ってから見せ場を届ける。|
+|[Jim Zub・連載の構成](https://www.jimzub.com/rambling-about-how-i-write-comics-part-two/) ・ [ページ単位の設計](https://www.jimzub.com/rambling-about-how-i-write-comics-part-three/)|作者がビートを話と編に分け、同じ障害が続かないよう並べ直す実例。アクション連載の話数や引きは当該作品の選択。|
+|[ヤングジャンプ担当編集・巻と各話の設計](https://note.com/youngjump_note/n/n26a1e89849ae) ・ [ジャンプSQ.・助野嘉昭さんの講演](https://jumpsq.shueisha.co.jp/mangasyou/square_base_event/index3.html) ・ [立山町の作家取材](https://www.town.tateyama.toyama.jp/material/files/group/3/003246.pdf#page=3)|週刊18ページ相当、月刊30・45ページの実例、本編約180ページの巻単位設計。更新境界と単行本の読書体験を検討。|
+|[集英社の刊行例](https://books.shueisha.co.jp/items/contents.html?isbn=978-4-08-880872-7&mode=1) ・ [KADOKAWAの刊行例](https://www.kadokawa.co.jp/product/322401000790/)|総192・224ページの例。本編の枠は付帯ページを見積もって計算する。|
+|[手塚賞](https://www.jump-mangasho.com/award/tezuka-akatsuka/) ・ [ジャンプSQ. SPARK](https://jumpsq.shueisha.co.jp/mangasyou/index.html) ・ [少年ジャンプ＋漫画賞](https://shonenjumpplus.com/article/jumpplusaward)|31ページ、55ページ以内、上限なしという異なる規定。応募時は該当回を確認する。|
+|[comico編集部・読切](https://note.com/comico_jp/n/ne8319282cddb) ・ [めくりと決めゴマ](https://note.com/comico_jp/n/nbfcfacb6a916) ・ [余白](https://note.com/comico_jp/n/n6f3b70c6eb37)|読切賞と連載制作のコマ数例、冒頭で主人公を見せること、スクロールでの開示、決めゴマと余白の使い方。|
+|[69Michiの縦読み制作](https://tips.clip-studio.com/en-us/articles/4143) ・ [Cohnの視覚物語研究](https://visuallanguagelab.com/P/NC_visualnarrative.pdf)|動作の準備・発生・結果と縦の間、連続する絵の役割分け。作品単位の固定テンプレートにはせず、場面の分析に使う。|
+
+## 新しいノウハウを調べる手順
+
+1. **知りたい判断を具体化する。** 「連載の尺」なら、週刊の一話、月刊の一話、単行本一巻、縦読みの一話のどれかを明確にする。「面白い冒頭」なら、誰の何をいつ見せると、どんな期待が生まれるかを調べる。
+2. **一次資料の本文や作例を開く。** 入稿・応募の条件は対象の出版社・プラットフォーム・主催者の公式ページを確認する。構成、演出、作画は出版社や編集部の講座・インタビュー、漫画家本人の制作解説を優先する。読み順や理解の研究は原著で、実験が測った範囲を見る。
+3. **根拠の種類を明記する。** 条件は媒体・回・確認日、制作実例は作品・作者と前提、研究は資料と測った結果を記録する。実例だけから標準と断定せず、別の作家・媒体の資料も照合する。コミュニティのノウハウや手元の少数の生成例は、条件付きの観察として扱う。
+4. **作業に落とし込む。** 「いつ使うか」「何を変えるか」「ネームや試読で何を確認するか」を書き、判断に迷う箇所には自作例を添える。掲載規定と制作目安が異なる場合は規定を優先し、その出典を直接示す。元記事の具体例を使うときは必要な範囲を要約して出典を添える。
