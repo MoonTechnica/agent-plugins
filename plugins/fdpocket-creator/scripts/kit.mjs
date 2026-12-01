@@ -307383,11 +307383,11 @@ async function changedMigrations(options2) {
 }
 
 // frontend/packages/miniapp-kit/src/commands.ts
-import { createHash as createHash17, randomUUID as randomUUID5 } from "node:crypto";
+import { createHash as createHash16, randomUUID as randomUUID5 } from "node:crypto";
 import { existsSync as existsSync29 } from "node:fs";
-import { mkdir as mkdir24, readdir as readdir19, readFile as readFile41, writeFile as writeFile27 } from "node:fs/promises";
+import { mkdir as mkdir24, readdir as readdir18, readFile as readFile40, writeFile as writeFile27 } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname as dirname16, join as join55, resolve as resolve4 } from "node:path";
+import { dirname as dirname16, join as join54, resolve as resolve4 } from "node:path";
 import { createInterface } from "node:readline";
 
 // frontend/packages/project-host/src/bridge.ts
@@ -328139,7 +328139,6 @@ async function runPush(steps, options2) {
     kit_version: packed.kit_version,
     kit_revision: packed.kit_revision,
     files: packed.files,
-    sdk_vendor_hash: packed.sdk_vendor_hash,
     ...policy
   }));
   await steps.upload(begun.upload_urls);
@@ -328547,26 +328546,9 @@ async function integrate(git2, source, threadRef) {
   return { status: "conflict", conflicts };
 }
 
-// frontend/packages/miniapp-kit/src/sdk-fingerprint.ts
-import { createHash as createHash16 } from "node:crypto";
-import { readdir as readdir18, readFile as readFile38 } from "node:fs/promises";
-import { join as join49, relative as relative7, sep as sep4 } from "node:path";
-async function sdkVendorHash(kitRoot) {
-  const root = join49(kitRoot, "vendor");
-  const entries = await readdir18(root, { recursive: true, withFileTypes: true });
-  const files = entries.filter((entry2) => entry2.isFile()).map((entry2) => relative7(root, join49(entry2.parentPath, entry2.name)).split(sep4).join("/")).sort();
-  const digest5 = createHash16("sha256");
-  for (const path of files) {
-    const content = await readFile38(join49(root, path));
-    digest5.update(`${path}\x00${createHash16("sha256").update(content).digest("hex")}
-`);
-  }
-  return digest5.digest("hex");
-}
-
 // frontend/packages/miniapp-kit/src/shot.ts
 import { mkdir as mkdir21 } from "node:fs/promises";
-import { join as join50 } from "node:path";
+import { join as join49 } from "node:path";
 class ShotError extends Error {
   name = "ShotError";
 }
@@ -328862,7 +328844,7 @@ async function takeShots(options2, launch = launchChromium) {
         }
         const height = Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, inspected.height));
         await page.setViewportSize({ width, height });
-        const file6 = join50(options2.out, `${options2.app}-${width}${options2.theme ? `-${options2.theme}` : ""}${options2.safeArea !== undefined ? "-safe" : ""}.png`);
+        const file6 = join49(options2.out, `${options2.app}-${width}${options2.theme ? `-${options2.theme}` : ""}${options2.safeArea !== undefined ? "-safe" : ""}.png`);
         await page.screenshot({ path: file6, type: "png" });
         shots.push({
           width,
@@ -328935,8 +328917,8 @@ function captureName(id) {
 // frontend/packages/miniapp-kit/src/verify/external-history.ts
 init_src();
 init_src2();
-import { readFile as readFile39 } from "node:fs/promises";
-import { join as join51 } from "node:path";
+import { readFile as readFile38 } from "node:fs/promises";
+import { join as join50 } from "node:path";
 function parseExternalHistoryContext(text4) {
   if (Buffer.byteLength(text4, "utf8") > 1024 * 1024)
     throw new Error("External history context is too large");
@@ -328995,7 +328977,7 @@ async function verifyExternalHistory(options2) {
         return migration;
       let meta11 = null;
       try {
-        meta11 = JSON.parse(await readFile39(join51(root, PROJECT_PATHS.migrations, migration.name, "meta.json"), "utf8"));
+        meta11 = JSON.parse(await readFile38(join50(root, PROJECT_PATHS.migrations, migration.name, "meta.json"), "utf8"));
       } catch {}
       return { ...migration, meta: meta11 };
     }));
@@ -329027,12 +329009,12 @@ class ValidationFailed extends Error {
 init_src();
 init_src2();
 import { mkdir as mkdir23, writeFile as writeFile25 } from "node:fs/promises";
-import { join as join53 } from "node:path";
+import { join as join52 } from "node:path";
 
 // frontend/packages/miniapp-kit/src/verify/dynamic.ts
 init_src2();
 import { mkdir as mkdir22, writeFile as writeFile24 } from "node:fs/promises";
-import { join as join52 } from "node:path";
+import { join as join51 } from "node:path";
 
 // frontend/packages/miniapp-kit/src/verify/judge.ts
 function webApps(manifest2) {
@@ -329228,7 +329210,7 @@ async function runDynamicChecks(options2) {
   });
   const browser = await (options2.launch ?? launchChromium)();
   try {
-    await mkdir22(join52(options2.outDir, "screenshots"), { recursive: true });
+    await mkdir22(join51(options2.outDir, "screenshots"), { recursive: true });
     const observations = [];
     const at = (app) => ({
       hostUrl: dev.hostUrl,
@@ -329264,7 +329246,7 @@ async function runDynamicChecks(options2) {
       gatewayUrl: dev.gatewayUrl,
       appOrigins: dev.appOrigins
     });
-    await writeFile24(join52(options2.outDir, "permission-matrix.json"), `${JSON.stringify(matrix, null, 1)}
+    await writeFile24(join51(options2.outDir, "permission-matrix.json"), `${JSON.stringify(matrix, null, 1)}
 `);
     const erase2 = await runEraseCheck({
       root: options2.root,
@@ -329272,7 +329254,7 @@ async function runDynamicChecks(options2) {
     });
     const judged = judgeDynamic(options2.manifest, observations);
     const workerResults = await dev.checkWorkers();
-    await writeFile24(join52(options2.outDir, "worker-mocks.json"), `${JSON.stringify({ results: workerResults, events: dev.workerEvents() }, null, 1)}
+    await writeFile24(join51(options2.outDir, "worker-mocks.json"), `${JSON.stringify({ results: workerResults, events: dev.workerEvents() }, null, 1)}
 `);
     const workerErrors = workerResults.filter((result) => result.status >= (result.kind === "jobs" ? 400 : 500)).map((result) => ({
       code: "WORKER_RUNTIME_FAILED",
@@ -329351,7 +329333,7 @@ async function observe(context, visit3, at, shot) {
     if (shot)
       await page.waitForTimeout(shot.settleMs);
     const name3 = shot?.name ?? `screenshots/${visit3.app}-${visit3.principal}.png`;
-    await writeFile24(join52(at.outDir, name3), await page.locator("#frame").screenshot());
+    await writeFile24(join51(at.outDir, name3), await page.locator("#frame").screenshot());
     observation.screenshot = name3;
     return observation;
   } finally {
@@ -329439,18 +329421,18 @@ async function validateVersion(options2) {
     ...externalHistory ? { externalHistoryChecked: externalHistory.errors.length === 0 } : {}
   });
   await mkdir23(options2.outDir, { recursive: true });
-  await writeFile25(join53(options2.outDir, "report.json"), `${JSON.stringify(report2, null, 2)}
+  await writeFile25(join52(options2.outDir, "report.json"), `${JSON.stringify(report2, null, 2)}
 `);
   if (result.schemaJson !== undefined) {
-    await writeFile25(join53(options2.outDir, "schema.json"), result.schemaJson);
+    await writeFile25(join52(options2.outDir, "schema.json"), result.schemaJson);
   }
   return report2;
 }
 
 // frontend/packages/miniapp-kit/src/workdir.ts
 import { existsSync as existsSync28 } from "node:fs";
-import { readFile as readFile40, unlink, writeFile as writeFile26 } from "node:fs/promises";
-import { dirname as dirname15, join as join54 } from "node:path";
+import { readFile as readFile39, unlink, writeFile as writeFile26 } from "node:fs/promises";
+import { dirname as dirname15, join as join53 } from "node:path";
 var CONFIG_FILE = ".fdpocket.json";
 var LEGACY_CONFIG_FILE = ".tokoyo.json";
 var WORKDIR_DIRS = {
@@ -329524,7 +329506,7 @@ function locateWorkdir(start) {
 }
 function locateFile(start, name3) {
   for (let current = start;; current = dirname15(current)) {
-    if (existsSync28(join54(current, name3)))
+    if (existsSync28(join53(current, name3)))
       return current;
     if (dirname15(current) === current)
       return null;
@@ -329536,9 +329518,9 @@ async function migrateLegacyWorkdir(start) {
   const found = locateFile(start, LEGACY_CONFIG_FILE);
   if (found === null)
     return null;
-  const { app_id, ...rest } = JSON.parse(await readFile40(join54(found, LEGACY_CONFIG_FILE), "utf8"));
-  await writeFile26(join54(found, CONFIG_FILE), serializeConfig(parseConfig(JSON.stringify({ project_id: app_id, ...rest }))));
-  await unlink(join54(found, LEGACY_CONFIG_FILE));
+  const { app_id, ...rest } = JSON.parse(await readFile39(join53(found, LEGACY_CONFIG_FILE), "utf8"));
+  await writeFile26(join53(found, CONFIG_FILE), serializeConfig(parseConfig(JSON.stringify({ project_id: app_id, ...rest }))));
+  await unlink(join53(found, LEGACY_CONFIG_FILE));
   return found;
 }
 async function findWorkdir(start) {
@@ -329601,11 +329583,11 @@ class CommandError extends Error {
 }
 function defaultConfigDir() {
   const xdg = process.env.XDG_CONFIG_HOME;
-  return join55(xdg && xdg !== "" ? xdg : join55(homedir(), ".config"), "fdpocket");
+  return join54(xdg && xdg !== "" ? xdg : join54(homedir(), ".config"), "fdpocket");
 }
 function defaultCodexHome() {
   const home = process.env.CODEX_HOME;
-  return home && home !== "" ? home : join55(homedir(), ".codex");
+  return home && home !== "" ? home : join54(homedir(), ".codex");
 }
 async function readStdin() {
   const chunks = [];
@@ -329715,35 +329697,35 @@ async function runCommand(args, context) {
 var print = (context, value2) => context.stdout(JSON.stringify(value2, null, 2));
 var mcpUrlOf = (flag) => flag ?? process.env.CREATOR_MCP_URL ?? DEFAULT_MCP_URL;
 async function kitVersion(kitRoot) {
-  const manifest2 = join55(kitRoot, ".claude-plugin", "plugin.json");
+  const manifest2 = join54(kitRoot, ".claude-plugin", "plugin.json");
   if (!existsSync29(manifest2))
     throw new CommandError(`${manifest2} is missing; reinstall the Kit`);
-  const version7 = JSON.parse(await readFile41(manifest2, "utf8")).version;
+  const version7 = JSON.parse(await readFile40(manifest2, "utf8")).version;
   if (typeof version7 !== "string")
     throw new CommandError(`${manifest2} has no version`);
   return version7;
 }
 async function readConfig(workdir) {
-  return parseConfig(await readFile41(join55(workdir, CONFIG_FILE), "utf8"));
+  return parseConfig(await readFile40(join54(workdir, CONFIG_FILE), "utf8"));
 }
 async function saveConfig(workdir, config7) {
-  await writeFile27(join55(workdir, CONFIG_FILE), serializeConfig(config7));
+  await writeFile27(join54(workdir, CONFIG_FILE), serializeConfig(config7));
 }
-var sourceOf = (workdir) => join55(workdir, WORKDIR_DIRS.source);
+var sourceOf = (workdir) => join54(workdir, WORKDIR_DIRS.source);
 var AGENTS_TITLE = agentsMd("").split(`
 `)[0];
 async function writeAgentFiles(workdir, kitRoot) {
-  const agents = join55(workdir, "AGENTS.md");
-  if (!existsSync29(agents) || (await readFile41(agents, "utf8")).startsWith(AGENTS_TITLE)) {
+  const agents = join54(workdir, "AGENTS.md");
+  if (!existsSync29(agents) || (await readFile40(agents, "utf8")).startsWith(AGENTS_TITLE)) {
     await writeFile27(agents, agentsMd(kitRoot));
   }
-  const claude = join55(workdir, "CLAUDE.md");
+  const claude = join54(workdir, "CLAUDE.md");
   if (!existsSync29(claude))
     await writeFile27(claude, CLAUDE_MD);
 }
 async function fetchVerified(context, name3, url7, sha2562) {
   const bytes3 = await context.download(url7);
-  const actual = createHash17("sha256").update(bytes3).digest("hex");
+  const actual = createHash16("sha256").update(bytes3).digest("hex");
   if (sha2562 !== undefined && actual !== sha2562.toLowerCase()) {
     throw new CommandError(`${name3}: sha256 is ${actual}, expected ${sha2562}; nothing was changed`);
   }
@@ -329764,7 +329746,7 @@ async function clone8(context, flags) {
   }
   const pulled = parsePulled(bundles);
   const workdir = context.cwd;
-  const path = join55(workdir, CONFIG_FILE);
+  const path = join54(workdir, CONFIG_FILE);
   if (existsSync29(path)) {
     const existing = await readConfig(workdir);
     if (existing.project_id !== pulled.project_id) {
@@ -329773,11 +329755,11 @@ async function clone8(context, flags) {
     throw new CommandError(`${workdir} already has App ${pulled.project_id}; run kit.mjs pull instead`);
   }
   const source = sourceOf(workdir);
-  if (existsSync29(source) && (await readdir19(source)).length > 0) {
+  if (existsSync29(source) && (await readdir18(source)).length > 0) {
     throw new CommandError(`${source} is not empty; clone into a new directory`);
   }
   for (const dir of Object.values(WORKDIR_DIRS))
-    await mkdir24(join55(workdir, dir), { recursive: true });
+    await mkdir24(join54(workdir, dir), { recursive: true });
   const branch = threadBranch(pulled.thread_ref);
   await gitOk(context.git, workdir, ["init", "-q", "-b", branch, source]);
   const config7 = {
@@ -329935,10 +329917,10 @@ async function push(context, flags) {
   print(context, { ...result, ...update.status === "outdated" ? { kit_update: update } : {} });
 }
 async function writeBuildReport(workdir, built, policyRevision) {
-  const path = join55(workdir, WORKDIR_DIRS.outputs, "build-report.json");
+  const path = join54(workdir, WORKDIR_DIRS.outputs, "build-report.json");
   const report2 = completeBuildReport({
-    existing: existsSync29(path) ? JSON.parse(await readFile41(path, "utf8")) : null,
-    projectYaml: await readFile41(join55(sourceOf(workdir), "infra", "project.yaml"), "utf8"),
+    existing: existsSync29(path) ? JSON.parse(await readFile40(path, "utf8")) : null,
+    projectYaml: await readFile40(join54(sourceOf(workdir), "infra", "project.yaml"), "utf8"),
     apps: built.apps,
     schemaVersion: built.schema_version,
     ...policyRevision === undefined ? {} : { policyRevision }
@@ -329982,7 +329964,7 @@ async function doctor(context) {
     throw new CommandError('some checks failed; follow each "fix" above');
 }
 async function kitUpdate(context) {
-  const manifest2 = JSON.parse(await readFile41(join55(context.kitRoot, ".claude-plugin", "plugin.json"), "utf8"));
+  const manifest2 = JSON.parse(await readFile40(join54(context.kitRoot, ".claude-plugin", "plugin.json"), "utf8"));
   const current = typeof manifest2.version === "string" ? manifest2.version : "unknown";
   if (process.env.KIT_TOOL_ROOT)
     return { status: "unknown", current };
@@ -330110,7 +330092,7 @@ async function validate2(context, flags) {
     root,
     kitRoot: context.kitRoot,
     git: context.git,
-    archive: new Uint8Array(await readFile41(resolve4(context.cwd, flags.archive))),
+    archive: new Uint8Array(await readFile40(resolve4(context.cwd, flags.archive))),
     outDir: resolve4(context.cwd, flags.out),
     projectId: flags["project-id"],
     gatewayUrl: flags["gateway-url"],
@@ -330118,9 +330100,9 @@ async function validate2(context, flags) {
     sdkUpdate: flags["sdk-update"] === "true",
     skipDynamic: flags["skip-dynamic"] === "true",
     ...flags["external-history"] ? {
-      externalHistory: parseExternalHistoryContext(await readFile41(resolve4(context.cwd, flags["external-history"]), "utf8"))
+      externalHistory: parseExternalHistoryContext(await readFile40(resolve4(context.cwd, flags["external-history"]), "utf8"))
     } : {},
-    ...flags.captures ? { captures: parseCaptures(await readFile41(resolve4(context.cwd, flags.captures), "utf8")) } : {}
+    ...flags.captures ? { captures: parseCaptures(await readFile40(resolve4(context.cwd, flags.captures), "utf8")) } : {}
   });
   print(context, {
     passed: report2.passed,
@@ -330201,7 +330183,7 @@ async function withConnectedDev(context, workdir, config7, as, run3) {
     throw new CommandError("--connect needs at least one web App");
   const appPorts = allocateAppPorts(webSlugs);
   await assertConnectedPorts([4320, ...Object.values(appPorts)]);
-  const projectPackage = JSON.parse(await readFile41(join55(root, "package.json"), "utf8"));
+  const projectPackage = JSON.parse(await readFile40(join54(root, "package.json"), "utf8"));
   const name3 = projectPackage && typeof projectPackage === "object" && "name" in projectPackage && typeof projectPackage.name === "string" ? projectPackage.name : "project";
   const scope = {
     projectId: config7.project_id,
@@ -330324,16 +330306,16 @@ async function pack(context) {
   if (tip === base) {
     throw new CommandError("no new commits since the head kit.mjs pull took (base_commit_oid); git commit first");
   }
-  const outputs = join55(workdir, WORKDIR_DIRS.outputs);
-  const reportPath = join55(outputs, "build-report.json");
+  const outputs = join54(workdir, WORKDIR_DIRS.outputs);
+  const reportPath = join54(outputs, "build-report.json");
   if (!existsSync29(reportPath)) {
     throw new CommandError("outputs/build-report.json is missing; write it first (instructions.md §2)");
   }
-  const dist = join55(source, "dist");
+  const dist = join54(source, "dist");
   if (!existsSync29(dist))
     throw new CommandError("source/dist is missing; kit.mjs build first");
   await mkdir24(outputs, { recursive: true });
-  const bundlePath = join55(outputs, "source.bundle");
+  const bundlePath = join54(outputs, "source.bundle");
   await gitOk(context.git, source, [
     "bundle",
     "create",
@@ -330343,20 +330325,19 @@ async function pack(context) {
     ...base === null ? [] : [`^${base}`]
   ]);
   const distArchive = buildDistArchive(await collectFiles(dist));
-  await writeFile27(join55(outputs, "dist.tar.gz"), distArchive);
+  await writeFile27(join54(outputs, "dist.tar.gz"), distArchive);
   print(context, {
     files: {
-      "source.bundle": describeFile(new Uint8Array(await readFile41(bundlePath))),
+      "source.bundle": describeFile(new Uint8Array(await readFile40(bundlePath))),
       "dist.tar.gz": describeFile(distArchive),
-      "build-report.json": describeFile(new Uint8Array(await readFile41(reportPath)))
+      "build-report.json": describeFile(new Uint8Array(await readFile40(reportPath)))
     },
     project_id: config7.project_id,
     session_id: config7.session_id,
     commit_oid: tip,
     base_commit_oid: base,
     kit_version: await kitVersion(context.kitRoot),
-    kit_revision: KIT_REVISION,
-    sdk_vendor_hash: await sdkVendorHash(context.kitRoot)
+    kit_revision: KIT_REVISION
   });
 }
 async function uploadOutputs(context, flags) {
@@ -330372,7 +330353,7 @@ async function uploadOutputs(context, flags) {
       throw new CommandError(`--urls has no URL for ${name3}`);
   }
   for (const [name3, contentType2] of Object.entries(OUTPUT_FILES)) {
-    const bytes3 = new Uint8Array(await readFile41(join55(workdir, WORKDIR_DIRS.outputs, name3)));
+    const bytes3 = new Uint8Array(await readFile40(join54(workdir, WORKDIR_DIRS.outputs, name3)));
     await upload(name3, urls[name3], bytes3, contentType2, context.fetch);
   }
   print(context, { uploaded: Object.keys(OUTPUT_FILES) });
@@ -330433,7 +330414,7 @@ async function addAsset(context, flags) {
   }
   const workdir = await findWorkdir(context.cwd);
   const bytes3 = await fetchVerified(context, path, flags.url, flags.sha256);
-  const target2 = join55(sourceOf(workdir), ...segments);
+  const target2 = join54(sourceOf(workdir), ...segments);
   await mkdir24(dirname16(target2), { recursive: true });
   await writeFile27(target2, bytes3);
   print(context, {
@@ -330468,8 +330449,8 @@ async function codexConfig(context, flags) {
     context.stdout(codexApprovalToml(pluginId, MCP_SERVER_NAME));
     return;
   }
-  const path = join55(context.codexHome, "config.toml");
-  const existing = existsSync29(path) ? await readFile41(path, "utf8") : "";
+  const path = join54(context.codexHome, "config.toml");
+  const existing = existsSync29(path) ? await readFile40(path, "utf8") : "";
   let merged;
   try {
     merged = mergeCodexApproval(existing, pluginId, MCP_SERVER_NAME);
