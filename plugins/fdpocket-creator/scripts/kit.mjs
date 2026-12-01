@@ -307390,13 +307390,6 @@ import { homedir } from "node:os";
 import { dirname as dirname16, join as join54, resolve as resolve4 } from "node:path";
 import { createInterface } from "node:readline";
 
-// frontend/packages/project-host/src/bridge.ts
-init_src();
-
-// frontend/packages/project-host/src/ops.ts
-init_src();
-// frontend/packages/project-host/src/connections.ts
-init_src();
 // frontend/packages/project-host/src/open.ts
 init_src();
 
@@ -321797,6 +321790,13 @@ async function exchangeSessionLive(deps, request) {
     clearTimeout(timer);
   }
 }
+// frontend/packages/project-host/src/bridge.ts
+init_src();
+
+// frontend/packages/project-host/src/ops.ts
+init_src();
+// frontend/packages/project-host/src/connections.ts
+init_src();
 // frontend/packages/project-host/src/live.ts
 init_src();
 // frontend/packages/project-host/src/native.ts
