@@ -126659,7 +126659,7 @@ async function issueForAccount(adapters, input2) {
       input2.onTiming?.(stage, Math.round(performance.now() - start));
     }
   }
-  const resolved = activeOrThrow(await timed("resolve", () => adapters.registry.resolve({
+  const resolved = input2.resolution ?? activeOrThrow(await timed("resolve", () => adapters.registry.resolve({
     projectId: input2.projectId,
     environment: input2.environment,
     environmentId: input2.environmentId,
@@ -127197,6 +127197,23 @@ function registerMcpRoutes(app, adapters, options2) {
       const startedAt = performance.now();
       const grant = await adapters.registry.mcpTokenCheck({ grantId, userId });
       const grantMs = performance.now() - startedAt;
+      const resolution = parsed.data.discoveryVersionId ? activeOrThrow(await adapters.registry.resolve({
+        projectId: grant.projectId,
+        environment: grant.environment,
+        environmentId: grant.environmentId,
+        appSlug: grant.appSlug,
+        userId,
+        jti: null,
+        cost: EXCHANGE_COST
+      })) : undefined;
+      if (resolution) {
+        if (resolution.app.kind !== "mcp")
+          throw new GatewayError("FORBIDDEN", "expected an MCP App");
+        if (resolution.versionId !== parsed.data.discoveryVersionId)
+          throw new GatewayError("CONFLICT", "MCP deployment changed; retry the request");
+        if (resolution.app.access === "public")
+          return c2.json({ discovery: true, scopes: grant.scopes });
+      }
       const stages = {};
       const { issued, resolved } = await issueForAccount(adapters, {
         projectId: grant.projectId,
@@ -127208,6 +127225,7 @@ function registerMcpRoutes(app, adapters, options2) {
         kind: "mcp",
         requestId: c2.get("requestId"),
         issuedBy: "mcp",
+        ...resolution ? { resolution } : {},
         metadata: { mcp_grant_id: grantId },
         onTiming: (stage, durationMs) => {
           stages[stage] = durationMs;
@@ -127249,7 +127267,11 @@ var init_routes8 = __esm(() => {
   init_errors6();
   init_session();
   init_routes5();
-  requestSchema2 = exports_external3.strictObject({ grantId: exports_external3.uuid(), userId: exports_external3.uuid() });
+  requestSchema2 = exports_external3.strictObject({
+    grantId: exports_external3.uuid(),
+    userId: exports_external3.uuid(),
+    discoveryVersionId: exports_external3.uuid().optional()
+  });
 });
 
 // frontend/packages/project-gateway/src/notifications/routes.ts
