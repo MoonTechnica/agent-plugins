@@ -75953,6 +75953,18 @@ var init_role_grants = __esm(() => {
 // frontend/packages/project-gateway/src/internal/project-users.ts
 async function bootstrapProjectUser(db, input) {
   await ensureRoleGrantMetadata(db, []);
+  const existing = await db.execute({
+    sql: 'SELECT "id", "displayName" FROM "User" WHERE "globalUserId" = ?',
+    args: [input.globalUserId]
+  });
+  const existingRow = existing.rows[0];
+  if (existingRow && (existingRow.displayName !== null || input.displayName === null)) {
+    return {
+      id: String(existingRow.id),
+      displayName: existingRow.displayName === null ? null : String(existingRow.displayName),
+      created: false
+    };
+  }
   const newId = crypto.randomUUID();
   const at = input.now.toISOString();
   const roles = [...new Set(input.defaultRoles)];
@@ -127154,7 +127166,9 @@ function registerMcpRoutes(app, adapters, options2) {
       const { grantId, userId } = parsed.data;
       if (!adapters.registry.mcpTokenCheck)
         throw new GatewayError("GATEWAY_UNAVAILABLE", "MCP grants are unavailable here");
+      const startedAt = performance.now();
       const grant = await adapters.registry.mcpTokenCheck({ grantId, userId });
+      const grantMs = performance.now() - startedAt;
       const { issued, resolved } = await issueForAccount(adapters, {
         projectId: grant.projectId,
         environment: grant.environment,
@@ -127167,6 +127181,14 @@ function registerMcpRoutes(app, adapters, options2) {
         issuedBy: "mcp",
         metadata: { mcp_grant_id: grantId }
       });
+      const totalMs = performance.now() - startedAt;
+      if (totalMs >= 3000) {
+        console.warn("mcp token issuance slow", {
+          grantMs: Math.round(grantMs),
+          issueMs: Math.round(totalMs - grantMs),
+          totalMs: Math.round(totalMs)
+        });
+      }
       const body = {
         token: issued.token,
         expiresAt: issued.expiresAt,
