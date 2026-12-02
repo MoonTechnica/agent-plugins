@@ -36,7 +36,8 @@
 
 ```html
 <div data-balloon="p3-dialogue-a" data-panel-ref="p3-2" data-speaker="ren"
-     data-kind="talk" data-writing="vertical" data-tail="left"
+     data-opusia-preset data-kind="talk" data-callout-shape="ellipse" data-writing="vertical"
+     data-balloon-tail-x="16" data-balloon-tail-y="110"
      style="--x:62%;--y:20%;--w:20%;--h:22%;--dialogue-scale:0.85">
   <span>まだ一通ある。
 風が止むまで待っていたら、
@@ -45,6 +46,8 @@
 ```
 
 例の座標は対象コマに合わせて調整し、`data-panel-ref` と `data-speaker` は該当コマと登録済みの人物を指定する。アプリでは紙面上で吹き出しを選び、文字サイズ、縦横、形、折り返しを変更できる。セリフを直接編集するときは意図した箇所に改行を入れ、枠と尾をそれぞれのハンドルで調整する。
+
+漫画・Webtoonのネーム段階からStudioの吹き出しを使う。HTMLを直接作るときは `data-opusia-preset` と `data-kind` を置き、会話なら `data-callout-shape`、尾があるなら先端座標を指定する。輪郭や尾はStudioの描画処理で生成し、本文は編集できる `span` に残す。ブラウザで単体表示する原稿には `<!-- comic:balloons -->` を入れてビルドする。
 
 MCP・ACP・プラグインでは `get_comic_episode` で現在の `version` とHTMLを読み、`add_comic_balloon` に `episode_id`、`page`、`base_version` と、必須の `text` を含む `balloon` を渡す。追加結果の `balloon_id` と `version` を次の操作で使う。既存の吹き出しには `update_comic_balloon` を使い、HTMLの `data-balloon` IDと、変更する項目だけを `changes` に渡す。
 

@@ -31,6 +31,9 @@ folder is only scratch space.
 - For manga or Webtoon, read manga-creation and its references/agent-workflow.md. Use comic episode and balloon tools
   for the saved name and lettering, and apply_comic_artwork for registered candidate images. Use the bundled comic CLI
   to render the name reference, proof the saved episode, and export PDF/EPUB or CANVAS images/reader HTML.
+  For a manga spread, start with manga-creation/assets/spread-starter.html. Save both page numbers in one sheet in
+  right-to-left order. Review the right page, left page, and full spread before saving. To adopt one image across
+  both pages, call apply_comic_artwork with either page number and spread=true.
   Complete the comic deliverable in this workflow. The timeline/render instructions below apply to video.
 - For a video request, select the target timeline or use `start_timeline`. Save scene order and timing with
   `plan_scenes` **before generating**. Place video scenes with `apply_scene_proposal`. For still-led pieces, save image

@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>風待ちポスト｜縦ネーム</title>
+<style>
+  html, body { margin: 0; background: #fff; color: #242424; font-family: sans-serif; }
+  main[data-comic] { width: min(100%, 800px); margin: auto; }
+  .comic-sheet { position: relative; aspect-ratio: 5 / 8; container-type: inline-size; }
+  .comic-sheet:not(:last-of-type) { margin-block-end: var(--webtoon-gap); }
+  .comic-sheet > svg, .comic-overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .comic-overlay { pointer-events: none; }
+  .comic-overlay [data-balloon] {
+    position: absolute; box-sizing: border-box; left: var(--x); top: var(--y);
+    width: var(--w); height: var(--h);
+    --font: 4cqw;
+  }
+  [data-sfx] { position: absolute; left: var(--x); top: var(--y); font: 700 5cqw sans-serif; }
+  [data-mode="art"] :is([data-balloon], [data-sfx]) { visibility: hidden; }
+</style>
+<main data-comic="wind-post-vertical" data-comic-format="webtoon" data-characters="mio">
+  <aside data-comic-brief hidden>『風待ちポスト』4ページの、手紙が風に飛ばされる場面。見せ場は封筒の着水。人物は骨格と手先、表情のラフで示す。</aside>
+  <aside data-comic-asset="cast" data-kind="character-sheet" data-for="mio" data-source="preview/cast-reference.svg" hidden>ミオの髪と上着の形。</aside>
+
+  <section class="comic-sheet" data-pages="1" data-scroll-beat="港の斜面と海の位置を短い引きで見せる。右から来た風に指がほどけ、封筒が左下へ走る。" data-webtoon-gap="64" style="--webtoon-gap:8%">
+    <svg viewBox="0 0 800 1280" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <g data-panel="harbor" data-page="1" data-order="1" data-shot="wide" data-direction="斜面の上にミオ、左下に水面。風は右から左。水平線で場所を示し、すぐ手元に寄る。">
+        <path d="M38 62H762V407H38Z" fill="#e5ecee" stroke="#394348" stroke-width="4"/>
+        <path d="M40 189H760 M59 235h153 m-80 39h127 M92 340h116" fill="none" stroke="#93a7b0" stroke-width="5"/>
+        <path d="M297 406 761 241V406Z" fill="#cbd8dd" stroke="#697e89" stroke-width="4"/>
+        <g data-character="mio" data-bones="右側に立ち、肩を風上へ向ける" fill="none" stroke="#263238" stroke-width="7" stroke-linecap="round">
+          <circle cx="577" cy="210" r="23"/><path d="M573 233l-9 62-24 51m24-51 23 34m-18-74-50 11m52-10 28 17"/>
+        </g>
+        <path d="M723 135q-72-23-159-11m141 43q-86-17-167-5" fill="none" stroke="#8298a3" stroke-width="5" stroke-linecap="round"/>
+      </g>
+      <g data-panel="release" data-page="1" data-order="2" data-shot="insert" data-technique="borderless" data-direction="右から入った開いた指を先に見せる。封筒と指の間は離し、風の線と封筒の傾きで視線を左下へ送る。">
+        <path d="M725 647Q535 647 352 784m435-79Q591 716 493 801m-83 166q-118 48-224 156m132-63-116 96" fill="none" stroke="#a3b4bd" stroke-width="6" stroke-linecap="round"/>
+        <path data-character="mio" data-bones="右から手首だけが入る" data-hands="親指と人差し指が開き、紙はもう離れている" d="M800 528L690 544Q649 548 618 573L576 610Q559 626 574 638L656 615M671 628L624 666Q612 678 623 689L712 655L800 626" fill="#fff" stroke="#263238" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <g transform="translate(338 877) rotate(-24)" fill="#f8faf9" stroke="#263238" stroke-width="6">
+          <rect width="187" height="112" rx="4"/><path d="M3 3 94 64 184 3" fill="none"/><circle cx="94" cy="64" r="7" fill="#6a8491" stroke="none"/>
+        </g>
+      </g>
+    </svg>
+    <div class="comic-overlay">
+      <div data-balloon="release-b1" data-opusia-preset data-callout-shape="ellipse" data-balloon-tail-x="115" data-balloon-tail-y="-25" data-panel-ref="release" data-speaker="mio" data-kind="talk" data-writing="horizontal" style="--x:68%;--y:62%;--w:20%;--h:6%"><span>あっ</span></div>
+    </div>
+  </section>
+
+  <section class="comic-sheet" data-pages="2" data-scroll-beat="縦に長い斜めゴマで一気に駆け下りる。下に置く手の寄りで、つかめそうな一瞬を引き延ばす。次区間へ余白なし。" data-webtoon-gap="0" style="--webtoon-gap:0%">
+    <svg viewBox="0 0 800 1280" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <g data-panel="reach" data-page="2" data-order="1" data-shot="full" data-angle="high" data-technique="diagonal" data-direction="画面右上から左下へ駆け下りる。右足が踏み切り、腰から伸ばす右手まで同じ斜めに傾く。封筒は左下に先行する。">
+        <path d="M47 65H753V739L47 911Z" fill="#e7edef" stroke="#38464e" stroke-width="5"/>
+        <path d="M53 636 745 282M53 740 745 387M53 840 745 487" fill="none" stroke="#b7c8cf" stroke-width="7"/>
+        <path d="M84 625 308 519m267-78 175-74M80 768l144-71" fill="none" stroke="#f8fbfc" stroke-width="10" stroke-linecap="round"/>
+        <g data-character="mio" data-bones="腰を左に倒し、右足で蹴る。右肩から指先を封筒へ向ける" data-hands="右手の親指と人差し指を開いたまま" data-expression="眉を上げ、目と口を開く" data-gaze="左下の封筒" fill="none" stroke="#263238" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="512" cy="342" r="49" fill="#f8faf9"/>
+          <path d="M485 325l19-6m-21 18h5m-11 20q7 11 13 5M495 392 433 536 351 639 290 752M433 536 553 585 681 520M473 436 377 478 270 617l-33 10m33-10-15 30M483 418l93 27 58-39"/>
+          <g fill="#f8faf9" stroke-width="5"><circle cx="377" cy="478" r="10"/><circle cx="433" cy="536" r="11"/><circle cx="351" cy="639" r="11"/><circle cx="553" cy="585" r="11"/></g>
+        </g>
+        <g transform="translate(107 668) rotate(-22)" fill="white" stroke="#263238" stroke-width="5">
+          <rect width="106" height="65" rx="3"/><path d="M2 2 53 36 104 2" fill="none"/>
+        </g>
+      </g>
+      <g data-panel="miss" data-page="2" data-order="2" data-shot="insert" data-technique="breakout" data-direction="斜めゴマの下に小さな手元を重ねる。腕だけ右枠から外へ出し、指と封筒の角の隙間を主役にする。枠外の腕で次のコマを覆わない。" transform="translate(0 -115)">
+        <path d="M49 968H509V1217H49Z" fill="#f5f8f9" stroke="#38464e" stroke-width="5"/>
+        <path data-character="mio" data-panel-ref="miss" data-hands="指の腹が紙に届く寸前。指と紙の間に白を残す" d="M641 984L408 1024l-86 38q-15 10-7 19l65-14m13 2-57 46q-10 12 2 17l81-35L652 1059Z" fill="white" stroke="#263238" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <g transform="translate(134 1114) rotate(-24)" fill="#fff" stroke="#263238" stroke-width="5">
+          <rect width="125" height="73" rx="3"/><path d="M2 2 62 43 123 2" fill="none"/>
+        </g>
+      </g>
+    </svg>
+    <div class="comic-overlay">
+      <div data-balloon="reach-b1" data-opusia-preset data-callout-shape="ellipse" data-balloon-tail-x="140" data-balloon-tail-y="180" data-panel-ref="reach" data-speaker="mio" data-kind="talk" data-writing="horizontal" style="--x:13%;--y:14%;--w:30%;--h:7%"><span>待って！</span></div>
+    </div>
+  </section>
+
+  <section class="comic-sheet" data-pages="3" data-scroll-beat="枠を外して落下の距離を見せる。紙の下は空け、水面の色だけを次区間の上端まで続ける。着水はまだ見せない。" data-webtoon-gap="0" style="--webtoon-gap:0%">
+    <svg viewBox="0 0 800 1280" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="fall-to-water" x2="0" y2="1">
+          <stop offset="20%" stop-color="#fff"/><stop offset="84%" stop-color="#dae6eb"/>
+        </linearGradient>
+      </defs>
+      <g data-panel="fall" data-page="3" data-order="1" data-shot="top-down" data-technique="bleed" data-direction="上から下へ風の弧、下方に小さな封筒。下端の青灰色 #dae6eb を次区間の上端に揃える。水しぶきと波紋はここに描かない。">
+        <rect width="800" height="1280" fill="url(#fall-to-water)"/>
+        <path d="M204 60Q101 291 275 460T412 725M254 119Q197 329 327 470T482 682M526 466q29 72 23 155" fill="none" stroke="#a5b8c2" stroke-width="5" stroke-linecap="round"/>
+        <g transform="translate(421 790) rotate(28)" fill="#f9fbfc" stroke="#263238" stroke-width="5">
+          <rect width="113" height="67" rx="3"/><path d="M2 2 56 39 111 2" fill="none"/>
+        </g>
+        <path d="M475 894l-13 55m53-42-16 72" stroke="#a5b8c2" stroke-width="5" stroke-linecap="round"/>
+      </g>
+    </svg>
+    <div class="comic-overlay"></div>
+  </section>
+
+  <section class="comic-sheet" data-pages="4" data-scroll-beat="同じ青灰色の面から着水を明かす。余韻を置き、小さな無言の表情で、手紙を追い続ける意志を見せる。">
+    <svg viewBox="0 0 800 1280" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="water-to-white" x2="0" y2="1">
+          <stop offset="52%" stop-color="#dae6eb"/><stop offset="100%" stop-color="#fff"/>
+        </linearGradient>
+      </defs>
+      <g data-panel="splash" data-page="4" data-order="1" data-shot="insert" data-technique="bleed" data-direction="水面の色が直前の下端から続く。ひし形の封筒の角、小さな飛沫、その外の広い波紋で着水を大きく見せる。">
+        <rect width="800" height="820" fill="url(#water-to-white)"/>
+        <g fill="none" stroke="#7e9da9" stroke-width="6" stroke-linecap="round">
+          <ellipse cx="454" cy="363" rx="313" ry="171"/><ellipse cx="454" cy="363" rx="220" ry="118"/><ellipse cx="454" cy="363" rx="126" ry="66"/>
+          <path d="M413 255l-21-55m77 51 7-73m37 86 31-48"/>
+        </g>
+        <g transform="translate(388 273) rotate(17)" fill="#f9fbfc" stroke="#263238" stroke-width="7">
+          <path d="M3 0H178V101H3Z M5 2 87 57 174 3"/>
+        </g>
+      </g>
+      <g data-panel="reaction" data-page="4" data-order="2" data-shot="close" data-direction="画面右寄りの横長コマ。ミオは目を伏せず水面を追う。呼吸一拍のあとで読み終わる。">
+        <rect x="330" y="895" width="410" height="235" fill="#f5f8f9" stroke="#38464e" stroke-width="5"/>
+        <g data-character="mio" data-bones="頭を前に傾け、肩を少し上げる" data-expression="眉を寄せ、唇を結ぶ" data-gaze="左下の水面" fill="none" stroke="#263238" stroke-width="7" stroke-linecap="round">
+          <circle cx="604" cy="1006" r="66" fill="#fff"/><path d="M563 986l21 5m-22 12 11 3m-14 26 27 1m-65 92q51-62 92-55l55 55"/>
+        </g>
+      </g>
+    </svg>
+    <div class="comic-overlay">
+      <span data-sfx="splash-sfx" data-panel-ref="splash" data-writing="horizontal" style="--x:65%;--y:13%">ぽちゃん</span>
+    </div>
+  </section>
+</main>
+
+<script>
+/* MIT License
+
+Copyright (c) 2026 Arjun Barrett
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE. */
+/* Generated by build-comic-renderer. Includes fflate, licensed under MIT (see fflate-LICENSE.txt). */
+(()=>{var t=`
+.comic-sheet .comic-overlay [data-balloon] {
+  --dialogue-size: 2cqw;
+  font-family: var(--dialogue-font, "I-OTFアンチック Std B", "源暎アンチック", "Hiragino Sans", "Noto Sans CJK JP", sans-serif);
+  font-size: var(--font, var(--dialogue-size));
+  font-size: calc(var(--font, var(--dialogue-size)) * var(--dialogue-scale, 1) * var(--dialogue-fit-scale, 1));
+  font-weight: var(--dialogue-weight, 500);
+  padding: var(--dialogue-padding, 0.8em);
+}
+.comic-sheet[data-pages*=" "] .comic-overlay [data-balloon] {
+  --dialogue-size: 1cqw;
+  --font: var(--dialogue-size);
+}
+.comic-sheet .comic-overlay [data-balloon][data-kind="shout"] { --dialogue-weight: 700; }
+.comic-sheet .comic-overlay [data-balloon] > span {
+  max-width: 100%;
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  line-height: var(--dialogue-leading, 1.25);
+  line-break: strict;
+  overflow-wrap: normal;
+  white-space: pre-wrap;
+  text-wrap: balance;
+  text-align: start;
+}
+.comic-sheet .comic-overlay [data-balloon] > span:has(ruby) { line-height: var(--dialogue-leading, 1.5); }
+.comic-sheet .comic-overlay [data-balloon]:has(> svg[data-balloon-preset]) {
+  isolation: isolate;
+}
+.comic-sheet .comic-overlay :is([data-callout-shape][data-kind="talk"], [data-balloon][data-kind="thought"]) {
+  padding: 0;
+}
+.comic-sheet .comic-overlay :is([data-callout-shape][data-kind="talk"], [data-balloon][data-kind="thought"]) > span {
+  position: absolute;
+  inset: var(--callout-inset-y, 0%) var(--callout-inset-x, 0%);
+  display: block;
+  align-content: center;
+  padding: var(--dialogue-padding, .28em .45em);
+  box-sizing: border-box;
+  text-wrap: wrap;
+}
+.comic-sheet .comic-overlay [data-balloon][data-kind="thought"] > span {
+  inset: 15.1% 20.9% 19.7%;
+}
+.comic-sheet .comic-overlay [data-balloon][data-writing="vertical"] > span { writing-mode: vertical-rl; }
+.comic-sheet .comic-overlay [data-balloon][data-writing="horizontal"] > span {
+  writing-mode: horizontal-tb;
+  text-align: center;
+}
+.comic-sheet .comic-overlay [data-balloon]:not([data-writing]) > span[style*="horizontal-tb"] {
+  text-align: center;
+}
+.comic-sheet .comic-overlay [data-balloon][data-wrap="off"] > span {
+  white-space: pre;
+  text-wrap: nowrap;
+}
+`;var S1=["ellipse","rectangle","rounded"],Z0={x:29.167,y:112.5};function A0($){return S1.find((F)=>F===$)}function b0($,F,N,J){let q=(W,R)=>`${Number(W.toFixed(4))} ${Number(R.toFixed(4))}`,Q=q(F.x*N/100,F.y*J/100),V=F.x-50,K=F.y-50;if($==="ellipse"){let W=N/2,R=J/2,T=Math.atan2(K,V),S=11*Math.PI/180,A=(U)=>q(W+W*Math.cos(U),R+R*Math.sin(U));return`M${Q} L${A(T+S)} A${W} ${R} 0 1 1 ${A(T-S)} Z`}let X=Math.abs(K)>Math.abs(V)?K>0?"bottom":"top":V>0?"right":"left",E=N*(V>0?7:2)/12,M=N*(V>0?10:5)/12,Y=J*(K>0?7:2)/12,L=J*(K>0?10:5)/12,O=$==="rounded"?Math.min(N,J)*0.16667:0,B=N-O,C=J-O,Z=(W,R)=>O?`A${q(O,O)} 0 0 1 ${q(W,R)}`:"",G=(W,R,T)=>X===W?`L${R} L${Q} L${T}`:"";return[`M${q(O,0)}`,G("top",q(E,0),q(M,0)),`L${q(B,0)}`,Z(N,O),G("right",q(N,Y),q(N,L)),`L${q(N,C)}`,Z(B,J),G("bottom",q(M,J),q(E,J)),`L${q(O,J)}`,Z(0,C),G("left",q(0,L),q(0,Y)),`L${q(0,O)}`,Z(O,0),"Z"].filter(Boolean).join(" ")}var T0='<ellipse cx="50" cy="50" rx="48" ry="48" />',f0=["M3900 14370","A6753 9190 0 0 1 14005.13 5202.05","A5333 7267 0 0 1 22456.01 3432.09","A4365 5945 0 0 1 29832.94 2480.87","A4857 6595 0 0 1 38318.08 5576.00","A5333 7273 0 0 1 41818.39 15459.73","A6775 9220 0 0 1 37404.34 30203.05","A5785 7867 0 0 1 28556.01 36813.29","A6752 9215 0 0 1 16480.47 39264.19","A7720 10543 0 0 1 5804.94 35470.03","A4360 5918 0 0 1 2113.54 25548.25","A4345 5945 0 0 1 3863.61 14504.55","Z"].join(" "),c0=["M4693 26177","A4345 5945 0 0 1 2159.89 25380.00","M6928 34899","A4360 5918 0 0 1 5819.71 35280.45","M16478 39090","A6752 9215 0 0 1 15810.21 37349.98","M28827 34751","A6752 9215 0 0 1 28560.35 36660.27","M34129 22954","A5785 7867 0 0 1 37380.42 30089.63","M41798 15354","A5333 7273 0 0 1 40350.22 18029.69","M38324 5426","A4857 6595 0 0 1 38400.44 6689.66","M29078 3952","A4857 6595 0 0 1 29819.68 2340.45","M22141 4720","A4365 5945 0 0 1 22500.22 3330.16","M14000 5192","A6753 9190 0 0 1 15299.87 6540.38","M4127 15789","A6753 9190 0 0 1 3900.15 14370.35"].join(" "),i0='<path transform="scale(1.28 1.8) translate(-123.2 -387.4)" d="m 196.745,426.723 -9.887,-1.102 2.423,12.617 -11.828,-7.45 -2.367,9.766 -7.175,-8.733 -2.609,7.167 -7.451,-6.513 -3.058,5.708 -4.9,-5.708 L136.593,428.686 l -11.049,-4.621 6.157,-4.44 -6.594,-3.61 7.869,-7.758 -5.939,-10.662 11.486,5.563 -0.765,-11.544 10.859,4.344 5.271,-7.2 3.984,10.618 8.66,-10.17 9.158,7.123 7.481,-7.847 0.379,10.818 11.702,-6.843 -8.016,16.248 12.948,0.497 -8.435,9.872 z" />',S0='<path transform="scale(2.127 4.278) translate(-164.305 -147.535)" d="m 172.237,170.436 c -3.429,-0.115 -4.598,0.564 -6.361,-1.607 -0.616,-0.784 -0.631,-1.018 -0.631,-9.59 0,-9.875 -0.036,-9.697 2.149,-10.691 1.132,-0.515 2.266,-0.545 20.412,-0.545 18.146,0 19.28,0.03 20.412,0.545 2.185,0.994 2.149,0.816 2.149,10.691 0,12.021 0.832,11.198 -11.326,11.198 H 184.792 Z" />',a0='<path transform="scale(2.612 3.916) translate(-165.138 -387.289)" d="m 165.904,387.8 H202.606 V412.315 H165.904 Z" />';var x0=["talk","shout","thought","narration","whisper","machine","offscreen","monologue"],F0={w:100,h:100,halfWidth:8};function x1($){return $.closest(".comic-sheet")?.dataset.pages?.trim()?.includes(" ")?1600:800}function D1($){let F=$.closest(".comic-sheet");return(F?.dataset.comicFormat??F?.parentElement?.dataset.comicFormat)==="webtoon"?1280:1100}function I1($){let F=Number($.dataset.balloonTailWidth);return Number.isFinite(F)&&F>0?F:null}var E0={talk:{body:T0,dash:"",tail:"point"},shout:{body:i0,dash:"",tail:"point"},thought:{body:"",dash:"",tail:"dots"},narration:{body:a0,dash:"",tail:null},whisper:{body:T0,dash:"4 3",tail:"point"},machine:{body:S0,dash:"",tail:"bolt"},offscreen:{body:S0,dash:"2 3",tail:"point"},monologue:{body:"",dash:"",tail:null}};function w1($){return x0.find((F)=>F===$)??"talk"}function d0({kind:$,tail:F,balloonTailX:N,balloonTailY:J,calloutShape:q,connected:Q}){if(Q!==void 0||!E0[w1($)].tail)return null;let V=Number(N),K=Number(J);if(Number.isFinite(V)&&Number.isFinite(K))return{x:V,y:K};if(!F&&$==="thought")return Z0;if(!F&&$==="talk"&&A0(q))return Z0;return{x:F==="left"?16:F==="right"?84:50,y:110}}function z1($,F,N=F0){let J=E0[$].tail,{w:q,h:Q,halfWidth:V}=N,K=(F.x/100-0.5)*q,H=(F.y/100-0.5)*Q,X=Math.hypot(K,H);if(!J||X<1)return"";let E=K/X,M=H/X,L=0.48/($==="machine"||$==="offscreen"?Math.max(Math.abs(E/q),Math.abs(M/Q)):Math.hypot(E/q,M/Q));if(X<=L+1)return"";let O=(W,R=0)=>[q/2+E*W-M*R,Q/2+M*W+E*R].map((T)=>Number(T.toFixed(2))),B=(W,R=0)=>O(W,R).join(" ");if(J==="dots"){let W=X-L,R=Math.min(q,Q,W/0.38)/21600,T=(W-6600*R)/3;return[600,1200,1800].map((S,A)=>{let[U,j]=O(X-A*T-(A?(3000*A-1200)*R:0));return`<circle cx="${U}" cy="${j}" r="${S*R}" />`}).join("")}let C=$==="shout"?L*0.4166666666666667:L-Math.min(7,L/2),Z=B(X),G=N===F0?V:V*((X-C)/(X-L));if(J==="bolt"){let W=(L+X)/2;return`<path d="M${B(C,G)} L${B(W,-V/8)} L${B(W,V*0.75)} L${Z} L${B(W,-V*0.875)} L${B(W,-V*1.5)} L${B(C,-G)}" />`}return`<path d="M${B(C,G)} L${Z} L${B(C,-G)}" />`}function g1($,F,N,J=F0){let{body:q,dash:Q,tail:V}=E0[$],K=J===F0?q:`<g transform="scale(${J.w/100} ${J.h/100})">${q}</g>`,H=F?z1($,F,J):"",X=$==="thought"?`<g transform="scale(${J.w/43200} ${J.h/43200})"><path d="${f0}" /><path fill="none" d="${c0}" /></g>`:K;if(H&&F)if(V==="dots")X+=H;else{let E=J.halfWidth+3,M=Math.min(0,F.x*J.w/100)-E,Y=Math.min(0,F.y*J.h/100)-E,L=Math.max(J.w,F.x*J.w/100)-M+E,O=Math.max(J.h,F.y*J.h/100)-Y+E;X+=`<mask id="${N}" maskUnits="userSpaceOnUse" x="${M}" y="${Y}" width="${L}" height="${O}"><rect x="${M}" y="${Y}" width="${L}" height="${O}" fill="white" stroke="none"/><g fill="black" stroke="none">${K}</g></mask><g stroke="none">${H}</g><g fill="none" mask="url(#${N})">${H}</g>`}return`<g fill="white" stroke="#15171b" stroke-linejoin="round" stroke-dasharray="${Q}">${X.replace(/<(ellipse|rect|path|circle) /g,'<$1 vector-effect="non-scaling-stroke" ')}</g>`}function l0($,F,N,J){let q=N??d0($.dataset)??d0({...$.dataset,kind:F}),Q=E0[F].tail&&$.dataset.connected===void 0?q:null;if($.removeAttribute("data-opusia-preset"),$.dataset.kind=F,$.dataset.connected===void 0)delete $.dataset.tail;if(q)$.dataset.balloonTailX=String(q.x),$.dataset.balloonTailY=String(q.y);$.style.setProperty("background","transparent","important"),$.style.setProperty("border-color","transparent","important");let V=Q&&F==="talk"&&A0($.dataset.calloutShape),K=I1($),H=Boolean(K||V||F==="thought"),X=H?{w:(Number.parseFloat($.style.getPropertyValue("--w"))||14)*x1($)/100,h:(Number.parseFloat($.style.getPropertyValue("--h"))||24)*D1($)/100,halfWidth:K??8}:F0;if(H)$.style.setProperty("border-width","0","important");if(V){let O=Math.min(X.w,X.h)*0.16667*0.29289;$.style.setProperty("--callout-inset-x",V==="ellipse"?"14.64466%":V==="rounded"?`${O/X.w*100}%`:"0%"),$.style.setProperty("--callout-inset-y",V==="ellipse"?"14.64466%":V==="rounded"?`${O/X.h*100}%`:"0%")}let E=$.querySelector(":scope > svg[data-balloon-preset]"),M=E??$.ownerDocument.createElementNS("http://www.w3.org/2000/svg","svg");M.setAttribute("data-balloon-preset",""),M.setAttribute("aria-hidden","true"),M.setAttribute("viewBox",`0 0 ${X.w} ${X.h}`),M.setAttribute("preserveAspectRatio","none"),M.setAttribute("style","position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:-1;stroke-width:1.6;");let Y=M.getAttribute("data-tail-mask"),L=Y&&/^balloon-tail-[a-z0-9-]+$/.test(Y)?Y:J??`balloon-tail-${crypto.randomUUID()}`;if(M.setAttribute("data-tail-mask",L),M.innerHTML=V&&Q?`<path fill="white" stroke="#15171b" stroke-linejoin="round" vector-effect="non-scaling-stroke" d="${b0(V,Q,X.w,X.h)}"/>`:g1(F,Q,L,X),!E)$.prepend(M)}var M0=`
+:where(.comic-sheet) { position: relative; isolation: isolate; width: 100%; aspect-ratio: 8 / 11; overflow: hidden; background: white; container-type: inline-size; }
+:where(.comic-sheet[data-pages*=" "]) { aspect-ratio: 16 / 11; }
+:where(.comic-sheet[data-comic-format="webtoon"]) { aspect-ratio: 5 / 8; }
+:where(.comic-sheet > svg, .comic-art, .comic-overlay) { position: absolute; inset: 0; width: 100%; height: 100%; }
+:where(.comic-art) { object-fit: cover; }
+:where(.comic-art[data-side]) { width: 50%; }
+:where(.comic-art[data-side="right"]) { left: 50%; }
+:where(.comic-overlay) { pointer-events: none; }
+:where(.comic-overlay [data-balloon], .comic-overlay [data-sfx]) { position: absolute; left: var(--x); top: var(--y); box-sizing: border-box; }
+:where(.comic-overlay [data-balloon]) { width: var(--w, 14%); height: var(--h, 24%); display: grid; place-items: center; background: white; color: #17171b; border: .25cqw solid; border-radius: 45%; }
+:where(.comic-overlay [data-balloon] > span) { writing-mode: vertical-rl; }
+:where(.comic-sheet[data-comic-format="webtoon"] [data-balloon] > span) { writing-mode: horizontal-tb; }
+:where(.comic-crop) { position: relative; width: 100%; aspect-ratio: 8 / 11; overflow: hidden; }
+:where(.guide) { display: none; }
+:where([data-mode="guides"] .guide) { display: inline; }
+[data-mode="art"] :where([data-balloon], [data-sfx], [data-guide], .guide, text, foreignObject) { visibility: hidden !important; }
+`;function J0($){let F=document.createElement("template");return F.innerHTML=$,F}function _($){return Array.from($.content.querySelectorAll("main[data-comic] > .comic-sheet[data-pages]"))}function v($){return($.dataset.pages??"").trim().split(/\s+/)}function s0($){for(let F of _($)){let N=v(F),J=F.parentElement?.dataset.comicFormat==="webtoon",q=F.querySelector(":scope > svg"),Q=q?.getAttribute("viewBox")?.trim().split(/[\s,]+/).map(Number),[V,K]=Q?.length===4?Q.slice(2):["width","height"].map((E)=>Number(q?.getAttribute(E)?.replace(/px$/,""))),H=Number.isFinite(V)&&Number.isFinite(K)&&K>0&&V>K,X=Array.from(F.querySelectorAll("[data-panel][data-page]")).some((E)=>!N.includes(E.getAttribute("data-page")??""));if(!J&&N.length===1&&H||X)return N.join("–")}}function v1($){return Array.from($.querySelectorAll(".comic-overlay [data-balloon]"))}function D0($,F){for(let[N,J]of v1($).entries()){if(J.dataset.kind!=="thought"&&!J.hasAttribute("data-opusia-preset")&&!J.dataset.calloutShape)continue;l0(J,x0.find((q)=>q===J.dataset.kind)??"talk",void 0,`balloon-tail-preview-${F}-${N}`)}}function d($,F,N,J){let q=$.cloneNode(!0);if($.parentElement?.dataset.comicFormat==="webtoon")q.dataset.comicFormat="webtoon";D0(q,J);for(let K of q.querySelectorAll("iframe, object, embed, link, meta, base, script, form, audio, video"))K.remove();for(let K of q.querySelectorAll("a"))K.removeAttribute("href"),K.removeAttribute("xlink:href");if(N==="art")for(let K of q.querySelectorAll(".comic-art"))K.remove();let Q=v($);if(F===null||Q.length!==2)return q.outerHTML;let V=Q[0]===F?"right":"left";for(let[K,H]of Object.entries({position:"absolute",top:"0",left:V==="right"?"-100%":"0%",width:"200%",height:"100%","min-width":"0","max-width":"none",margin:"0"}))q.style.setProperty(K,H,"important");return`<div class="comic-crop" data-side="${V}">${q.outerHTML}</div>`}function N0($,F,N=(J)=>J){let J=Array.from($.content.querySelectorAll("style"),(q)=>N(q.outerHTML));return J.unshift(N(`<style>${M0}</style>`)),J.push(N(`<style>${t}</style>`)),`<!doctype html><html lang="ja"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'">${J.join("")}${F}`}function I0($,F,N,J,q,{standalone:Q=!1}={}){let V=F.find((M)=>v(M).includes(N)),H=(J==="all"?F:V?[V]:[]).map((M,Y)=>d(M,J==="page"?N:null,q,Y));return N0($,`<style>${Q||J==="all"?"":":root,body{overflow:hidden!important}"}body{margin:0}#preview{width:min(${J==="spread"?1600:800}px,100%);margin:auto;display:grid;gap:12px}</style><div id="preview" data-mode="${q}">${H.join("")}</div>`)}function H0($){return new Promise((F,N)=>{let J=new FileReader;J.onload=()=>F(String(J.result)),J.onerror=()=>N(J.error),J.readAsDataURL($)})}function y1($){return e0($,"data-comic-style")}function k1($){return e0($,"data-comic-drawing")}function e0($,F){return $.content.querySelector(`main[data-comic] > [${F}]`)?.textContent?.trim()??""}function t0($,F,N){let J=v(F),q=F.parentElement?.dataset.comicFormat==="webtoon",Q=q?_($):[],V=Q.indexOf(F),K=V<0?[]:[["Previous section for continuity",Q[V-1]?.dataset.scrollBeat],["Current section",F.dataset.scrollBeat],["Next section for continuity",Q[V+1]?.dataset.scrollBeat]].flatMap(([M,Y])=>Y?.trim()?[`${M}: ${Y.trim()}`]:[]),H=q?`one portrait Webtoon section ${N} at a 5:8 aspect ratio`:N===null?`one continuous landscape spread for pages ${J.join(" and ")} at a 16:11 aspect ratio. Keep the two halves aligned at the center seam, including artwork that crosses it`:`one portrait image for page ${N} at an 8:11 aspect ratio`,X=$.content.querySelector("[data-comic-brief]")?.textContent?.trim(),E=Array.from(F.querySelectorAll("[data-panel]")).filter((M)=>N===null||M.dataset.page===N||["partial-spread","full-spread"].includes(M.dataset.technique??"")).sort((M,Y)=>J.indexOf(M.dataset.page??"")-J.indexOf(Y.dataset.page??"")||Number(M.dataset.order)-Number(Y.dataset.order)).map((M)=>_1(F,M,q));return[q?`Draw finished artwork for ${H}. Stage the current beat as the reader scrolls top-to-bottom on a phone. Preserve purposeful vertical pauses, the scale of the focal action, and quiet areas reserved for lettering. Use adjacent beats to match continuity. Keep the next reveal out of this section. Use additional references for character identity, setting, and finish.`:`Draw finished Japanese narrative manga for ${H}. Use the first reference image for composition and staging: preserve panel boundaries, gutters, right-to-left reading order, and each panel's framing and action. Use additional references for character identity, setting, or the specified finish.`,X,...K,...E,w0(y1($),k1($),q)].filter(Boolean).join(`
+`)}function _1($,F,N){let{dataset:J}=F,Q=`${N?"Section":"Page"} ${J.page}, panel ${J.order??"?"}`,V=Array.from($.querySelectorAll("[data-character]")).filter((H)=>H.dataset.panelRef?H.dataset.panelRef===J.panel:F.contains(H)).map(({dataset:H})=>{let X=[["pose",H.pose],["bones",H.bones],["hands",H.hands],["expression",H.expression],["facing",H.facing],["gaze",H.gaze]].flatMap(([E,M])=>M?.trim()?[`${E}: ${M.trim()}`]:[]);return X.length?`${H.character} (${X.join("; ")})`:H.character}).filter(Boolean),K=[["Shot",[J.shot,J.angle].filter(Boolean).join(", ")],["Location",J.place],["Panel technique",J.technique],["Action and staging",J.direction],["Acting",V.join(", ")],["Continuity",J.continuity]].flatMap(([H,X])=>X?.trim()?[`  ${H}: ${X.trim()}`]:[]);return[J.panel?`${Q} [${J.panel}]`:Q,...K].join(`
+`)}function w0($,F,N=!1){return["Use the rough, when supplied, as a layout and pose guide. Make the page readable at thumbnail size. Give each panel a visual focus and keep landmarks that establish the location.","Treat stick figures and joint circles in the rough as guides to gesture and joint placement. Render each character in the specified drawing style.",$?`Current episode art direction (apply to every panel): ${$}
+Use this direction for medium, color, linework, texture and shadows throughout the page, including when earlier notes describe a different finish. Preserve its expressive marks. Keep the focal action clear using contrast, edges and space appropriate to this style.`:N?"Follow the specified palette and finish. When none is specified, use a consistent color palette and clear silhouettes readable on a phone.":["Follow the specified palette and art direction. If the brief or a designated style reference defines the finish, follow its medium, texture and mark-making. Otherwise use this default manga finish:","Finish default monochrome pages like a hand-inked manga manuscript: black ink on white paper, deliberate solid-black shadow shapes, and localized screentone for selected planes and values.","Use pressure-sensitive ink contours with tapered stroke endings and purposeful changes in line weight. Give overlaps and focal silhouettes stronger lines, and use finer strokes for expressions, small folds and distant forms. Keep the same character construction across panels and let gesture and expression change with the acting.","Let repeated backgrounds recede into simple shapes, open white or flat tone. Use selective hatching to describe volume or material, and sparse directional effect lines where they carry motion or attention. Keep paper whites open. Preserve intentional stroke texture, while avoiding doubled contours, airbrushed gradients, glossy shading, all-over crosshatching and uniform grain."].join(`
+`),F?`Drawing traits for this episode: ${F}
+Keep these drawing traits consistent across shots, poses, expressions and panels. Use these traits over general advice about linework and proportion. Keep each character's identifying features distinct within this shared drawing style.`:"",!N&&"Default to monochrome manga artwork: black, white, and neutral gray. Use color only when the requested finish explicitly calls for color or a color palette for the final artwork. Reference colors alone, costume colors and lighting notes do not request color output.","Return artwork only. Leave open space for later lettering. Omit all speech balloons (including empty balloons, outlines and tails), captions, dialogue, sound-effect lettering, guide labels and text, even if they appear in notes or other reference images."].filter(Boolean).join(`
+`)}function h1($,F){let N=$.querySelector(":scope > svg");if(!N)throw Error("Missing page SVG");let J=N.cloneNode(!0);for(let K of J.querySelectorAll("text, foreignObject, script, [data-balloon], [data-sfx], [data-guide], .guide"))K.remove();J.setAttribute("xmlns","http://www.w3.org/2000/svg");let q=v($),Q=q.length===2;J.setAttribute("width",Q?"1600":"800");let V=$.parentElement?.dataset.comicFormat==="webtoon"?1280:1100;return J.setAttribute("height",String(V)),{svg:J,x:Q&&q[0]===F?800:0,width:F===null&&Q?1600:800,height:V}}async function $1($,F){let{svg:N,x:J,width:q,height:Q}=h1($,F),V=URL.createObjectURL(new Blob([N.outerHTML],{type:"image/svg+xml"}));try{let K=new Image;K.src=V,await K.decode();let H=document.createElement("canvas");H.width=q,H.height=Q;let X=H.getContext("2d");if(!X)throw Error("Canvas unavailable");X.fillStyle="white",X.fillRect(0,0,q,Q),X.drawImage(K,J,0,q,Q,0,0,q,Q);let E=await new Promise((Y,L)=>{H.toBlob((O)=>O?Y(O):L(Error("PNG unavailable")))}),M=F===null?`spread-${v($).join("-")}`:`page-${F}`;return new File([E],`comic-${M}.png`,{type:"image/png"})}finally{URL.revokeObjectURL(V)}}var g=Uint8Array,k=Uint16Array,_0=Int32Array,h0=new g([0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0,0,0,0]),m0=new g([0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13,0,0]),F1=new g([16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]),K1=function($,F){var N=new k(31);for(var J=0;J<31;++J)N[J]=F+=1<<$[J-1];var q=new _0(N[30]);for(var J=1;J<30;++J)for(var Q=N[J];Q<N[J+1];++Q)q[Q]=Q-N[J]<<5|J;return{b:N,r:q}},X1=K1(h0,2),m1=X1.b,g0=X1.r;m1[28]=258,g0[258]=28;var E1=K1(m0,0),U$=E1.b,J1=E1.r,v0=new k(32768);for(P=0;P<32768;++P)p=(P&43690)>>1|(P&21845)<<1,p=(p&52428)>>2|(p&13107)<<2,p=(p&61680)>>4|(p&3855)<<4,v0[P]=((p&65280)>>8|(p&255)<<8)>>1;var p,P,V0=function($,F,N){var J=$.length,q=0,Q=new k(F);for(;q<J;++q)if($[q])++Q[$[q]-1];var V=new k(F);for(q=1;q<F;++q)V[q]=V[q-1]+Q[q-1]<<1;var K;if(N){K=new k(1<<F);var H=15-F;for(q=0;q<J;++q)if($[q]){var X=q<<4|$[q],E=F-$[q],M=V[$[q]-1]++<<E;for(var Y=M|(1<<E)-1;M<=Y;++M)K[v0[M]>>H]=X}}else{K=new k(J);for(q=0;q<J;++q)if($[q])K[q]=v0[V[$[q]-1]++]>>15-$[q]}return K},l=new g(288);for(P=0;P<144;++P)l[P]=8;var P;for(P=144;P<256;++P)l[P]=9;var P;for(P=256;P<280;++P)l[P]=7;var P;for(P=280;P<288;++P)l[P]=8;var P,Y0=new g(32);for(P=0;P<32;++P)Y0[P]=5;var P,u1=V0(l,9,0);var r1=V0(Y0,5,0);var M1=function($){return($+7)/8|0},H1=function($,F,N){if(F==null||F<0)F=0;if(N==null||N>$.length)N=$.length;return new g($.subarray(F,N))};var o1=["unexpected EOF","invalid block type","invalid length/literal","invalid distance","stream finished","no stream handler",,"no callback","invalid UTF-8 data","extra field too long","date not in range 1980-2099","filename too long","stream finishing","invalid zip data"],L0=function($,F,N){var J=Error(F||o1[$]);if(J.code=$,Error.captureStackTrace)Error.captureStackTrace(J,L0);if(!N)throw J;return J};var f=function($,F,N){N<<=F&7;var J=F/8|0;$[J]|=N,$[J+1]|=N>>8},q0=function($,F,N){N<<=F&7;var J=F/8|0;$[J]|=N,$[J+1]|=N>>8,$[J+2]|=N>>16},z0=function($,F){var N=[];for(var J=0;J<$.length;++J)if($[J])N.push({s:J,f:$[J]});var q=N.length,Q=N.slice();if(!q)return{t:L1,l:0};if(q==1){var V=new g(N[0].s+1);return V[N[0].s]=1,{t:V,l:1}}N.sort(function(T,S){return T.f-S.f}),N.push({s:-1,f:25001});var K=N[0],H=N[1],X=0,E=1,M=2;N[0]={s:-1,f:K.f+H.f,l:K,r:H};while(E!=q-1)K=N[N[X].f<N[M].f?X++:M++],H=N[X!=E&&N[X].f<N[M].f?X++:M++],N[E++]={s:-1,f:K.f+H.f,l:K,r:H};var Y=Q[0].s;for(var J=1;J<q;++J)if(Q[J].s>Y)Y=Q[J].s;var L=new k(Y+1),O=y0(N[E-1],L,0);if(O>F){var J=0,B=0,C=O-F,Z=1<<C;Q.sort(function(S,A){return L[A.s]-L[S.s]||S.f-A.f});for(;J<q;++J){var G=Q[J].s;if(L[G]>F)B+=Z-(1<<O-L[G]),L[G]=F;else break}B>>=C;while(B>0){var W=Q[J].s;if(L[W]<F)B-=1<<F-L[W]++-1;else++J}for(;J>=0&&B;--J){var R=Q[J].s;if(L[R]==F)--L[R],++B}O=F}return{t:new g(L),l:O}},y0=function($,F,N){return $.s==-1?Math.max(y0($.l,F,N+1),y0($.r,F,N+1)):F[$.s]=N},N1=function($){var F=$.length;while(F&&!$[--F]);var N=new k(++F),J=0,q=$[0],Q=1,V=function(H){N[J++]=H};for(var K=1;K<=F;++K)if($[K]==q&&K!=F)++Q;else{if(!q&&Q>2){for(;Q>138;Q-=138)V(32754);if(Q>2)V(Q>10?Q-11<<5|28690:Q-3<<5|12305),Q=0}else if(Q>3){V(q),--Q;for(;Q>6;Q-=6)V(8304);if(Q>2)V(Q-3<<5|8208),Q=0}while(Q--)V(q);Q=1,q=$[K]}return{c:N.subarray(0,J),n:F}},Q0=function($,F){var N=0;for(var J=0;J<F.length;++J)N+=$[J]*F[J];return N},Y1=function($,F,N){var J=N.length,q=M1(F+2);$[q]=J&255,$[q+1]=J>>8,$[q+2]=$[q]^255,$[q+3]=$[q+1]^255;for(var Q=0;Q<J;++Q)$[q+Q+4]=N[Q];return(q+4+J)*8},q1=function($,F,N,J,q,Q,V,K,H,X,E){f(F,E++,N),++q[256];var M=z0(q,15),Y=M.t,L=M.l,O=z0(Q,15),B=O.t,C=O.l,Z=N1(Y),G=Z.c,W=Z.n,R=N1(B),T=R.c,S=R.n,A=new k(19);for(var U=0;U<G.length;++U)++A[G[U]&31];for(var U=0;U<T.length;++U)++A[T[U]&31];var j=z0(A,7),x=j.t,b=j.l,D=19;for(;D>4&&!x[F1[D-1]];--D);var u=X+5<<3,y=Q0(q,l)+Q0(Q,Y0)+V,h=Q0(q,Y)+Q0(Q,B)+V+14+3*D+Q0(A,x)+2*A[16]+3*A[17]+7*A[18];if(H>=0&&u<=y&&u<=h)return Y1(F,E,$.subarray(H,H+X));var r,I,m,a;if(f(F,E,1+(h<y)),E+=2,h<y){r=V0(Y,L,0),I=Y,m=V0(B,C,0),a=B;var G0=V0(x,b,0);f(F,E,W-257),f(F,E+5,S-1),f(F,E+10,D-4),E+=14;for(var U=0;U<D;++U)f(F,E+3*U,x[F1[U]]);E+=3*D;var o=[G,T];for(var $0=0;$0<2;++$0){var s=o[$0];for(var U=0;U<s.length;++U){var n=s[U]&31;if(f(F,E,G0[n]),E+=x[n],n>15)f(F,E,s[U]>>5&127),E+=s[U]>>12}}}else r=u1,I=l,m=r1,a=Y0;for(var U=0;U<K;++U){var z=J[U];if(z>255){var n=z>>18&31;if(q0(F,E,r[n+257]),E+=I[n+257],n>7)f(F,E,z>>23&31),E+=h0[n];var e=z&31;if(q0(F,E,m[e]),E+=a[e],e>3)q0(F,E,z>>5&8191),E+=m0[e]}else q0(F,E,r[z]),E+=I[z]}return q0(F,E,r[256]),E+I[256]},n1=new _0([65540,131080,131088,131104,262176,1048704,1048832,2114560,2117632]),L1=new g(0),p1=function($,F,N,J,q,Q){var V=Q.z||$.length,K=new g(J+V+5*(1+Math.ceil(V/7000))+q),H=K.subarray(J,K.length-q),X=Q.l,E=(Q.r||0)&7;if(F){if(E)H[0]=Q.r>>3;var M=n1[F-1],Y=M>>13,L=M&8191,O=(1<<N)-1,B=Q.p||new k(32768),C=Q.h||new k(O+1),Z=Math.ceil(N/3),G=2*Z,W=function(P0){return($[P0]^$[P0+1]<<Z^$[P0+2]<<G)&O},R=new _0(25000),T=new k(288),S=new k(32),A=0,U=0,j=Q.i||0,x=0,b=Q.w||0,D=0;for(;j+2<V;++j){var u=W(j),y=j&32767,h=C[u];if(B[y]=h,C[u]=y,b<=j){var r=V-j;if((A>7000||x>24576)&&(r>423||!X)){E=q1($,H,0,R,T,S,U,x,D,j-D,E),x=A=U=0,D=j;for(var I=0;I<286;++I)T[I]=0;for(var I=0;I<30;++I)S[I]=0}var m=2,a=0,G0=L,o=y-h&32767;if(r>2&&u==W(j-o)){var $0=Math.min(Y,r)-1,s=Math.min(32767,j),n=Math.min(258,r);while(o<=s&&--G0&&y!=h){if($[j+m]==$[j+m-o]){var z=0;for(;z<n&&$[j+z]==$[j+z-o];++z);if(z>m){if(m=z,a=o,z>$0)break;var e=Math.min(o,z-2),r0=0;for(var I=0;I<e;++I){var j0=j-o+I&32767,T1=B[j0],o0=j0-T1&32767;if(o0>r0)r0=o0,h=j0}}}y=h,h=B[y],o+=y-h&32767}}if(a){R[x++]=268435456|g0[m]<<18|J1[a];var n0=g0[m]&31,p0=J1[a]&31;U+=h0[n0]+m0[p0],++T[257+n0],++S[p0],b=j+m,++A}else R[x++]=$[j],++T[$[j]]}}for(j=Math.max(j,b);j<V;++j)R[x++]=$[j],++T[$[j]];if(E=q1($,H,X,R,T,S,U,x,D,j-D,E),!X)Q.r=E&7|H[E/8|0]<<3,E-=7,Q.h=C,Q.p=B,Q.i=j,Q.w=b}else{for(var j=Q.w||0;j<V+X;j+=65535){var U0=j+65535;if(U0>=V)H[E/8|0]=X,U0=V;E=Y1(H,E+1,$.subarray(j,U0))}Q.i=V}return H1(K,0,J+M1(E)+q)},b1=function(){var $=new Int32Array(256);for(var F=0;F<256;++F){var N=F,J=9;while(--J)N=(N&1&&-306674912)^N>>>1;$[F]=N}return $}(),f1=function(){var $=-1;return{p:function(F){var N=$;for(var J=0;J<F.length;++J)N=b1[N&255^F[J]]^N>>>8;$=N},d:function(){return~$}}};var c1=function($,F,N,J,q){if(!q){if(q={l:1},F.dictionary){var Q=F.dictionary.subarray(-32768),V=new g(Q.length+$.length);V.set(Q),V.set($,Q.length),$=V,q.w=Q.length}}return p1($,F.level==null?6:F.level,F.mem==null?q.l?Math.ceil(Math.max(8,Math.min(13,Math.log($.length)))*1.5):20:12+F.mem,N,J,q)},O1=function($,F){var N={};for(var J in $)N[J]=$[J];for(var J in F)N[J]=F[J];return N};var w=function($,F,N){for(;N;++F)$[F]=N,N>>>=8};function i1($,F){return c1($,F||{},0,0)}var C1=function($,F,N,J){for(var q in $){var Q=$[q],V=F+q,K=J;if(Array.isArray(Q))K=O1(J,Q[1]),Q=Q[0];if(ArrayBuffer.isView(Q))N[V]=[Q,K];else N[V+="/"]=[new g(0),K],C1(Q,V,N,J)}},Q1=typeof TextEncoder<"u"&&new TextEncoder,a1=typeof TextDecoder<"u"&&new TextDecoder,d1=0;try{a1.decode(L1,{stream:!0}),d1=1}catch($){}function c($,F){if(F){var N=new g($.length);for(var J=0;J<$.length;++J)N[J]=$.charCodeAt(J);return N}if(Q1)return Q1.encode($);var q=$.length,Q=new g($.length+($.length>>1)),V=0,K=function(E){Q[V++]=E};for(var J=0;J<q;++J){if(V+5>Q.length){var H=new g(V+8+(q-J<<1));H.set(Q),Q=H}var X=$.charCodeAt(J);if(X<128||F)K(X);else if(X<2048)K(192|X>>6),K(128|X&63);else if(X>55295&&X<57344)X=65536+(X&1047552)|$.charCodeAt(++J)&1023,K(240|X>>18),K(128|X>>12&63),K(128|X>>6&63),K(128|X&63);else K(224|X>>12),K(128|X>>6&63),K(128|X&63)}return H1(Q,0,V)}var k0=function($){var F=0;if($)for(var N in $){var J=$[N].length;if(J>65535)L0(9);F+=J+4}return F},V1=function($,F,N,J,q,Q,V,K){var H=J.length,X=N.extra,E=K&&K.length,M=k0(X);if(w($,F,V!=null?33639248:67324752),F+=4,V!=null)$[F++]=20,$[F++]=N.os;$[F]=20,F+=2,$[F++]=N.flag<<1|(Q<0&&8),$[F++]=q&&8,$[F++]=N.compression&255,$[F++]=N.compression>>8;var Y=new Date(N.mtime==null?Date.now():N.mtime),L=Y.getFullYear()-1980;if(L<0||L>119)L0(10);if(w($,F,L<<25|Y.getMonth()+1<<21|Y.getDate()<<16|Y.getHours()<<11|Y.getMinutes()<<5|Y.getSeconds()>>1),F+=4,Q!=-1)w($,F,N.crc),w($,F+4,Q<0?-Q-2:Q),w($,F+8,N.size);if(w($,F+12,H),w($,F+14,M),F+=16,V!=null)w($,F,E),w($,F+6,N.attrs),w($,F+10,V),F+=14;if($.set(J,F),F+=H,M)for(var O in X){var B=X[O],C=B.length;w($,F,+O),w($,F+2,C),$.set(B,F+4),F+=4+C}if(E)$.set(K,F),F+=E;return F},l1=function($,F,N,J,q){w($,F,101010256),w($,F+8,N),w($,F+10,N),w($,F+12,J),w($,F+16,q)};function O0($,F){if(!F)F={};var N={},J=[];C1($,"",N,F);var q=0,Q=0;for(var V in N){var K=N[V],H=K[0],X=K[1],E=X.level==0?0:8,M=c(V),Y=M.length,L=X.comment,O=L&&c(L),B=O&&O.length,C=k0(X.extra);if(Y>65535)L0(11);var Z=E?i1(H,X):H,G=Z.length,W=f1();W.p(H),J.push(O1(X,{size:H.length,crc:W.d(),c:Z,f:M,m:O,u:Y!=V.length||O&&L.length!=B,o:q,compression:E})),q+=30+Y+C+G,Q+=76+2*(Y+C)+(B||0)+G}var R=new g(Q+22),T=q,S=Q-q;for(var A=0;A<J.length;++A){var M=J[A];V1(R,M.o,M,M.f,M.u,M.c.length);var U=30+M.f.length+k0(M.extra);R.set(M.c,M.o+U),V1(R,q,M,M.f,M.u,M.c.length,M.o,M.m),q+=16+U+(M.m?M.m.length:0)}return l1(R,q,J.length,S,T),R}var s1=1600,B1=96;function R1($){return Boolean($.content.querySelector('main[data-comic][data-comic-format="webtoon"]'))}function C0($){return W1($.dataset.webtoonGap===void 0?B1:Number($.dataset.webtoonGap))}function W1($){return Number.isFinite($)?Math.min(s1,Math.max(0,Math.round($))):B1}function e1($,F){$.dataset.webtoonGap=String(W1(F)),$.style.setProperty("--webtoon-gap",`${C0($)/8}%`)}function B0($,F,N="clean"){let J=$.ownerDocument,q=J.createElement("title");q.textContent=F;let Q=J.createElement("main");Q.setAttribute("data-comic",""),Q.dataset.comicFormat="webtoon",Q.dataset.mode=N;let V=_($);return Q.innerHTML=V.map((K,H)=>{let X=K.cloneNode(!0);if(X.dataset.comicFormat="webtoon",H<V.length-1)e1(X,C0(K));else X.style.removeProperty("--webtoon-gap");return d(X,null,N,H)}).join(""),N0($,`<meta name="viewport" content="width=device-width, initial-scale=1">${q.outerHTML}${Q.outerHTML}`)}var K0=800,i=1280,t1=100,$$=2000000,F$=20000000;class u0 extends Error{constructor(){super("WEBTOON CANVAS image limit exceeded")}}function J$($){let F=$.reduce((Q,V)=>Q+i+V,i),N=Math.ceil(F/i);if(N>t1)throw new u0;let J=Array.from({length:N},()=>[]),q=0;for(let Q=0;Q<=$.length;Q++){let V=q+i;for(let K=q;K<V;){let H=Math.floor(K/i),X=K%i,E=Math.min(V-K,i-X);J[H].push({section:Q,sourceY:K-q,targetY:X,height:E}),K+=E}q=V+($[Q]??0)}return J}async function N$($,F){for(let N of[0.95,0.88,0.78,0.65,0.5]){let J=0,q={};for(let Q=0;Q<$;Q++){let V=await F(Q,N);if(J+=V.byteLength,V.byteLength>$$||J>F$)break;if(q[`episode-${String(Q+1).padStart(3,"0")}.jpg`]=V,Q===$-1)return O0(q,{level:0})}}throw new u0}async function G1($){let F=J0(B0($,"")),N=_(F),J=N[0]?.parentElement;if(!J)throw Error("Missing Webtoon sections");let q=J$(N.slice(0,-1).map(C0)),Q=document.createElement("div");for(let M of F.content.querySelectorAll("style"))Q.append(M.cloneNode(!0));let V=J.cloneNode(!1);Q.append(V);let K=new XMLSerializer,H=document.createElement("canvas");H.width=K0;let X=H.getContext("2d",{alpha:!1});if(!X)throw Error("Canvas unavailable");let E;return N$(q.length,async(M,Y)=>{let L=q[M],O=L.at(-1);H.height=M===q.length-1&&O?O.targetY+O.height:i,X.fillStyle="white",X.fillRect(0,0,K0,H.height);for(let C of L){if(E?.section!==C.section){V.replaceChildren(N[C.section].cloneNode(!0));let Z=new Image,G=`<svg xmlns="http://www.w3.org/2000/svg" width="${K0}" height="${i}"><foreignObject width="100%" height="100%">${K.serializeToString(Q)}</foreignObject></svg>`;Z.src=`data:image/svg+xml;charset=utf-8,${encodeURIComponent(G)}`,await Z.decode(),E={section:C.section,image:Z}}X.drawImage(E.image,0,C.sourceY,K0,C.height,0,C.targetY,K0,C.height)}let B=await new Promise((C,Z)=>H.toBlob((G)=>{if(G?.type==="image/jpeg")C(G);else Z(Error("JPEG encoding unavailable"))},"image/jpeg",Y));return new Uint8Array(await B.arrayBuffer())})}var X0=800,R0=1100,q$="application/epub+zip",Q$="application/xhtml+xml",U1="http://www.w3.org/1999/xhtml",V$={"image/png":"png","image/jpeg":"jpg","image/gif":"gif","image/webp":"webp","font/woff":"woff","font/woff2":"woff2"};function W0($){return $.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;")}function j1($,F,N){return`<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="${U1}" xmlns:epub="http://www.idpf.org/2007/ops" lang="ja" xml:lang="ja">
+<head><title>${W0($)}</title>${F}</head><body>${N}</body></html>`}function P1($,{title:F,pageLabel:N,episodeId:J}){let q={mimetype:[c(q$),{level:0}],"META-INF/container.xml":c(`<?xml version="1.0" encoding="UTF-8"?>
+<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0">
+<rootfiles><rootfile full-path="EPUB/package.opf" media-type="application/oebps-package+xml"/></rootfiles>
+</container>`)},Q=new Map,V=(C)=>{let Z=Q.get(C);if(Z)return Z.href;let G=/^data:([^;]+);base64,([A-Za-z0-9+/=\s]+)$/.exec(C);if(!G)return null;let[,W,R]=G,T=V$[W];if(!T)return null;let S=`media/${Q.size+1}.${T}`;return q[`EPUB/${S}`]=Uint8Array.from(atob(R),(A)=>A.charCodeAt(0)),Q.set(C,{href:S,mime:W}),S},K=(C)=>C.replace(/@import\s+[^;]+;/gi,"").replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi,(Z,G,W)=>{let R=W.trim();if(R.startsWith("#"))return`url("${R}")`;let T=V(R);return T?`url("${T}")`:"none"}).replace(/(-?(?:\d+\.?\d*|\.\d+))cqw\b/g,"calc($1 * var(--comic-epub-unit))"),H=Array.from($.content.querySelectorAll("style"),(C)=>K(C.textContent)).join(`
+`);q["EPUB/paper.css"]=c(`${K(M0)}
+${H}
+${K(t)}
+html,body,#comic-page { width:${X0}px; height:${R0}px; margin:0; padding:0; overflow:hidden; background:white; }
+#comic-page > .comic-sheet, #comic-page > .comic-crop { width:${X0}px; height:${R0}px; position:relative; overflow:hidden; }
+#comic-page .comic-sheet { --comic-epub-unit:8px; }
+#comic-page .comic-sheet[data-pages*=" "] { --comic-epub-unit:16px; }
+#comic-page .comic-crop > .comic-sheet { position:absolute; width:${X0*2}px; height:${R0}px; top:0; left:0; }
+#comic-page .comic-crop[data-side="right"] > .comic-sheet { left:-${X0}px; }
+#comic-page .guide { display:none !important; }
+`);let X=_($).flatMap((C)=>{let Z=v(C);return Z.map((G,W)=>({sheet:C,page:G,side:Z.length===2?W===0?"right":"left":"center"}))});if(!X.length)throw Error("No comic pages to export");let E=new XMLSerializer,M=['<item id="toc" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>','<item id="paper" href="paper.css" media-type="text/css"/>'],Y=[],L=[];X.forEach(({sheet:C,page:Z,side:G},W)=>{let R=`p${W+1}`,T=`page-${W+1}.xhtml`,S=N(Z),A=$.ownerDocument.createElementNS(U1,"div");A.id="comic-page",A.dataset.mode="clean",A.innerHTML=d(C,Z,"clean",W);for(let x of A.querySelectorAll("*"))for(let b of Array.from(x.attributes)){let{name:D,value:u}=b;if(D.startsWith("on")||D==="srcset")x.removeAttribute(D);if(D==="style")x.setAttribute(D,K(u));if(D!=="src"&&D!=="href"&&D!=="xlink:href")continue;if(u.startsWith("#"))continue;let y=V(u);if(y)b.value=y;else x.removeAttribute(D)}for(let x of A.querySelectorAll("style"))x.textContent=K(x.textContent);for(let x of A.querySelectorAll("img:not([src]), image:not([href]):not([xlink\\:href])"))x.remove();let U=A.querySelector("svg")?' properties="svg"':"";M.push(`<item id="${R}" href="${T}" media-type="${Q$}"${U}/>`);let j=G==="center"?"rendition:page-spread-center":`page-spread-${G}`;Y.push(`<itemref idref="${R}" properties="${j}"/>`),L.push(`<li><a href="${T}">${W0(S)}</a></li>`),q[`EPUB/${T}`]=c(j1(S,`<meta name="viewport" content="width=${X0},height=${R0}"/><link rel="stylesheet" href="paper.css"/>`,E.serializeToString(A)))}),q["EPUB/nav.xhtml"]=c(j1(F,"",`<nav epub:type="toc"><h1>${W0(F)}</h1><ol>${L.join("")}</ol></nav>`));for(let[C,{href:Z,mime:G}]of Array.from(Q.values()).entries())M.push(`<item id="resource-${C+1}" href="${Z}" media-type="${G}"/>`);let O=J&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(J)?J:crypto.randomUUID(),B=new Date().toISOString().replace(/\.\d{3}Z$/,"Z");return q["EPUB/package.opf"]=c(`<?xml version="1.0" encoding="UTF-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" unique-identifier="book-id" version="3.0">
+<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+<dc:identifier id="book-id">urn:uuid:${O}</dc:identifier>
+<dc:title>${W0(F)}</dc:title><dc:language>ja</dc:language>
+<meta property="dcterms:modified">${B}</meta>
+<meta property="rendition:layout">pre-paginated</meta>
+<meta property="rendition:spread">landscape</meta>
+</metadata><manifest>${M.join("")}</manifest>
+<spine page-progression-direction="rtl">${Y.join("")}</spine></package>`),O0(q)}var K$=`
+html, body { margin: 0; padding: 0; }
+body { background: #dedfdc; }
+.comic-print { width: 100%; max-width: none; margin: 0; padding: 12px; }
+.comic-print-sheet { width: min(100%, 560px); aspect-ratio: 8 / 11; overflow: hidden; margin: 0 auto 12px; }
+.comic-print-sheet[data-spread] { width: min(100%, 980px); aspect-ratio: 16 / 11; }
+.comic-print-sheet > :is(.comic-sheet, .comic-crop) { width: 100%; height: 100%; }
+.comic-print-sheet .guide { display: none !important; }
+@page { size: 200mm 275mm; margin: 0; }
+@page comic-wide { size: 400mm 275mm; margin: 0; }
+@media print {
+  html, body { background: white; }
+  .comic-print { padding: 0; display: block; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .comic-print-sheet { width: 200mm; display: flow-root; contain: strict; height: 274.9mm; aspect-ratio: auto; margin: 0; break-inside: avoid; }
+  .comic-print-sheet > :is(.comic-sheet, .comic-crop) { width: 200mm; height: 274.9mm; }
+  .comic-print-sheet[data-spread], .comic-print-sheet[data-spread] > .comic-sheet,
+  .comic-print-sheet .comic-crop > .comic-sheet { width: 400mm; height: 274.9mm; }
+  .comic-print-sheet .comic-crop[data-side="right"] > .comic-sheet { left: -200mm; }
+  .comic-print-sheet:not(:last-child) { break-after: page; }
+  .comic-print-sheet[data-spread] { page: comic-wide; }
+  .comic-print-sheet .comic-sheet { container-type: normal !important; --comic-print-cqw: 2mm; }
+  .comic-print-sheet .comic-sheet[data-pages*=" "] { --comic-print-cqw: 4mm; }
+}
+`;function Z1($){return $.replace(/(-?(?:\d+\.?\d*|\.\d+))cqw\b/g,"calc($1 * var(--comic-print-cqw, 1cqw))")}function A1($,F,N){let J=$.ownerDocument,q=J.createElement("title");q.textContent=F;let Q=0,V=_($).flatMap((K)=>{let H=v(K),X=N==="spreads"&&H.length===2;return(X?[null]:H).map((E)=>{let M=J.createElement("section");if(M.className="comic-print-sheet",M.dataset.printPages=E??H.join(" "),X)M.dataset.spread="";M.innerHTML=d(K,E,"clean",Q++);for(let Y of M.querySelectorAll("[style]"))Y.setAttribute("style",Z1(Y.getAttribute("style")??""));return M.outerHTML})});return N0($,`${q.outerHTML}<style>${K$}</style><main class="comic-print" data-mode="clean">${V.join("")}</main>`,Z1)}async function X$($,F,N){let J=J0($),q=_(J);if(!q.length)throw Error("No comic sheets to export");let Q=s0(J);if(Q)throw Error(`Check comic sheet ${Q}: give a spread both page IDs in data-pages, right then left.`);let V=R1(J),K=J.content.querySelector("title")?.textContent?.trim()||"Comic";if(F==="deliver"){if(N==="html")return{markup:V?B0(J,K):I0(J,q,v(q[0])[0],"all","clean")};if(N==="canvas"&&V){let B=await G1(J);return{data:await H0(new Blob([new Uint8Array(B)]))}}if(V)throw Error("Use canvas or html to deliver a Webtoon");if(N==="epub"){let B=P1(J,{title:K,episodeId:K,pageLabel:(C)=>C});return{data:await H0(new Blob([new Uint8Array(B)]))}}if(N==="pdf"||N==="pdf-spreads")return{markup:A1(J,K,N==="pdf"?"pages":"spreads")};throw Error("Use pdf, pdf-spreads, epub or html to deliver manga")}let H=N.startsWith("spread:"),X=H?N.slice(7):N,E=q.find((B)=>v(B).includes(X));if(!E||H&&(V||v(E).length!==2))throw Error(`No comic page, spread or section matches ${N}`);let M=H?null:X,Y=H?1600:800,L=V?1280:1100;if(F==="review")return{markup:I0(J,q,X,H?"spread":"page","clean"),width:Y,height:L};let O=await $1(E,M);return{data:await H0(O),metadata:{format:V?"webtoon":"manga",pages:H?v(E):[X],width:Y,height:L,prompt:t0(J,E,M)}}}function E$($){let F=$.querySelectorAll(".comic-sheet");for(let[N,J]of Array.from(F).entries())D0(J,N)}Object.assign(globalThis,{prepareComic:X$,comicImageInstructions:w0,renderComicDocumentBalloons:E$,comicBalloonLettering:t});})();
+
+const comicBalloonStyles = document.createElement('style')
+comicBalloonStyles.textContent = globalThis.comicBalloonLettering
+document.head.append(comicBalloonStyles)
+// The paged reader renders its visible copies after each navigation.
+if (!document.getElementById('comic-reader')) globalThis.renderComicDocumentBalloons(document)
+</script>
+</html>

@@ -1,5 +1,5 @@
 import { copyFile, mkdir, readFile, realpath, stat, writeFile } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
+import { existsSync, realpathSync } from 'node:fs'
 import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -59,9 +59,24 @@ async function build(input, output) {
   const [source, css, reader] = await Promise.all([
     readFile(input, 'utf8'), asset('paper.css'), asset('reader.js'),
   ])
-  const standalone = source
+  let standalone = source
     .replace('<!-- comic:styles -->', () => `<style>${css}</style>`)
     .replace('<!-- comic:reader -->', () => `<script type="module">${reader}</script>`)
+  if (source.includes('<!-- comic:balloons -->')) {
+    const [renderer, license] = await Promise.all([
+      readFile(rendererPath, 'utf8'),
+      readFile(new URL('./fflate-LICENSE.txt', import.meta.url), 'utf8'),
+    ])
+    standalone = standalone.replace('<!-- comic:balloons -->', () => `<script>
+/* ${license} */
+${renderer.replace(/<\/script/gi, '<\\/script')}
+const comicBalloonStyles = document.createElement('style')
+comicBalloonStyles.textContent = globalThis.comicBalloonLettering
+document.head.append(comicBalloonStyles)
+// The paged reader renders its visible copies after each navigation.
+if (!document.getElementById('comic-reader')) globalThis.renderComicDocumentBalloons(document)
+</script>`)
+  }
   await writeFile(output, standalone)
 }
 
@@ -283,7 +298,8 @@ figure{margin:0;text-align:center} img{display:block;width:100%;height:auto}
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const entry = process.argv[1]
+if (entry && existsSync(entry) && realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url))) {
   const [action, first, second, third] = process.argv.slice(2)
   if (action === 'build' && first && second) await build(first, second)
   else if (action === 'pdf' && first && second) {

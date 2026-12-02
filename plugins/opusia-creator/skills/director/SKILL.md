@@ -25,7 +25,7 @@ description: >-
 画像・動画・音声は発行されたアップロード先へ PUT してから素材として登録する。
 Managed Agent はクラウドで生成する。**ACP と Opusia プラグイン**のローカル生成先は `get_project_directives` で確認する。
 素材・採用状態・タイムラインはどの経路でも Opusia で管理する（[手順](references/local-vs-server.md)）。
-`web_fetch` は公開リファレンスを読むときに使う（`compositor` §8）。 漫画・Webtoonの依頼は `manga-creation` の手順へ進み、`list_comic_episodes` で既存話を探す。
+`web_fetch` は公開リファレンスを読むときに使う（`compositor` §8）。漫画・Webtoonは `list_comic_episodes` で既存話を探し、`manga-creation` へ進む。見開きは同スキルの「見開きの作成と確認」に従い、右・左の2ページを一つのシートで作る。
 
 ## 0. 依頼 → 最初の一手（**まずこの表を引く**）
 

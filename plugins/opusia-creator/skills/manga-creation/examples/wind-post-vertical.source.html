@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>風待ちポスト｜縦ネーム</title>
+<style>
+  html, body { margin: 0; background: #fff; color: #242424; font-family: sans-serif; }
+  main[data-comic] { width: min(100%, 800px); margin: auto; }
+  .comic-sheet { position: relative; aspect-ratio: 5 / 8; container-type: inline-size; }
+  .comic-sheet:not(:last-of-type) { margin-block-end: var(--webtoon-gap); }
+  .comic-sheet > svg, .comic-overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .comic-overlay { pointer-events: none; }
+  .comic-overlay [data-balloon] {
+    position: absolute; box-sizing: border-box; left: var(--x); top: var(--y);
+    width: var(--w); height: var(--h);
+    --font: 4cqw;
+  }
+  [data-sfx] { position: absolute; left: var(--x); top: var(--y); font: 700 5cqw sans-serif; }
+  [data-mode="art"] :is([data-balloon], [data-sfx]) { visibility: hidden; }
+</style>
+<main data-comic="wind-post-vertical" data-comic-format="webtoon" data-characters="mio">
+  <aside data-comic-brief hidden>『風待ちポスト』4ページの、手紙が風に飛ばされる場面。見せ場は封筒の着水。人物は骨格と手先、表情のラフで示す。</aside>
+  <aside data-comic-asset="cast" data-kind="character-sheet" data-for="mio" data-source="preview/cast-reference.svg" hidden>ミオの髪と上着の形。</aside>
+
+  <section class="comic-sheet" data-pages="1" data-scroll-beat="港の斜面と海の位置を短い引きで見せる。右から来た風に指がほどけ、封筒が左下へ走る。" data-webtoon-gap="64" style="--webtoon-gap:8%">
+    <svg viewBox="0 0 800 1280" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <g data-panel="harbor" data-page="1" data-order="1" data-shot="wide" data-direction="斜面の上にミオ、左下に水面。風は右から左。水平線で場所を示し、すぐ手元に寄る。">
+        <path d="M38 62H762V407H38Z" fill="#e5ecee" stroke="#394348" stroke-width="4"/>
+        <path d="M40 189H760 M59 235h153 m-80 39h127 M92 340h116" fill="none" stroke="#93a7b0" stroke-width="5"/>
+        <path d="M297 406 761 241V406Z" fill="#cbd8dd" stroke="#697e89" stroke-width="4"/>
+        <g data-character="mio" data-bones="右側に立ち、肩を風上へ向ける" fill="none" stroke="#263238" stroke-width="7" stroke-linecap="round">
+          <circle cx="577" cy="210" r="23"/><path d="M573 233l-9 62-24 51m24-51 23 34m-18-74-50 11m52-10 28 17"/>
+        </g>
+        <path d="M723 135q-72-23-159-11m141 43q-86-17-167-5" fill="none" stroke="#8298a3" stroke-width="5" stroke-linecap="round"/>
+      </g>
+      <g data-panel="release" data-page="1" data-order="2" data-shot="insert" data-technique="borderless" data-direction="右から入った開いた指を先に見せる。封筒と指の間は離し、風の線と封筒の傾きで視線を左下へ送る。">
+        <path d="M725 647Q535 647 352 784m435-79Q591 716 493 801m-83 166q-118 48-224 156m132-63-116 96" fill="none" stroke="#a3b4bd" stroke-width="6" stroke-linecap="round"/>
+        <path data-character="mio" data-bones="右から手首だけが入る" data-hands="親指と人差し指が開き、紙はもう離れている" d="M800 528L690 544Q649 548 618 573L576 610Q559 626 574 638L656 615M671 628L624 666Q612 678 623 689L712 655L800 626" fill="#fff" stroke="#263238" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <g transform="translate(338 877) rotate(-24)" fill="#f8faf9" stroke="#263238" stroke-width="6">
+          <rect width="187" height="112" rx="4"/><path d="M3 3 94 64 184 3" fill="none"/><circle cx="94" cy="64" r="7" fill="#6a8491" stroke="none"/>
+        </g>
+      </g>
+    </svg>
+    <div class="comic-overlay">
+      <div data-balloon="release-b1" data-opusia-preset data-callout-shape="ellipse" data-balloon-tail-x="115" data-balloon-tail-y="-25" data-panel-ref="release" data-speaker="mio" data-kind="talk" data-writing="horizontal" style="--x:68%;--y:62%;--w:20%;--h:6%"><span>あっ</span></div>
+    </div>
+  </section>
+
+  <section class="comic-sheet" data-pages="2" data-scroll-beat="縦に長い斜めゴマで一気に駆け下りる。下に置く手の寄りで、つかめそうな一瞬を引き延ばす。次区間へ余白なし。" data-webtoon-gap="0" style="--webtoon-gap:0%">
+    <svg viewBox="0 0 800 1280" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <g data-panel="reach" data-page="2" data-order="1" data-shot="full" data-angle="high" data-technique="diagonal" data-direction="画面右上から左下へ駆け下りる。右足が踏み切り、腰から伸ばす右手まで同じ斜めに傾く。封筒は左下に先行する。">
+        <path d="M47 65H753V739L47 911Z" fill="#e7edef" stroke="#38464e" stroke-width="5"/>
+        <path d="M53 636 745 282M53 740 745 387M53 840 745 487" fill="none" stroke="#b7c8cf" stroke-width="7"/>
+        <path d="M84 625 308 519m267-78 175-74M80 768l144-71" fill="none" stroke="#f8fbfc" stroke-width="10" stroke-linecap="round"/>
+        <g data-character="mio" data-bones="腰を左に倒し、右足で蹴る。右肩から指先を封筒へ向ける" data-hands="右手の親指と人差し指を開いたまま" data-expression="眉を上げ、目と口を開く" data-gaze="左下の封筒" fill="none" stroke="#263238" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="512" cy="342" r="49" fill="#f8faf9"/>
+          <path d="M485 325l19-6m-21 18h5m-11 20q7 11 13 5M495 392 433 536 351 639 290 752M433 536 553 585 681 520M473 436 377 478 270 617l-33 10m33-10-15 30M483 418l93 27 58-39"/>
+          <g fill="#f8faf9" stroke-width="5"><circle cx="377" cy="478" r="10"/><circle cx="433" cy="536" r="11"/><circle cx="351" cy="639" r="11"/><circle cx="553" cy="585" r="11"/></g>
+        </g>
+        <g transform="translate(107 668) rotate(-22)" fill="white" stroke="#263238" stroke-width="5">
+          <rect width="106" height="65" rx="3"/><path d="M2 2 53 36 104 2" fill="none"/>
+        </g>
+      </g>
+      <g data-panel="miss" data-page="2" data-order="2" data-shot="insert" data-technique="breakout" data-direction="斜めゴマの下に小さな手元を重ねる。腕だけ右枠から外へ出し、指と封筒の角の隙間を主役にする。枠外の腕で次のコマを覆わない。" transform="translate(0 -115)">
+        <path d="M49 968H509V1217H49Z" fill="#f5f8f9" stroke="#38464e" stroke-width="5"/>
+        <path data-character="mio" data-panel-ref="miss" data-hands="指の腹が紙に届く寸前。指と紙の間に白を残す" d="M641 984L408 1024l-86 38q-15 10-7 19l65-14m13 2-57 46q-10 12 2 17l81-35L652 1059Z" fill="white" stroke="#263238" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        <g transform="translate(134 1114) rotate(-24)" fill="#fff" stroke="#263238" stroke-width="5">
+          <rect width="125" height="73" rx="3"/><path d="M2 2 62 43 123 2" fill="none"/>
+        </g>
+      </g>
+    </svg>
+    <div class="comic-overlay">
+      <div data-balloon="reach-b1" data-opusia-preset data-callout-shape="ellipse" data-balloon-tail-x="140" data-balloon-tail-y="180" data-panel-ref="reach" data-speaker="mio" data-kind="talk" data-writing="horizontal" style="--x:13%;--y:14%;--w:30%;--h:7%"><span>待って！</span></div>
+    </div>
+  </section>
+
+  <section class="comic-sheet" data-pages="3" data-scroll-beat="枠を外して落下の距離を見せる。紙の下は空け、水面の色だけを次区間の上端まで続ける。着水はまだ見せない。" data-webtoon-gap="0" style="--webtoon-gap:0%">
+    <svg viewBox="0 0 800 1280" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="fall-to-water" x2="0" y2="1">
+          <stop offset="20%" stop-color="#fff"/><stop offset="84%" stop-color="#dae6eb"/>
+        </linearGradient>
+      </defs>
+      <g data-panel="fall" data-page="3" data-order="1" data-shot="top-down" data-technique="bleed" data-direction="上から下へ風の弧、下方に小さな封筒。下端の青灰色 #dae6eb を次区間の上端に揃える。水しぶきと波紋はここに描かない。">
+        <rect width="800" height="1280" fill="url(#fall-to-water)"/>
+        <path d="M204 60Q101 291 275 460T412 725M254 119Q197 329 327 470T482 682M526 466q29 72 23 155" fill="none" stroke="#a5b8c2" stroke-width="5" stroke-linecap="round"/>
+        <g transform="translate(421 790) rotate(28)" fill="#f9fbfc" stroke="#263238" stroke-width="5">
+          <rect width="113" height="67" rx="3"/><path d="M2 2 56 39 111 2" fill="none"/>
+        </g>
+        <path d="M475 894l-13 55m53-42-16 72" stroke="#a5b8c2" stroke-width="5" stroke-linecap="round"/>
+      </g>
+    </svg>
+    <div class="comic-overlay"></div>
+  </section>
+
+  <section class="comic-sheet" data-pages="4" data-scroll-beat="同じ青灰色の面から着水を明かす。余韻を置き、小さな無言の表情で、手紙を追い続ける意志を見せる。">
+    <svg viewBox="0 0 800 1280" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="water-to-white" x2="0" y2="1">
+          <stop offset="52%" stop-color="#dae6eb"/><stop offset="100%" stop-color="#fff"/>
+        </linearGradient>
+      </defs>
+      <g data-panel="splash" data-page="4" data-order="1" data-shot="insert" data-technique="bleed" data-direction="水面の色が直前の下端から続く。ひし形の封筒の角、小さな飛沫、その外の広い波紋で着水を大きく見せる。">
+        <rect width="800" height="820" fill="url(#water-to-white)"/>
+        <g fill="none" stroke="#7e9da9" stroke-width="6" stroke-linecap="round">
+          <ellipse cx="454" cy="363" rx="313" ry="171"/><ellipse cx="454" cy="363" rx="220" ry="118"/><ellipse cx="454" cy="363" rx="126" ry="66"/>
+          <path d="M413 255l-21-55m77 51 7-73m37 86 31-48"/>
+        </g>
+        <g transform="translate(388 273) rotate(17)" fill="#f9fbfc" stroke="#263238" stroke-width="7">
+          <path d="M3 0H178V101H3Z M5 2 87 57 174 3"/>
+        </g>
+      </g>
+      <g data-panel="reaction" data-page="4" data-order="2" data-shot="close" data-direction="画面右寄りの横長コマ。ミオは目を伏せず水面を追う。呼吸一拍のあとで読み終わる。">
+        <rect x="330" y="895" width="410" height="235" fill="#f5f8f9" stroke="#38464e" stroke-width="5"/>
+        <g data-character="mio" data-bones="頭を前に傾け、肩を少し上げる" data-expression="眉を寄せ、唇を結ぶ" data-gaze="左下の水面" fill="none" stroke="#263238" stroke-width="7" stroke-linecap="round">
+          <circle cx="604" cy="1006" r="66" fill="#fff"/><path d="M563 986l21 5m-22 12 11 3m-14 26 27 1m-65 92q51-62 92-55l55 55"/>
+        </g>
+      </g>
+    </svg>
+    <div class="comic-overlay">
+      <span data-sfx="splash-sfx" data-panel-ref="splash" data-writing="horizontal" style="--x:65%;--y:13%">ぽちゃん</span>
+    </div>
+  </section>
+</main>
+
+<!-- comic:balloons -->
+</html>

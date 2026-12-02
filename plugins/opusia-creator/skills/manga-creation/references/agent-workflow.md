@@ -17,9 +17,24 @@ Opusiaに接続してプロジェクトを選び、制作依頼の会話を開�
 
 ## 保存前の紙面確認
 
-1. 漫画は同梱の `assets/starter.html` から始め、`node scripts/comic.mjs build SOURCE EPISODE.html` でCSSを内包した保存用HTMLを作る。セリフは各シートの直下にある `.comic-overlay` に置き、吹き出しごとに `--x/y/w/h` と話者を設定する。小道具上の文字も、対象コマの位置と範囲を指定する。
+1. [同梱作例](../SKILL.md#同梱のネーム作例)を表示して構図とラフの密度を確認する。漫画は同梱の `assets/starter.html`、Webtoonは[縦ネームの編集用HTML](../examples/wind-post-vertical.source.html)を参照し、`node scripts/comic.mjs build SOURCE EPISODE.html` で保存用HTMLを作る。各シートの `.comic-overlay` に[Studio共通の吹き出し](dialogue-and-balloons.md)を置き、コマ・話者・位置・尾の先端を指定する。保存後の追加と編集には `add_comic_balloon`、`update_comic_balloon` を使う。小道具上の文字も、対象コマの位置と範囲を指定する。
 2. 保存用HTMLを `review` でPNGにし、変更したページを開いて読む。見開きは右・左の単ページと `spread:ページ番号` をそれぞれ確認する。縦読みは変更箇所を含む連続区間も通して読む。片ページへの見開き全体の縮小、下半分の意図しない空白、コマ外に並ぶセリフがあれば、紙面の寸法と吹き出しの親要素を修正して再確認する。
 3. ネームの依頼では、骨格と重心が読める棒人間に、コマの意味に必要な手と表情を足す。完成ページの依頼では、そのネームを構図参照にして下記の画像生成を実行し、採用画像を素材として登録して紙面に適用する。完了報告には確認した工程と該当ページを記す。
+
+## 見開きの作成と確認
+
+1. 台割りで実際に向き合う2ページを先に決める。既存話は `get_comic_episode` の `sheets` と元HTMLを読み、扉や白ページを含む開始面を確認する。見開きの右側が8、左側が9なら、話の `main[data-comic]` 直下に `data-pages="8 9"` のシートを一つ置く。[編集用テンプレート](../assets/spread-starter.html)のシートを使い、8・9の独立シートがあればその内容を新しい共有シートに移してから置き換える。
+2. SVGの `viewBox="0 0 1600 1100"` を土台にする。右ページは `x=800〜1600`、左ページは `x=0〜800`。共有コマは1回描き、読み始めのページを `data-page` に入れる。上段だけ横切るなら `partial-spread`、1コマで全面を使うなら `full-spread`。片側のコマにはそのページの番号とページ内の順番を付ける。吹き出しは同じシートのオーバーレイに置き、顔、セリフ、手と小物の接点のうち読むのに不可欠な部分はノドから離す。[HTMLの座標と構造](html-authoring.md)
+3. `review` を右・左・見開きの3通りで実行して開く。単ページは800×1100、見開きは1600×1100。各単ページは同じ共有シートの該当半面で紙面の高さを使い、全体ではコマ枠や越境する絵がノドで連続する。左右の取り違えや片側の空白があれば `data-pages`、コマ座標、重複した独立ページを修正し、3枚を再確認する。
+
+```sh
+node scripts/comic.mjs build assets/spread-starter.html episode.html
+node scripts/comic.mjs review episode.html 8 right-8.png
+node scripts/comic.mjs review episode.html 9 left-9.png
+node scripts/comic.mjs review episode.html spread:8 spread-8-9.png
+```
+
+4. `put_comic_episode` で保存し、`get_comic_episode` で `sheets` に `["8", "9"]` が一組として返ることを確認する。ネーム依頼ならこの版とプレビューを共有する。作画まで依頼されたら `reference episode.html spread:8 spread-8-9` で構図参照とプロンプトを取得し、横長の連続した1枚を生成・登録する。 `apply_comic_artwork` にその素材ID、8または9、`spread=true`、最新版を渡し、採用後に保存版で3通りを再確認する。
 
 ## 設定素材を揃える
 

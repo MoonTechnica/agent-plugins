@@ -23,6 +23,7 @@ function draw() {
       stage.append(crop)
     } else stage.append(copy)
   }
+  globalThis.renderComicDocumentBalloons?.(stage)
 }
 
 controls.addEventListener('change', draw)

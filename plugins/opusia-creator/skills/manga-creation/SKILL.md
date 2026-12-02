@@ -9,7 +9,7 @@ description: Plan, storyboard, draw, letter, review, adapt, and deliver page man
 
 1. **企画**。読者、ジャンル、作品形式、言語、読む方向、尺、画風、公開・入稿先を定める。読み切りは読後に残す変化、連載は今話の決着と次話へ持ち越す問いを決める。誌面の一話、単行本一巻、縦読みのコマ数は[媒体と尺の目安](references/story-length.md)で確認する。
 2. **脚本**。[ストーリー構成と緩急](references/story-structure.md)から作品に合う型を選ぶ。各場面で誰が何を望み、どう選び、何が変わるかを書く。前話から時系列、人物の状態、未回収の問いを引き継ぐ。見せる事実とまだ隠す事実、絵・セリフ・効果音の役割を決め、台割りとネームを見直す。[コマごとの演出](references/storytelling.md)
-3. **ネーム**。ページ・見開き（Webtoonでは区間）の役割を決め、一コマずつ描く瞬間と読み順を記録する。人物、視線、動作、吹き出し、効果音を同時にラフで置く。右開き漫画は実際の開始面と綴じを決め、めくり前後と見開きで確認する。Webtoonはスマホの画面内に入る範囲と見せ場までの距離を確認する。両方作る場合はビートと台詞を共有し、配置は媒体ごとに組む。[紙面設計](references/layout.md) ・ [縦スクロール制作](references/webtoon.md) ・ [ページ漫画とWebtoonの相互展開](references/adaptation.md)
+3. **ネーム**。[同梱作例](#同梱のネーム作例)を開き、依頼に近いページまたは区間で、ラフの密度と読み順を確認する。ページ・見開き（Webtoonでは区間）の役割を決め、一コマずつ描く瞬間と読み順を記録する。人物、視線、動作、吹き出し、効果音を同時にラフで置く。右開き漫画は実際の開始面と綴じを決め、めくり前後と見開きで確認する。Webtoonはスマホの画面内に入る範囲と見せ場までの距離を確認する。両方作る場合はビートと台詞を共有し、配置は媒体ごとに組む。[紙面設計](references/layout.md) ・ [縦スクロール制作](references/webtoon.md) ・ [ページ漫画とWebtoonの相互展開](references/adaptation.md)
 4. **作画と写植**。ページの狙いと、ページ番号付きのコマ指示を同じ版のネームPNGと一緒に渡す。人物は棒人間のアタリで重心・関節を示し、必要な手と表情だけ足す。越境・効果線はネームに描き、位置や範囲を指示に記す。[ネームから作画プロンプトを組む](references/name-to-art.md) 人物・場所・衣装・小道具の参照を揃え、各コマの焦点、シルエット、明暗、背景の情報量を決める。セリフと原画を編集可能な状態で持ち、媒体ごとに組み直す。[作画と効果](references/drawing.md) ・ [吹き出しと写植](references/dialogue-and-balloons.md)
 5. **実読と納品**。ネームと完成稿をそれぞれ、誘導表示を隠し、対象の紙面・リーダー・スマホ寸法で通読する。飛んだコマ、話者違い、見せ場の先読み、動作の断絶、行の見切れを位置付きで直し、前後を含めて再読する。書き出したファイルでもページ順や継ぎ目を確認する。[品質確認](references/quality.md) ・ [印刷・電子・翻訳の納品](references/delivery.md)
 
@@ -38,8 +38,14 @@ description: Plan, storyboard, draw, letter, review, adapt, and deliver page man
 
 電子書籍向けはアプリの「EPUBを書き出す」を使う。固定レイアウトと右開き、見開きの左右をEPUBのメタデータに記録する。販売先独自の入稿条件が指定されている場合は、その条件も確認する。
 
-ローカルの自立したネームHTMLからは、同梱スクリプトの `node scripts/comic.mjs pdf EPISODE.html EPISODE.pdf` を使う。見開きを一枚にする場合は末尾に `spreads` を付ける。Node.js、Playwright Core、Chromiumが必要。アプリ上で生成した吹き出しプリセットの見た目を確実に反映する場合は、コミック画面のPDF書き出しを使う。
+ローカルのネームHTMLからは `node scripts/comic.mjs deliver EPISODE.html pdf EPISODE.pdf` でStudioと同じ吹き出しを含むPDFを作る。見開きを一枚にする場合は `pdf-spreads` を指定する。Node.js、Playwright Core、Chromiumが必要。
 
-### 導入と作例
+### 同梱のネーム作例
 
-同名のフォルダを利用するエージェントの Skill 探索先に置く。Opusia では既存の Skill レジストリから利用できる。配布版の `examples/` には『風待ちポスト』の全16ページと技法カタログを収録している。ブラウザで閲覧する場合は `examples/wind-post.html` を開く。編集は `*.source.html` から始め、`node scripts/comic.mjs build SOURCE OUTPUT` でブラウザ用HTMLを作り直す。ブラウザの導入と起動方法は [HTML の契約](references/html-authoring.md) を参照。
+- [『風待ちポスト』全16ページ](examples/wind-post.html)（[編集用HTML](examples/wind-post.source.html)）。4ページで棒人間の骨格・手と封筒の接点・目線、4〜5ページでぶち抜きと段抜きを確認する。
+- **見開きネーム**。上段の水車をノド越しに見せ、下段を右から左へ読む[8〜9ページ](examples/preview/wind-post-spread-8-9.png)と、雨上がりの光を左右いっぱいに見せる[14〜15ページ](examples/preview/wind-post-spread-14-15.png)。編集するときは全16ページのHTMLで右ページを選び、表示を「見開き」に切り替える。
+- **見開きの編集用テンプレート**。[2ページ分のネームHTML](assets/spread-starter.html)を複製するか、`section` を既存原稿に組み込む。[見開きの作成と確認](references/agent-workflow.md#見開きの作成と確認)に沿って右・左・全体を確認してから保存する。
+- [『風待ちポスト』縦ネーム4区間](examples/wind-post-vertical.html)（[編集用HTML](examples/wind-post-vertical.source.html)）。4ページの同じ場面を短い引き、手元の寄り、縦に長い斜めゴマ、枠のない落下と着水に組み直した。スマホ幅で開き、3〜4区間の継ぎ目と着水が見えるタイミングを確認する。
+- [漫画技法カタログ](examples/techniques.html)（[編集用HTML](examples/techniques.source.html)）。名前が分からないコマ割りや効果を紙面で見比べる。
+
+漫画とWebtoonの閲覧用HTMLはブラウザで開き、Opusiaの「ネームを読み込む」で編集にも使える。編集用HTMLは `node scripts/comic.mjs build SOURCE OUTPUT` で、Studioと同じ吹き出しを表示する閲覧用HTMLにする。ツールの導入手順は[HTMLの契約](references/html-authoring.md)を参照。

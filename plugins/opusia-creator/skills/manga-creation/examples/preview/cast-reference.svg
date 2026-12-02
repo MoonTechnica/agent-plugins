@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="480" viewBox="0 0 960 480" role="img" aria-labelledby="title">
+  <title id="title">風待ちポストの人物設定</title>
+  <rect width="960" height="480" fill="#f5f1e8"/>
+  <g stroke="#2a3441" stroke-width="6" stroke-linejoin="round">
+    <g transform="translate(164 112)">
+      <path d="M-78 198L-57 118-25 99H26l35 22 17 77Z" fill="#a96565"/>
+      <path d="M-38 72Q-63 17-42-8Q-17-33 15-27Q52-31 62 17L48 77Z" fill="#533c43"/>
+      <ellipse cy="35" rx="41" ry="50" fill="#fff4df"/>
+      <path d="M-44 31Q-49-25-3-23Q48-34 48 25L22 6 12 22-8 13-26 29-25 14Z" fill="#533c43"/>
+      <path d="M-17 35h4m24 0h4m-20 23h10M0 117v80" fill="none" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(480 112)">
+      <path d="M-79 198L-56 118-25 99H26l35 22 19 77Z" fill="#64809c"/>
+      <ellipse cy="35" rx="42" ry="48" fill="#fff4df"/>
+      <path d="M-46 32Q-55-21-4-29Q41-36 53 18L31 9 39 26 13 13 4 26-3 8-31 30-26 12Z" fill="#74717e"/>
+      <path d="M-18 37h5m22 0h5m-21 22q8 7 15 0M0 117v80" fill="none" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(793 112)">
+      <path d="M-66 198L-53 126-23 105h48l30 18 13 75Z" fill="#818365"/>
+      <circle cy="-28" r="25" fill="#e3e4dd"/>
+      <ellipse cy="37" rx="43" ry="48" fill="#fff4df"/>
+      <path d="M-47 31Q-52-20 1-18Q46-20 48 31Q-3-11-47 31Z" fill="#e3e4dd"/>
+      <circle cx="-20" cy="38" r="13" fill="none"/><circle cx="20" cy="38" r="13" fill="none"/>
+      <path d="M-7 37h14m-17 24q11 5 20 0M0 113v85" fill="none"/>
+    </g>
+  </g>
+  <g text-anchor="middle" fill="#2a3441" font-family="sans-serif">
+    <text x="164" y="366" font-size="30">ミオ · mio</text>
+    <text x="480" y="366" font-size="30">レン · ren</text>
+    <text x="793" y="366" font-size="30">祖母 · grandma</text>
+    <text x="164" y="414" font-size="20">短い暗髪・赤い上着</text>
+    <text x="480" y="414" font-size="20">明るい前髪・青い上着</text>
+    <text x="793" y="414" font-size="20">白い団子髪・丸眼鏡</text>
+  </g>
+</svg>
