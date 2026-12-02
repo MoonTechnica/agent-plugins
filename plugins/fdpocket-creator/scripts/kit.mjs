@@ -328112,6 +328112,12 @@ function trackingRef(threadRef) {
 }
 var REMOTE_REFS = "refs/remotes/fdpocket";
 
+// frontend/packages/miniapp-kit/src/sdk-change.ts
+function sdkUpdated(vendored) {
+  return Object.values(vendored).includes("restored");
+}
+var SDK_UPDATED_NEXT = "the bundled SDK changed to the Kit's newer version: before anything else, confirm the existing app works on it — kit.mjs check, run the e2e scenarios (kit.mjs e2e), open every app with kit.mjs dev and use the main screens; fix whatever broke in the Project (keep the existing screens, behaviour and data; never edit packages/miniapp-sdk or packages/project-protocol), then git commit (including packages/) and tell the creator what you checked and fixed";
+
 // frontend/packages/miniapp-kit/src/push.ts
 class PushError extends Error {
   code;
@@ -328125,7 +328131,10 @@ var POLL_INTERVAL_MS = 3000;
 var POLL_LIMIT_MS = 10 * 60000;
 var DONE = new Set(["ready", "failed", "cancelled"]);
 async function runPush(steps, options2) {
-  await steps.build();
+  const built = await steps.build();
+  if (built.sdkUpdated) {
+    throw new PushError("SDK_UPDATED", `not pushed: ${SDK_UPDATED_NEXT}, then kit.mjs push again`);
+  }
   const packed = await steps.pack();
   await steps.check();
   const policy = options2.policyRevision === undefined ? {} : { policy_revision: options2.policyRevision };
@@ -329795,6 +329804,7 @@ async function clone8(context, flags) {
     branch,
     base_commit_oid: base,
     fetched: fetched.length,
+    ...await outdatedKit(context),
     next: pulled.head ? NEXT_EDIT : "source/ is empty: add the Project, git commit, then kit.mjs pack"
   });
 }
@@ -329829,6 +329839,7 @@ async function pull(context, flags) {
     ...result,
     base_commit_oid: base,
     fetched: added,
+    ...await outdatedKit(context),
     next: result.status === "conflict" ? "resolve the conflicts in source/, git add them, git rebase --continue, then kit.mjs pack" : NEXT_EDIT
   });
 }
@@ -329883,7 +329894,10 @@ async function push(context, flags) {
   const result = await runPush({
     build: async () => {
       const built = await quietly(context, (inner) => build(inner, {}));
+      if (built.sdk_updated)
+        return { sdkUpdated: true };
       await writeBuildReport(workdir, built, revision === undefined ? undefined : Number(revision));
+      return { sdkUpdated: false };
     },
     pack: () => quietly(context, (inner) => pack(inner)),
     check: async () => {
@@ -329913,8 +329927,7 @@ async function push(context, flags) {
     ...flags["request-key"] ? { requestKey: flags["request-key"] } : {},
     open: flags.open === "true"
   });
-  const update = await kitUpdate(context);
-  print(context, { ...result, ...update.status === "outdated" ? { kit_update: update } : {} });
+  print(context, { ...result, ...await outdatedKit(context) });
 }
 async function writeBuildReport(workdir, built, policyRevision) {
   const path = join54(workdir, WORKDIR_DIRS.outputs, "build-report.json");
@@ -329962,6 +329975,10 @@ async function doctor(context) {
   print(context, report2);
   if (!report2.ok)
     throw new CommandError('some checks failed; follow each "fix" above');
+}
+async function outdatedKit(context) {
+  const update = await kitUpdate(context);
+  return update.status === "outdated" ? { kit_update: update } : {};
 }
 async function kitUpdate(context) {
   const manifest2 = JSON.parse(await readFile40(join54(context.kitRoot, ".claude-plugin", "plugin.json"), "utf8"));
@@ -330017,9 +330034,11 @@ async function newCommand(context, flags) {
 async function generate(context) {
   const workdir = await findWorkdir(context.cwd);
   const result = await generateProject({ root: sourceOf(workdir), kitRoot: context.kitRoot });
+  const updated = sdkUpdated(result.vendored);
   print(context, {
     ...result,
-    next: "check packages/sdk/src/zenstack and .kit/generated/, then git commit (packages/sdk is committed)"
+    sdk_updated: updated,
+    next: updated ? SDK_UPDATED_NEXT : "check packages/sdk/src/zenstack and .kit/generated/, then git commit (packages/sdk is committed)"
   });
 }
 async function dbDiff(context) {
@@ -330077,13 +330096,15 @@ async function build(context, flags) {
     projectId,
     gatewayUrl
   }));
+  const updated = sdkUpdated(result.generate.vendored);
   print(context, {
     artifact_hash: result.artifactHash,
     schema_version: result.schemaVersion,
     apps: result.apps,
     warnings: result.generate.warnings,
     vite_warnings: result.viteWarnings,
-    next: "open the apps with kit dev or check dist/, write outputs/build-report.json, then kit.mjs pack"
+    sdk_updated: updated,
+    next: updated ? SDK_UPDATED_NEXT : "open the apps with kit dev or check dist/, write outputs/build-report.json, then kit.mjs pack"
   });
 }
 async function validate2(context, flags) {

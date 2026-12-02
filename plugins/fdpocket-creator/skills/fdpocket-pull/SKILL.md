@@ -22,6 +22,8 @@ user-invocable: false
    `packages/db-schema/migrations/` は時刻の名前のファイルを足すだけなので、通常は衝突しない（commit 済みの migration は書き換えない）。
    ZModel を解いたあと `kit.mjs db diff` で `empty: true` を確かめ、差分が残っていれば `kit.mjs db migrate --slug <slug>` で新しい migration にする。
 5. 取り込んだら `source/` で `bun install` → `node <kit>/scripts/kit.mjs generate`（同梱の SDK と型を Kit の版にそろえる）。
+   `clone` / `pull` の結果に `kit_update` があれば先に Kit を更新する。`generate` が `sdk_updated: true` を返したら、依頼の作業より先に
+   既存のアプリが新しい SDK で動くことを確かめて直す（`<kit>/profile/instructions.md` の「新しい SDK になったとき」）。
 6. **参照を許可された最新の main だけを自分のブランチへ取り込む**: `main` が返る場合だけ行う（一般参加者には公開済みの版だけが渡される）。
    main は `refs/remotes/fdpocket/heads/main` に fetch される。自分のブランチの上で `git merge refs/remotes/fdpocket/heads/main` し、
    衝突を解いて commit し、build・push で検証し直す。fetch しただけではブランチの head・push の base・公開版は置き換わらない。

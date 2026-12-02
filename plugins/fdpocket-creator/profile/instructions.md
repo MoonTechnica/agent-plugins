@@ -307,7 +307,7 @@ MCP の `project_id` は Project の内部 ID（`.fdpocket.json` の `project_id
    通っても Platform 側で必ず検証される。
 5. **結果**: `status: "ready"` なら、**`editor_url` を返事の最後に目立つ形で毎回示す**（例: 「▶ 制作画面で試す: <editor_url>」。
    `--open` を付けたときは制作画面も開く）。`status: "failed"` なら `reports[].report_url` を取得して読み、直して commit し 4. から。
-   `status: "timed_out"` は利用者に伝え、後で `get_build({ job_id })` を見る。`kit_update` があれば Kit の更新を勧める。
+   `status: "timed_out"` は利用者に伝え、後で `get_build({ job_id })` を見る。`kit_update` があれば下の「新しい SDK になったとき」へ進む。
 6. **手で送る場合**（Kit から Platform へ接続できない環境など）: `kit.mjs build` → `kit.mjs pack`（`begin_build` の引数を出す）→ `kit.mjs check` →
    `begin_build({ project_id, session_id, message, request_key, ...pack の出力 })` → `kit.mjs upload --urls '<upload_urls の JSON>'` →
    `submit_build({ job_id })` → `get_build({ job_id })` を 3 秒ごと。`request_key` は送信ごとに新しい UUID（同じ送信のやり直しには同じ値）。
@@ -324,11 +324,25 @@ MCP の `project_id` は Project の内部 ID（`.fdpocket.json` の `project_id
 main の参照権限がある場合は、同じ `session_id` の `get_git_bundles` の `main` があれば `refs/remotes/fdpocket/heads/main` が最新の main。
 必要なら main を自分のブランチへ `git merge` し、衝突を解いて確かめてから送る。pull だけでブランチを main に置き換えない。
 
+### 新しい SDK になったとき（`kit_update`・`sdk_updated`）
+
+`clone` / `pull` / `push` の結果に `kit_update` があれば、新しい Kit（新しい SDK）が出ている。作業の前に Kit を更新して、アプリを新しい SDK にする:
+
+1. Kit を更新する。Claude Code で `claude` コマンドが使えるなら `claude plugin marketplace update <marketplace>` → `claude plugin update <plugin>@<marketplace>` を自分で実行し
+   （名前は `kit_update.update` のとおり）、使えなければ `kit_update.update` の手順を利用者に頼む。更新後は作業ディレクトリで `kit.mjs link`。
+2. `source/` で `bun install` → `kit.mjs generate`。`sdk_updated: true` なら、同梱の SDK が新しい版になった（`kit build` / `kit push` の中で置き換わったときも同じ。
+   `kit push` はこのとき送らずに `SDK_UPDATED` で止まる）。
+3. **既存のアプリが新しい SDK で動くことを確かめる**（依頼の作業より先に）: `kit.mjs check`、`kit.mjs e2e`（シナリオがあれば全部）、`kit.mjs dev` で全画面 App を開いて主な画面と操作を使う。
+   型・ビルド・テスト・画面のどれかが壊れていたら Project 側で直す。依頼外の画面・操作感・見た目・データの扱いは変えない。同梱の `packages/miniapp-sdk`・`packages/project-protocol` は編集しない
+   （SDK の中の問題なら、直せない理由を利用者に伝える）。SDK に増えた機能は、依頼に要るときだけ使う。
+4. `packages/` を含めて commit し、依頼の作業を続ける。送ったら、新しい SDK にしたこと・確かめたこと・直したことを利用者に伝える。
+
 ### 8.5 ほかのエラー
 
 | エラー | すること |
 |---|---|
-| `SDK_VERSION_DEPRECATED`（`kit_outdated`） | Kit が古い。利用者に Kit の更新（Claude Code: `/plugin marketplace update`、Codex: プラグインの更新）を頼み、更新後に `kit.mjs link` で作業ディレクトリを新しい Kit へ向けてから `kit.mjs generate` |
+| `SDK_VERSION_DEPRECATED`（`kit_outdated`） | Kit が古い。「新しい SDK になったとき」の手順で Kit を更新し、新しい SDK で確かめて直してから送る |
+| `SDK_UPDATED`（`kit push`） | build で同梱の SDK が新しい版になった。「新しい SDK になったとき」の 3.〜4. を行ってから `kit.mjs push` |
 | `BUNDLE_REJECTED`（`author_mismatch`） | 本人以外の作者の commit がある。`git rebase --exec 'git commit --amend --no-edit --reset-author' <base_commit_oid>` で直して 3. から |
 | `BUNDLE_REJECTED`（ほか） | `pull` で取り込み直してから 3. から |
 | Kit のコマンドが環境のエラーで止まる（`bun` が見つからない・`mise ERROR` など） | `kit.mjs doctor` を実行し、`fix` のとおり利用者に直してもらう |
