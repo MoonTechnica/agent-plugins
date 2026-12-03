@@ -27910,6 +27910,38 @@ var init_ai_prompts = __esm(() => {
   init_src();
 });
 
+// frontend/packages/project-validator/src/static/secrets.ts
+function findSecretLiteral(source) {
+  for (const { name: name3, pattern } of SECRET_PATTERNS) {
+    if (pattern.test(source))
+      return name3;
+  }
+  return null;
+}
+function hardcodedSecretMessage(kind) {
+  return `a literal that looks like a ${kind} is in the code; declare the name in secrets and read it as env.<NAME> in api / jobs (the value is entered in the app settings)`;
+}
+var SECRET_PATTERNS, HARDCODED_SECRET_CODE = "HARDCODED_SECRET";
+var init_secrets = __esm(() => {
+  SECRET_PATTERNS = [
+    { name: "secret key (sk_ / sk-)", pattern: /['"`]sk[_-][a-zA-Z0-9_-]{12,}/ },
+    { name: "Bearer token", pattern: /['"`]Bearer\s+[a-zA-Z0-9._-]{8,}/ },
+    { name: "Stripe restricted key", pattern: /\brk_(?:live|test)_[A-Za-z0-9]{16,}/ },
+    { name: "Stripe webhook secret", pattern: /\bwhsec_[A-Za-z0-9]{24,}/ },
+    { name: "AWS access key id", pattern: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/ },
+    {
+      name: "GitHub token",
+      pattern: /\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{50,})/
+    },
+    { name: "Slack token", pattern: /\bxox[abprs]-[A-Za-z0-9-]{20,}/ },
+    { name: "Platform service credential", pattern: /\bpsc_[A-Za-z0-9_-]{43}\b/ },
+    {
+      name: "private key",
+      pattern: /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----(?:\\r|\\n|\s)*[A-Za-z0-9+/]{40,}/
+    }
+  ];
+});
+
 // frontend/packages/project-validator/src/static/dist.ts
 function isPythonAppFile(path) {
   const name3 = path.slice(path.lastIndexOf("/") + 1);
@@ -27956,6 +27988,14 @@ function checkDist(files, manifest2) {
     const source = decoder2.decode(file2.bytes);
     const app = manifest2?.apps[file2.path.split("/")[0] ?? ""];
     const server2 = app !== undefined && isWorkerAppKind(app.kind);
+    const secret = findSecretLiteral(source);
+    if (secret) {
+      errors5.push({
+        code: HARDCODED_SECRET_CODE,
+        message: hardcodedSecretMessage(secret),
+        path: file2.path
+      });
+    }
     for (const rule of ERROR_RULES) {
       if (rule.code === "EXTERNAL_REQUEST" && app) {
         const requests = [
@@ -27995,6 +28035,7 @@ var ALLOWED_EXTENSIONS, TEXT_EXTENSIONS, PYTHON_EXTENSIONS, PYTHON_FILE_NAMES, R
 var init_dist2 = __esm(() => {
   init_src();
   init_network();
+  init_secrets();
   ALLOWED_EXTENSIONS = new Set([
     ".html",
     ".js",
@@ -28531,8 +28572,11 @@ function checkAppNetwork(manifest2, sources) {
       continue;
     const server2 = isWorkerAppKind(app.kind);
     const add = (code, message2) => findings.push({ code, path: `apps/${path}`, message: message2 });
-    if (/(?:['"`]sk[_-][a-zA-Z0-9_-]{12,}|['"`]Bearer\s+[a-zA-Z0-9._-]{8,})/.test(source))
-      add("HARDCODED_SECRET", "move credential values into declared environment bindings");
+    const secret = findSecretLiteral(source);
+    if (secret)
+      add(HARDCODED_SECRET_CODE, hardcodedSecretMessage(secret));
+    if (!server2 && /import\.meta\.env\s*(?:\.\s*VITE_|\[)/.test(source))
+      add("CLIENT_ENV_FORBIDDEN", "web code is delivered to every user; do not read build-time env (VITE_*), move the value to an api / jobs secret");
     if (server2) {
       const declared = new Set([
         "GATEWAY_URL",
@@ -28563,6 +28607,7 @@ function checkAppNetwork(manifest2, sources) {
 var init_network2 = __esm(() => {
   init_src();
   init_network();
+  init_secrets();
 });
 
 // frontend/packages/project-validator/node_modules/zod/v4/core/core.js

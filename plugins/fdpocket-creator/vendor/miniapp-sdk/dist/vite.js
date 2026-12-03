@@ -35,6 +35,12 @@ const VENDOR_CHUNKS = [
     { name: 'vendor', test: /[\\/]node_modules[\\/]/, priority: 10 },
 ];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/**
+ * 画面のビルドに環境変数を一切入れない。Vite は既定で `VITE_` で始まる変数（`.env*` ファイルとビルドを動かした
+ * プロセスの環境）を `import.meta.env` へ埋め込み、配信物から誰でも読める。画面に値が要るなら api 経由にする
+ * （秘密は `secrets`）。`envPrefix` に空文字は指定できないので、誰も使わない接頭辞にして `envDir: false` と併せて塞ぐ
+ */
+const NO_CLIENT_ENV_PREFIX = '__FDPOCKET_NO_CLIENT_ENV__';
 export function createAppConfig(slug, appRoot, env = process.env) {
     if (!APP_SLUG_PATTERN.test(slug)) {
         throw new Error(`app slug ${JSON.stringify(slug)} does not match ${APP_SLUG_PATTERN}`);
@@ -59,6 +65,8 @@ export function createAppConfig(slug, appRoot, env = process.env) {
     const base = live && slug !== 'web' ? `${root}${slug}/` : root;
     return {
         root: appRoot,
+        envDir: false,
+        envPrefix: NO_CLIENT_ENV_PREFIX,
         base,
         plugins: [
             {

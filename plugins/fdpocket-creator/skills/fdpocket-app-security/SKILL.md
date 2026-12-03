@@ -43,6 +43,7 @@ description: 安全に作る。権限はポリシーとサーバーで守る、�
 ## 5. 秘密・個人情報を画面に置かない
 
 - **API キー・トークン・パスワードを、画面のコード・`import.meta.env`・`localStorage` に置かない**（配信物は誰でも取得できる）。秘密は **secrets を使う api / jobs 側**に置く（`$fdpocket-app-integrations`）。画面のコードに秘密が要る設計になったら、その処理を api に移す。
+- 画面は**ビルド時の環境変数を読まない**（`import.meta.env.VITE_*` や `.env` は使えない。SDK のビルドは値を埋め込まず、`kit check` は `CLIENT_ENV_FORBIDDEN` で落とす。使えるのは `BASE_URL` / `MODE` / `DEV` / `PROD` だけ）。既知の形式の鍵（Stripe・AWS・GitHub・Slack・秘密鍵など）がコードや配信物にあると `HARDCODED_SECRET` で落ちる。ただし検査は形式に当てはまるものだけを見つける。**検査が通ったことは、秘密が入っていない証明ではない**。値は書かず `secrets` に名前だけ宣言する。
 - `console.log` に個人情報・トークンを出さない。URL（クエリ）に個人情報・秘密を入れない（履歴・共有・ログに残る）。
 - 他の人の個人情報は、**見せる必要がある人だけ**に、見せる項目だけを返す（一覧では伏せる。`$fdpocket-app-business-patterns` §14）。取るときに `select` で絞る（`$fdpocket-app-scale` §3）。
 
