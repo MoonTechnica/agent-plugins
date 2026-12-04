@@ -317508,6 +317508,17 @@ async function waitForConnectedEnvironment(view, sleep, options2 = {}) {
   }
   throw new CommandError("The session environment did not become ready within 5 minutes");
 }
+async function waitForSampleSettled(view, sleep, options2 = {}) {
+  const interval = options2.intervalMs ?? 3000;
+  const attempts = Math.ceil((options2.timeoutMs ?? 600000) / interval);
+  for (let attempt = 0;attempt < attempts; attempt++) {
+    const { live: live2 } = await view();
+    if (live2?.sampleSync?.state !== "pending")
+      return true;
+    await sleep(interval);
+  }
+  return false;
+}
 async function e2eCommand(context, flags) {
   const workdir = await findWorkdir(context.cwd);
   const config6 = await readConfig(workdir);
@@ -317532,7 +317543,11 @@ async function e2eCommand(context, flags) {
           hostUrl: server2.liveUrl,
           environmentId: live2.environmentId,
           secrets: [live2.token]
-        })),
+        })).then(async (result2) => {
+          if (!await waitForSampleSettled(view, context.sleep ?? sleepMs))
+            console.warn("The sample data update did not finish within 10 minutes; disconnecting");
+          return result2;
+        }),
         untilLost.then(() => {
           throw new CommandError("The session connection was lost during E2E");
         })
