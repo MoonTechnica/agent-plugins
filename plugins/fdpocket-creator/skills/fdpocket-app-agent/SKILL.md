@@ -48,6 +48,9 @@ agents:
 - **`mcp: read | write` の選び方**: 調べてまとめるだけなら `read`（書くツールが道具に入らない）。登録・更新まで任せるときだけ
   `write`。さらに絞るなら `tools` に名前を並べる。
 - `maxTurns` は仕事に要る手数の 2 倍くらい、`maxDuration` は実際にかかる時間の 2〜3 倍。暴走の止めであって、節約の手段ではない。
+- `maxDuration` は run が始まってから数える。同じ `session` の run は 1 つずつ動き、前の run を `maxDuration` より長く待つと
+  始まらずに `expired`（`error.code = 'queue_timeout'`）になる。続けて何件も頼む画面では、前の回答を待ってから次を送るか、
+  別の `session` にする。
 - api / jobs / python から始めるなら、その App の `servicePermissions` に `agent.run`（`agents` が無い `agent.run`、
   `agent.run` が無い `agents` は書けない）。onFinish を受ける jobs の App は `jobs.consume` と、結果を `get` で読むための
   `agent.run` の両方（`agent.run` が無いと `get` が FORBIDDEN になる。python の `onFinish` と同じ）。
@@ -142,6 +145,7 @@ export default {
 - onFinish は成功でも失敗（`failed` / `cancelled` / `expired`）でも 1 回届く。失敗も記録し、画面で次の手を案内する。
 - 会話を続けるときは同じ `session` を渡す（続きを使えるのは同じ依頼者だけ）。**会話を保存しているアプリは、自分のデータを
   消すときに `client.agent.deleteSession(session)` も呼ぶ**。
+- 消した会話の run も `get` で状態・`credits` は読めるが、`output` と `messages` は空になる（回答を残すならアプリの DB に先に保存する）。
 
 ## 5. 画面で必ずすること
 

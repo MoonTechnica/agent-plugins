@@ -844,7 +844,7 @@ export default defineMcpApp({
 | `client.agent.watch(runId, { onEvent?, onError?, keepFinishedMs? })` | 進み具合と終わりを受ける（`AgentWatchOptions`。戻り値は `AgentRunView`）。Realtime の上に作られ、**`realtime` に何も宣言しなくてよい**（`agent` の channel は Platform が足す。自分で宣言しない）。購読を始めたとき・つなぎ直したときに今の状態を 1 回読み、後は届いた分を重ねる。終わったら自動で閉じる。画面だけ |
 | `client.agent.get(runId)` | 今の状態（`AgentRun`: `status`・`output`・`credits`・`error`・確定した `messages`・生成途中の `draft`・動いている `activities`・`seq`） |
 | `client.agent.cancel(runId)` | 止める（それまでの費用は戻らない） |
-| `client.agent.deleteSession(session)` | 会話（`session`）を消す。**会話を保存しているアプリは、自分のデータを消すときに合わせて呼ぶ** |
+| `client.agent.deleteSession(session)` | 会話（`session`）を消す。**会話を保存しているアプリは、自分のデータを消すときに合わせて呼ぶ**。消した会話の run は `get` で状態・`credits` だけ読め、`output`・`messages` は空 |
 
 - **画面の状態は `AgentRunView`**: `getState()` と `subscribe(listener)`（戻り値で購読をやめる）・`close()`。状態（`AgentRunState`）は
   `status`・`messages`（`AgentMessage`: `id`・`role`・`text`）・`draft`（`messageId`・`text`。生成途中の文字）・`activities`・`credits`・
@@ -1005,7 +1005,7 @@ key はモデル内で安定した名前で、data には ID を書かない。�
 | 冪等キー | 10 分 |
 | 署名 URL（ダウンロード） | 60〜300 秒 |
 | エージェント（`agents`） | 8 個まで |
-| エージェントの `maxTurns` / `maxDuration` | 1〜100 / 1m〜24h |
+| エージェントの `maxTurns` / `maxDuration` | 1〜100 / 1m〜24h（`maxDuration` は始まりから。同じ会話で前の run を待つ時間の上限も同じ長さで、超えたら `queue_timeout`） |
 | `client.agent.run` の `wait` | 既定 120 秒・最大 15 分（過ぎたら `running` を返す） |
 | エージェントの実行・`watch` | 回数・同時数の制限は無い（上限はクレジットと上の 2 つ。`watch` は Realtime の接続を 1 本使う） |
 

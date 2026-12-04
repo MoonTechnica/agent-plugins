@@ -83853,7 +83853,7 @@ function createAgentInternal(adapters, config4, runtime, logger, realtime2) {
   async function agentStarted(target) {
     if (!adapters.agent)
       throw new GatewayError("GATEWAY_UNAVAILABLE", "agents are not configured");
-    await adapters.agent.started(target.runId);
+    return adapters.agent.started(target.runId);
   }
   async function agentFinished(target, ending) {
     if (!adapters.agent)
@@ -118519,6 +118519,9 @@ var init_testing = __esm(() => {
 });
 
 // frontend/packages/miniapp-kit/src/dev/agent.ts
+async function* lastStatusOf(run) {
+  yield { type: "status", runId: run.runId, seq: 0, status: run.status, error: run.error };
+}
 function createDevAgent(options2) {
   const runs = new Map;
   const sessions = new Map;
@@ -118643,8 +118646,9 @@ function createDevAgent(options2) {
     sessionId: run.session.id,
     environmentId: options2.environmentId
   });
+  const erased = (run) => run.session.status !== "active";
   async function viewOf(run) {
-    const state = await runtimeOrThrow().state(targetOf(run));
+    const state = erased(run) ? { output: null, messages: [], draft: null, activities: [], seq: 0 } : await runtimeOrThrow().state(targetOf(run));
     return agentRun.exact.parse({
       runId: run.runId,
       agent: run.agent.name,
@@ -118726,12 +118730,16 @@ function createDevAgent(options2) {
       const run = visible(runId, who);
       if (!AGENT_RUN_FINAL_STATUSES.includes(run.status)) {
         run.cancelRequested = true;
-        await runtimeOrThrow().cancel(targetOf(run));
+        if (!erased(run))
+          await runtimeOrThrow().cancel(targetOf(run));
       }
       return viewOf(run);
     },
     async watch(runId, who, signal) {
-      return runtimeOrThrow().watch(targetOf(visible(runId, who)), signal);
+      const run = visible(runId, who);
+      if (erased(run))
+        return lastStatusOf(run);
+      return runtimeOrThrow().watch(targetOf(run), signal);
     },
     async deleteSession(name3, who) {
       if ("credentialId" in who)
@@ -118755,6 +118763,7 @@ function createDevAgent(options2) {
           cause: error162
         });
       }
+      session2.status = "deleted";
       sessions.delete(`${owner}|${name3}`);
       return { session: name3, deleted: true };
     },
@@ -118814,10 +118823,13 @@ function createDevAgent(options2) {
       const run = runs.get(runId);
       if (!run)
         throw new GatewayError("NOT_FOUND", "run not found");
-      if (run.status !== "accepted")
-        return;
-      run.status = "running";
-      run.startedAt = now2();
+      if (run.status === "accepted") {
+        const startedAt = now2();
+        run.deadlineAt = new Date(startedAt.getTime() + run.deadlineAt.getTime() - run.createdAt.getTime());
+        run.status = "running";
+        run.startedAt = startedAt;
+      }
+      return { deadlineAt: run.deadlineAt.toISOString() };
     },
     async finish(runId, ending) {
       const run = runs.get(runId);

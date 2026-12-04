@@ -70886,6 +70886,7 @@ var ended = (status, code, message = null) => ({
   status,
   error: { code, message }
 });
+var expiredOf = (row2) => ended("expired", row2.status === "accepted" ? "queue_timeout" : "deadline_exceeded");
 function messageOf2(error51) {
   return error51 instanceof Error ? error51.message : String(error51);
 }
@@ -70953,12 +70954,7 @@ var AgentSession = class extends DurableObject {
       deadline,
       Date.now()
     );
-    await this.lifecycle.jobs.push({
-      id: `deadline:${run2.runId}`,
-      fn: "deadline",
-      time: deadline,
-      payload: { runId: run2.runId }
-    });
+    await this.#armDeadline(run2.runId, deadline);
     this.#drive();
   }
   /** `get` の今の状態。動いている run は、たまった文字を先に送ってから写す（`seq` と中身を揃える） */
@@ -71074,8 +71070,9 @@ var AgentSession = class extends DurableObject {
     const { runId } = context.job.payload;
     if (context.job.fn === "deadline") {
       const row2 = this.#row(runId);
-      if (row2 && !FINAL.includes(row2.status))
-        await this.#end(runId, ended("expired", "deadline_exceeded"));
+      if (!row2 || FINAL.includes(row2.status)) return;
+      if (this.#liveOf(runId)) await this.#end(runId, expiredOf(row2));
+      else await this.#close(this.#liveFor(row2), expiredOf(row2), null);
       return;
     }
     if (context.job.fn === "report") {
@@ -71096,13 +71093,12 @@ var AgentSession = class extends DurableObject {
       await this.#run(row2);
     }
   }
-  async #run(row2) {
-    const target = { runId: row2.run_id, environmentId: row2.environment_id };
+  /** run の写像と送り口（動かす run も、番を待たずに閉じる run も同じ形で閉じる） */
+  #liveFor(row2) {
     const spec = JSON.parse(row2.agent);
-    const fresh = row2.status === "accepted";
-    const live = {
+    return {
       row: row2,
-      target,
+      target: { runId: row2.run_id, environmentId: row2.environment_id },
       projector: createAgentViewProjector({
         model: spec.model,
         titleOf: (name3) => this.#tools?.titles.get(name3) ?? name3,
@@ -71112,18 +71108,27 @@ var AgentSession = class extends DurableObject {
       ending: null,
       sending: Promise.resolve()
     };
+  }
+  async #run(row2) {
+    const fresh = row2.status === "accepted";
+    const live = this.#liveFor(row2);
+    const { target } = live;
     if (row2.cancel_requested) return this.#close(live, ended("cancelled", "cancelled"), null);
-    if (Date.now() >= row2.deadline_at)
-      return this.#close(live, ended("expired", "deadline_exceeded"), null);
+    if (Date.now() >= row2.deadline_at) return this.#close(live, expiredOf(row2), null);
     this.#live = live;
     let output = null;
     try {
       if (fresh) {
-        await this.env.GATEWAY.agentStarted(target);
+        const deadline = Date.parse((await this.env.GATEWAY.agentStarted(target)).deadlineAt);
+        if (!Number.isFinite(deadline)) throw new Error("invalid deadlineAt");
         this.ctx.storage.sql.exec(
-          "update fdpocket_agent_runs set status = 'running' where run_id = ?",
+          "update fdpocket_agent_runs set status = 'running', deadline_at = ? where run_id = ?",
+          deadline,
           row2.run_id
         );
+        row2.status = "running";
+        row2.deadline_at = deadline;
+        await this.#armDeadline(row2.run_id, deadline);
         this.#emit(live, { type: "status", status: "running", error: null });
       }
       await this.#loadTools(row2);
@@ -71199,6 +71204,15 @@ var AgentSession = class extends DurableObject {
     if (this.#live === live) this.#live = null;
     if (this.#tools?.runId === row2.run_id) this.#tools = null;
     await this.lifecycle.jobs.cancel(`deadline:${row2.run_id}`);
+  }
+  /** 期限の job（同じ id の push は置き換え） */
+  async #armDeadline(runId, time3) {
+    await this.lifecycle.jobs.push({
+      id: `deadline:${runId}`,
+      fn: "deadline",
+      time: time3,
+      payload: { runId }
+    });
   }
   /** 台帳に終わりを報告する。失敗したら job で再送する（台帳は最初の報告だけを効かせる） */
   async #report(row2) {
@@ -71614,8 +71628,8 @@ var KitAgentGateway = class extends WorkerEntrypoint2 {
   publishAgentEvents(target, events) {
     return call(this.env, "publishAgentEvents", target, events);
   }
-  async agentStarted(target) {
-    await call(this.env, "agentStarted", target, null);
+  agentStarted(target) {
+    return call(this.env, "agentStarted", target, null);
   }
   agentFinished(target, ending) {
     return call(this.env, "agentFinished", target, ending);
