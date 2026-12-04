@@ -14,13 +14,13 @@ import {
 } from './sheet'
 
 /**
- * アプリの主な行き先（2〜5 個）。1 つの `<nav>` が幅で形を変える（`$app-responsive` §2。Material の
+ * アプリの主な行き先（2〜5 個）。1 つの `<nav>` が幅で形を変える（`$app-ui` §0。Material の
  * ナビゲーションバー → レール、Apple のタブバー → サイドバーと同じ切り替え）:
  * - スマホ幅（`md` 未満）: 画面の下に固定したタブバー（アイコン + 短いラベル）。ホームバーの余白も取る
  * - `md`〜`lg`: 左のレール（アイコンの下にラベル）
  * - `lg` 以上: 左のサイドバー（アイコンとラベルを横に）
  *
- * `AppShell` の `nav` に渡す。行き先が 1 つなら作らない（`$app-ux-patterns` §1）。
+ * `AppShell` の `nav` に渡す。行き先が 1 つなら作らない。
  *
  * **行き先が 6 個以上のとき**（管理画面・業務システム）: スマホ幅の下のタブは 5 枠まで。主な 4 つを `AppNavItem`、
  * 残りを `AppNavItem secondary`（スマホ幅では隠れ、レール・サイドバーには出る）にし、同じ行き先を `AppNavMore`
@@ -36,7 +36,7 @@ function AppNav({ className, ...props }: React.ComponentProps<'nav'>) {
     <nav
       data-slot="app-nav"
       className={cn(
-        // 入力中はスマホ幅のタブバーを隠す（キーボードの上に乗って入力欄を狭めないように。`$app-responsive` §2）
+        // 入力中はスマホ幅のタブバーを隠す（キーボードの上に乗って入力欄を狭めないように。`$app-ui` §0）
         'max-md:group-has-[textarea:focus,[contenteditable]:focus,input:not([type=checkbox]):not([type=radio]):not([type=range]):focus]/shell:hidden',
         'fixed inset-x-0 bottom-0 z-10 flex border-t bg-background/95 pr-[var(--safe-right)] pb-[var(--safe-bottom)] pl-[var(--safe-left)] backdrop-blur supports-[backdrop-filter]:bg-background/80',
         'md:sticky md:top-0 md:h-dvh md:w-20 md:shrink-0 md:flex-col md:gap-1 md:overflow-y-auto md:border-t-0 md:border-r md:bg-background md:pt-[calc(0.75rem+var(--safe-top))] md:pr-2 md:pb-[max(0.75rem,var(--safe-bottom))] md:pl-[max(0.5rem,var(--safe-left))] md:backdrop-blur-none',
@@ -133,12 +133,15 @@ function AppNavFooter({ className, ...props }: React.ComponentProps<'div'>) {
  */
 function AppNavMore({
   label,
+  closeLabel,
   active,
   icon,
   className,
   children,
 }: {
   label: string
+  /** シートの閉じるボタンの読み上げの文言（辞書の t で渡す） */
+  closeLabel: string
   active?: boolean
   icon?: React.ReactNode
   className?: string
@@ -157,7 +160,7 @@ function AppNavMore({
           {label}
         </button>
       </SheetTrigger>
-      <SheetContent>
+      <SheetContent closeLabel={closeLabel}>
         <SheetHeader>
           <SheetTitle>{label}</SheetTitle>
           <SheetDescription className="sr-only">{label}</SheetDescription>

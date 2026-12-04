@@ -1,11 +1,44 @@
 ---
 name: fdpocket-app-ui
-description: ミニアプリの画面を作る。shadcn の部品（packages/ui）と Tailwind のトークン、TanStack Router のファイルベースのルート、SDK のフックでのデータ取得と一覧のページング、読み込み中・空・エラーの状態、SdkError の出し分け、スマホ幅とキーボード・セーフエリア・タップ標的。画面を作る・直すときに使う。
+description: ミニアプリの画面を作る。この基盤で画面が動くための約束（アプリ名の帯を作らない・AppShell・ナビ・明暗・セーフエリア・CDN 禁止・kit shot で撮って見る）、shadcn の部品（packages/ui）と Tailwind のトークン、TanStack Router のファイルベースのルート、SDK のフックでのデータ取得と一覧のページング、読み込み中・空・エラーの状態、SdkError の出し分け、スマホ幅とキーボード・セーフエリア・タップ標的。画面を作る・直すときに使う。
 ---
 
 # 画面を作る
 
-*この Skill は技術的な約束（ルート・データ・状態・スマホ幅）。React の書き方は `$fdpocket-app-react`、データが増えたときの原則（ページング・取る列・一括処理）は `$fdpocket-app-scale`、部品設計のパターンは `$fdpocket-app-react-patterns`、安全は `$fdpocket-app-security`、業務の記録の型は `$fdpocket-app-business-patterns`。幅ごとの形（タブレット・PC）は `$fdpocket-app-responsive`。**見た目**（色・余白・画面の型・自分の画面の確認）は `$fdpocket-app-visual`。画面を作る・直すときは両方を使う。*
+*この Skill は技術的な約束（ルート・データ・状態・スマホ幅）と、この基盤で画面が動くための条件（§0）。React の書き方は `$fdpocket-app-react`、データが増えたときの原則（ページング・取る列・一括処理）は `$fdpocket-app-scale`、部品設計のパターンは `$fdpocket-app-react-patterns`、安全は `$fdpocket-app-security`、業務の記録の型は `$fdpocket-app-business-patterns`。*
+
+*見た目（方向・配色・書体・レイアウトの個性・動き）は、同梱した原本の Skill に任せる: 作る前に `$fdpocket-frontend-design` で方向を決め、業種に合う配色・書体・UX の規則は `$fdpocket-ui-ux-pro-max` の検索で引き、作ったら `$fdpocket-web-design-guidelines` で点検する。§0 はそれらと食い違ったときに優先する、プラットフォームの事実だけを書く（見た目の好みは書かない）。*
+
+## 0. プラットフォームの画面の約束
+
+ミニアプリは FDPocket（スーパーアプリ）の中や、ホーム画面・単独のタブで開かれる。次はそのための条件で、見た目の Skill の提案より優先する。
+
+| 約束 | 理由 | やり方 |
+|---|---|---|
+| **アプリ名の帯（上に固定したヘッダー）を作らない** | FDPocket がアプリの名前・閉じる・メニューを上に出す。足すと名前が 2 回並び、本文が狭くなる（`kit shot` が `appBarAboveContent` を出す） | 各画面の先頭は `PageHeader`（その画面に何があるか・`back`・主な操作）。PC 幅で画面をまたぐ道具（検索・通知・アカウント）だけ `AppShell` の `topBar`（`md` 以上だけ。アプリ名は置かない）。ロゴとアプリ名は、単独で開く管理画面の `AppNavHeader` だけ |
+| **外枠は `__root.tsx` の `AppShell` で 1 回だけ** | セーフエリア・明暗・ナビ・本文の幅を 1 か所で持つ | 本文の幅は主な画面の中身で選ぶ: 読み物・1 画面の道具・フォーム中心は `width="narrow"`、一覧・表・ボード・ダッシュボードが主の画面（業務の利用者画面も管理画面も）は `width="wide"`、カンバン・カレンダーは `width="full"`。1280px でスマホの 1 列を真ん中に置いただけにしない（表は列に、ボードは段階ごとの列に、詳細は 2 カラムに）。`safeArea={useSafeArea()}`・`colorScheme={useColorScheme()}` を渡す。フッターは `footer`（本文の最後。画面の下に固定しない） |
+| **ナビは行き先が 2 つ以上なら必ず** | 画面へ行く道が無いと、作った画面に誰も来られない | `NAV_ITEMS`（web）/ `NAV_GROUPS`（admin）に書く。**画面（routes/ のファイル）を足したら、同じ変更でここに 1 行足す**。`AppNav` は幅で下のタブ → レール → サイドバーに変わる。見た目（色・形・アイコン）は `app-nav.tsx` ごと変えてよい。6 個以上は `AppNavMore`（よく使う 4 つが下に残る）。shadcn の `Sidebar` は足さない（`AppNav` と二重になる） |
+| **明暗の両方を作る。切り替えは自作しない** | Host の設定に従う（アプリが勝手に変えると Host とずれる） | 色は `globals.css` の `:root` と `.dark` の両方のトークンに書き、画面は `bg-background` などトークンだけで塗る（`bg-zinc-900` や `#fff` を書かない）。明暗のスイッチ・`prefers-color-scheme` での判定・`.dark` の付け外しを書かない（`AppShell` がやる） |
+| **端に接する要素はセーフエリアの分を空ける** | 開き方（FDPocket の中・ホーム画面・ブラウザ）で取り方が違う | `--safe-top` などの `--safe-*` を使う（`env()` を直接書かない。`$fdpocket-app-pwa` §2） |
+| **外部 CDN を読まない** | CSP で止まる。オフラインで壊れる | 書体は npm の `@fontsource-variable/<name>`（無ければ `@fontsource/<name>`）を `packages/ui` に足し、`packages/ui/src/styles/globals.css` の先頭の `@import` を差し替えて `--font-sans` などのトークンに書く。Google Fonts の `<link>`・`@import url(...)` は使わない。画像は `apps/<slug>/public/` か `client.storage` |
+| **入力欄の文字は 16px 以上・押せる所は 44px 以上** | iOS は 16px 未満の入力欄で画面を拡大する。指で押せる大きさ | `Input` / `Textarea` は `text-base`（`text-sm` で上書きしない）。ボタンの既定は 44px 高（`--control-h`）。小さいアイコンも padding で広げる |
+| **`$fdpocket-ui-ux-pro-max` の答えは素材で、そのまま貼らない** | 原本はこの基盤を知らない | 返る書体の `Google Fonts` の URL・`@import` は使わず、同じ書体の `@fontsource` を探す（無ければ近い書体）。業種で返る配色（例: 業務・CRM の汎用の青）やランディングページ向けのレイアウト（hero・大きな CTA）は採らず、`$fdpocket-frontend-design` で決めた方向と、毎日使う画面の密度に合わせて選び直す |
+| **文言は辞書から**（§1） | 対応言語が増える | 見た目の Skill の例文（英語の見出し・ボタン）をそのまま書かない |
+
+**作ったら撮って見る**（クラウドでも手元でも同じ。見ずに「できた」と言わない）:
+
+```bash
+node <kit>/scripts/kit.mjs dev            # 別のプロセスで起動しておく（既に動いていれば不要）
+node <kit>/scripts/kit.mjs shot --out /tmp/fdpocket/shots --path /                          # 主な画面ごとに（--path /tasks など）
+node <kit>/scripts/kit.mjs shot --out /tmp/fdpocket/shots --path / --theme dark             # 暗い画面も 1 回は
+node <kit>/scripts/kit.mjs shot --out /tmp/fdpocket/shots --as admin --app admin --path /    # 管理画面
+```
+
+- 既定は 390px（スマホ）・768px（タブレット）・1280px（PC）の 3 枚。画像（`/tmp/fdpocket/shots/<app>-<幅>.png`）を**開いて見る**。画面の端に固定したバー・シートがあれば `--safe-area iphone` でも撮る。
+- JSON の `checks` が 0 / false / 空になるまで直す: `horizontalOverflow`・`smallTargets`・`smallTextCount`・`lowContrastText`・`coveredByBottomBar`・`consoleErrors`。`appBarAboveContent` はアプリ名の帯なら消す（その画面の道具なら残してよい）。`bottomNavMissing`・`mainNavAbsent` は知らせるだけ（直すか、意図した配置なら理由を結果に書く）。
+- 空・読み込み中・エラーの状態も撮る。押しても何も起きないボタン・リンクを残さない。
+- 撮った画像は `$fdpocket-web-design-guidelines` の規則と、作る前に `$fdpocket-frontend-design` で決めた方向に照らして直す。手元の Claude Code では、作った本人ではない審査役（`design-critic` エージェント）に画像を見せ、design-critic が「直してから出す」と返したら、指摘を直して撮り直し、もう一度見せてから「できた」と言う（指摘を結果に書き写して終えない）。
+- 画像を見られない環境では、`checks` の数値とトークンの使い方を根拠にし、**見られていないことを結果に書く**。
 
 ## 1. 構成
 
@@ -88,7 +121,7 @@ function TaskList({ workspaceId }: { workspaceId: string }) {
 
 ## 4. スマホ幅
 
-- 最初に 360〜430px の幅で組み、`md:`（タブレット）・`lg:`（PC）で**形を変える**（引き伸ばすだけにしない。`$fdpocket-app-responsive`）。320px でも横スクロールを出さない。
+- 最初に 360〜430px の幅で組み、`md:`（タブレット）・`lg:`（PC）で**形を変える**（引き伸ばすだけにしない。幅の判定は CSS の `md:` / `lg:` / `desk:` で書き、`useMediaQuery` で分岐しない）。320px でも横スクロールを出さない。
 - **入力欄の文字は 16px 以上**（`text-base`。shadcn の `Input` / `Textarea` はそうなっている。`text-sm` で上書きしない）。iOS で拡大されないため。
 - 入力には意味に合った属性: `type="email"` `autoComplete="email"` / `inputMode="numeric"` / `enterKeyHint="send"` など。
 - キーボードが画面の半分を覆う。送信ボタンを画面下に固定するなら、入力中も届くこと（フォームの直下に置くのが確実）。
@@ -105,5 +138,5 @@ function TaskList({ workspaceId }: { workspaceId: string }) {
 
 - TanStack Router の `autoCodeSplitting` の `kit dev` で、ファイルを書き換えた後にページを丸ごと読み直すと、分割したルートのコンポーネントが古いまま返ることがある。
   HMR（書き換えの自動反映）では正しく更新されるので、読み直しで古く見えたら `kit dev` を起動し直す。
-- 外部 CDN のフォント・画像・スクリプトを読まない。フォントは npm（`@fontsource-variable/*`）、画像は `apps/<slug>/public/` か `client.storage`。
+- 外部 CDN のフォント・画像・スクリプトを読まない（§0）。
 - 配信物の画像・フォント・Worker等のURLはimport、`new URL('./asset.png', import.meta.url)`、または`import.meta.env.BASE_URL`から組み立てる。`'/image.png'`のような実行時のルート絶対パスを固定しない。検証済み・非公開アプリは認証付きの配信prefix配下で動く。Routerの`basepath`も`import.meta.env.BASE_URL`を維持する。APIにはSDKの`apiPath`を使う。

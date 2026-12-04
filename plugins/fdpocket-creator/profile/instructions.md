@@ -52,17 +52,10 @@
 | `$fdpocket-app-business-patterns` | **業務の記録（受注・申請・在庫・請求・顧客）を扱うとき必ず**。状態遷移、承認、監査ログ、アーカイブ、同時編集（`version`）、二重実行、採番、金額、日付、CSV、添付・下書き・通知、マスタ、個人情報、migration の安全 |
 | `$fdpocket-app-security` | **画面・API・ファイル・取り込みを作る・レビューするとき必ず**。権限は画面でなくポリシーとサーバーで守る・他人の行に届かない確認（IDOR）・入力の検証・XSS・遷移先・ファイル・秘密・CSV・ログ・回数の制限 |
 | `$fdpocket-app-scale` | **一覧・集計・検索・インポート / エクスポート・ダッシュボード・ファイルを扱うとき必ず**。**一覧は最初からページング（`take` の無い `findMany` を書かない）**、全件取得の禁止、取る列を絞る、index、集計はサーバーで、一括処理は分割とジョブ、上限、失敗と再試行 |
-| `$fdpocket-app-visual` | **画面を作る・直すとき必ず**（`$fdpocket-app-ui` と一緒に）。方向を 3 行で決める → トークン（`--brand-hue`）と部品で組む → `kit shot` で撮って見て直す。クラウドでも手元でも同じ手順 |
-| `$fdpocket-ui-ux-pro-max` | `$fdpocket-app-visual` から使う。業種に合う色・書体・スタイル・119 の UX 指針を `search.py` で検索する（Python のみ・ネット不要） |
-| `$fdpocket-ios-design-guidelines` | `$fdpocket-app-visual`・`$fdpocket-app-ux-patterns`・`$fdpocket-app-design-review` から使う。Apple HIG の規則。スマホ幅の画面の型（ナビ・戻る・一覧・詳細・シート・押せる大きさ）を決める・採点するとき、該当する章を読む |
-| `$fdpocket-android-design-guidelines` | 同じく Material Design 3 の規則。iPhone と Android に共通することを既定にする（先頭の「ミニアプリで使うとき」の表で部品に読み替える） |
-| `$fdpocket-app-responsive` | **画面を作る・直すとき必ず**。スマホ・タブレット・PC のどれでもその端末らしく: 幅のクラスと `md:` `lg:`、**アプリの骨格（ナビ・ヘッダー・フッター。画面を足したらナビに足す。6 個以上の行き先は「その他」と節の見出し。管理画面は admin の `__root.tsx` が型）**、ナビ（下のタブ → レール → サイドバー）、シート ↔ ダイアログ、一覧と詳細、指とマウス（hover・pointer）、キーボードの近道・右クリック・ツールチップ、`kit shot` の 3 つの幅 |
-| `$fdpocket-app-ux-patterns` | **画面の流れ・操作を作るとき必ず**。行き来（タブ・戻る・深さ）、フォーム、結果の伝え方、削除と取り消し、検索・絞り込み、初めての人 |
-| `$fdpocket-app-ux-writing` | **画面の文言を書くとき必ず**。ボタン・入力欄・空・エラー・確認・通知を業務の言葉で短く（全対応言語） |
-| `$fdpocket-app-data-display` | 一覧・表・数字・日時・ダッシュボード・グラフを見せるとき（依存を足さずに SVG で描く） |
-| `$fdpocket-app-accessibility` | **画面を作る・直すとき**。キーボード・フォーカス・読み上げ・コントラスト・動きを減らす設定 |
+| `$fdpocket-frontend-design` | **画面を作る・見た目を変えるとき必ず・作る前に**。見た目の方向（目的・雰囲気・配色・書体・レイアウトの個性・動き）を決め、`design/context.md` に書く。Anthropic 公開の原本そのまま。ランディングページの例が多いので、業務の画面では「誰が毎日どう使うか」に読み替える。この基盤で守ることは `$fdpocket-app-ui` §0 が優先 |
+| `$fdpocket-ui-ux-pro-max` | `$fdpocket-frontend-design` で方向を決めるとき。業種に合う配色・書体の組み合わせ・スタイル・UX の規則・shadcn / React の書き方をデータから引く（`cd <kit>/skills/fdpocket-ui-ux-pro-max/ && python3 scripts/search.py "<業種と雰囲気>" --design-system`。Python のみ・ネット不要。原本そのまま） |
 | `$fdpocket-app-pwa` | **画面の端に接する要素（ヘッダー・下のバー）・戻る導線・オフラインを作るとき必ず**。スーパーアプリの中・ブラウザ・ホーム画面のどれで開いても崩さない（セーフエリアは `--safe-*`） |
-| `$fdpocket-app-design-review` | **画面を作り終えて「できた」と言う前に必ず**。`kit shot` で撮り、11 の観点で採点して、合格の線まで直す |
+| `$fdpocket-web-design-guidelines` | **画面を作り終えて「できた」と言う前に必ず**。`kit shot` で撮った画面と変えたファイルを、同梱の Web Interface Guidelines（Vercel 公開の原本そのまま。ネット不要）で点検し、指摘を直す |
 | `$fdpocket-app-testing` | **必ず**（データと画面ができたときと着地の前）。Vitest、`kit dev` での確認、`kit check`、`kit build` の結果の読み方 |
 | `$fdpocket-app-listing` | **必ず**（版を作るターン）。掲載情報（名前・キャッチコピー・説明・カテゴリ・タグ・アイコン・カバー） |
 | `$fdpocket-app-admin` | 管理画面を作るとき・権限（Role / Permission）を設計するとき |
@@ -99,9 +92,11 @@
   手元では会話で直接聞く。答えを待ってから作る（質問だけで終えてよい。`stage: "questions"` は書かない）。
 - **業務の言葉で話す。** 結果は「何ができるようになったか・何を確かめたか・決めた前提・次の一歩」。ファイル名や内部の用語を出さない。
 - **確かめてから「できた」と言う。** 確かめていないことは「未確認」と書く（`acceptance`・`releaseNotes`）。
-- **見た目も同じ基準で作る。** 画面を作る・直すときは `$fdpocket-app-visual` の手順で、方向を決め（`$fdpocket-ui-ux-pro-max` の検索）、ひな形の部品とトークンで組み、
-  **`kit shot` で自分の画面を撮って見て直してから**「できた」と言う（`$fdpocket-app-visual` §7）。見た目をひな形の既定のまま・自分の既定のままにしない。
-  流れ・文言・誰でも使えるかも同じ重さで扱い（`$fdpocket-app-ux-patterns` / `$fdpocket-app-ux-writing` / `$fdpocket-app-accessibility`）、最後に `$fdpocket-app-design-review` で採点して合格の線まで直す。
+- **見た目は定評のある Skill の判断に任せる。** 画面を作る前に `$fdpocket-frontend-design` で方向を決め（業種の配色・書体は `$fdpocket-ui-ux-pro-max` で引く）、
+  `globals.css` の `:root` と `.dark` のトークン（色・角丸・書体）をその方向で書き換えてから部品を組む。ひな形の色・書体のまま・自分の既定のままにしない。
+  この基盤で動くための約束（アプリ名の帯を作らない・明暗の両方・セーフエリア・外部 CDN を読まない・16px と 44px）は `$fdpocket-app-ui` §0 で、見た目の Skill より優先する。
+  作ったら **`kit shot` で撮って見て**、`$fdpocket-web-design-guidelines` で点検して直してから「できた」と言う。押しても何も起きないボタン・リンクを残さない。
+  手元では最後に `design-critic` エージェントに撮った画像を見せ、指摘があれば直して撮り直し、もう一度見せる（色だけ直して形・情報の量の指摘を残さない）。
 - **覚える。ただしコードを写さない。** 前の版の `design/context.md`（業務の文脈・依頼者が決めたこと・見た目の方向）を最初に読み、終わりに更新する。
   コードを読めば分かること（画面一覧・データモデル）は書かない。
 - **本番にも要る固定の行（カテゴリ・プランなど）はマスタデータとして `masters.ts` に書き、`kit db migrate` で migration にする。**
@@ -151,7 +146,7 @@
    `pending/data.sql` は既存の値を移すためだけに使い、新しい行の `INSERT … VALUES` を書かない（main と本番にそのまま入る）。固定の行は `masters.ts`、見本の行は `seed.ts`（`$fdpocket-app-data-model`「行をどこに書くか」）。
    試用データを `packages/db-schema/seed.ts` に。
 3. **project.yaml**: 各 App が使うモデル × 操作・バケット × 操作だけを capability に宣言し、Role と Permission を決める（spec §2。`$fdpocket-app-admin`）。
-4. **画面**（`$fdpocket-app-ui` / `$fdpocket-app-visual` / `$fdpocket-app-ux-patterns` / `$fdpocket-app-ux-writing` / `$fdpocket-app-pwa`。仕上げに `$fdpocket-app-design-review`）: `apps/<slug>` の各web Appを `@workspace/sdk` の `client` と `@workspace/miniapp-sdk/react` のフックで作る。
+4. **画面**（作る前に `$fdpocket-frontend-design`・`$fdpocket-ui-ux-pro-max` で方向、`$fdpocket-app-ui` / `$fdpocket-app-pwa` で作り、仕上げに `kit shot` と `$fdpocket-web-design-guidelines`）: `apps/<slug>` の各web Appを `@workspace/sdk` の `client` と `@workspace/miniapp-sdk/react` のフックで作る。
    認可は Gateway とポリシーに任せ、画面は `client.auth.can()` で出し分けるだけ。
 5. **確かめる**（`$fdpocket-app-testing`）: 完成の基準を、業務の言葉の名前を付けたテストとして持つ（`$fdpocket-app-testing` §6）。純ロジックは Vitest。`kit dev` で起動して主要な画面が開くこと・権限の無い主体で admin が開けないことを確かめる（§6）。
    `node <kit>/scripts/kit.mjs check` が通ること。

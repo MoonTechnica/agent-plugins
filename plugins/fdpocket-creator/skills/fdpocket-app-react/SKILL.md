@@ -5,7 +5,7 @@ description: React の書き方。コンポーネントの分け方、状態の�
 
 # React で壊れにくく書く
 
-*画面の技術的な約束（ルート・データ取得・状態の表示）は `$fdpocket-app-ui`、見た目は `$fdpocket-app-visual`、データ量への備えは `$fdpocket-app-scale`。ここでは **React のコードの書き方**を決める。*
+*画面の技術的な約束（ルート・データ取得・状態の表示）は `$fdpocket-app-ui`、見た目は `$fdpocket-frontend-design`、データ量への備えは `$fdpocket-app-scale`。ここでは **React のコードの書き方**を決める。*
 一次情報: React 19 の公式ドキュメント（react.dev の「Thinking in React」「You Might Not Need an Effect」「Choosing the State Structure」「Rules of React」）、TanStack Query v5 / Router の公式。
 
 目的は、**機能を足しても・データが増えても・画面を直しても壊れないコード**。凝った書き方より、読んで分かる書き方を選ぶ。
@@ -34,7 +34,7 @@ description: React の書き方。コンポーネントの分け方、状態の�
 |---|---|---|
 | サーバーのデータ | **TanStack Query**（`useClientQueries` のフック）。`useState` や Context に写して持たない | 一覧・詳細 |
 | 画面の状態で、共有・戻る・読み直しで残したいもの | **URL**（TanStack Router の `validateSearch`） | 絞り込み・並び順・タブ・開いている行の id・ページ |
-| フォームの入力の途中 | フォームの部品の中（`useState`）か `<form>` の `FormData`。長いものは下書きとして保存（`$fdpocket-app-ux-patterns` §2） | 入力欄 |
+| フォームの入力の途中 | フォームの部品の中（`useState`）か `<form>` の `FormData`。長いものは下書きとして保存 | 入力欄 |
 | 1 つの部品だけの見た目の状態 | その部品の `useState` | 開閉・ホバー・編集中 |
 | 離れた部品が共有する、画面だけの状態 | 最も近い共通の親へ持ち上げる → それでも遠いなら Context（値が変わりにくいものだけ） | 選択中の行 |
 
@@ -87,7 +87,7 @@ React 19 は多くの場合、何もしなくても十分に速い。**先に測
 
 - 入力欄は **`<label htmlFor>` と対**にする（placeholder をラベル代わりにしない）。`<form onSubmit>` で送り、Enter で送信できるようにする。ボタンは `type="submit"`（`<div onClick>` にしない）。
 - **非制御（`defaultValue` + `FormData`）を既定**にし、1 文字ごとに別の部品へ反映したいとき（文字数の表示・入力に応じた絞り込み）だけ制御（`value` + `onChange`）。React 19 の `<form action>` と `useActionState` / `useFormStatus` が使える場面は、送信中の無効化と結果の表示を任せてよい。**action が終わると非制御の欄は自動でリセットされる**（検証エラーで返したときも）ので、入力を残したい欄は送った値を `defaultValue` に渡す（または `requestFormReset` を使う）。`useFormStatus` は `<form>` の**子**の部品でしか使えない。
-- 検証は**サーバー（ZModel）と同じ規則**を `zod` の 1 つの定義で書き、画面でも同じものを使う（`$fdpocket-app-ux-patterns` §2）。画面だけの検証を守りにしない。
+- 検証は**サーバー（ZModel）と同じ規則**を `zod` の 1 つの定義で書き、画面でも同じものを使う。画面だけの検証を守りにしない。
 - **二重送信を防ぐ**: 送信中はボタンを無効にし、作成は `client.idempotent(key)` で送る（`$fdpocket-app-ui` §2）。
 - 数値の入力は `type="number"` でなく `inputMode="numeric"` + 文字列で受け、送る直前に `Number()` と範囲を検証する（スクロールで値が変わる・`e` が入る問題を避ける）。
 - 検索ボックスは 300ms ほど待ってから問い合わせ（入力値を遅らせる小さなフックでデバウンスする。`useDeferredValue` は通信を減らさない）、前の結果を消さない（`placeholderData: keepPreviousData`）。
@@ -102,7 +102,7 @@ React 19 は多くの場合、何もしなくても十分に速い。**先に測
 
 ## 8. アクセシビリティとテストしやすさ
 
-- 操作できるものは `<button>` / `<a>` / `<input>`（`<div onClick>` にしない。`$fdpocket-app-accessibility`）。アイコンだけのボタンには `aria-label`。
+- 操作できるものは `<button>` / `<a>` / `<input>`（`<div onClick>` にしない）。アイコンだけのボタンには `aria-label`。
 - 状態の変化（保存した・エラー）は `role="status"` / `role="alert"` で読み上げる。ダイアログを開いたらフォーカスを中へ、閉じたら開いたボタンへ戻す（`Dialog` / `Sheet` の部品が行う）。
 - 見せる部品は props だけで決まる形にし、Vitest で**ふるまい**を確かめる（「押すと `onToggle` が呼ばれる」。内部の state や class 名は確かめない。`$fdpocket-app-testing`）。
 - `data-testid` は最後の手段。ラベル・ロール（`getByRole('button', { name: '保存' })`）で探せる作りにするのが、誰でも使える作りと同じ。

@@ -27,7 +27,7 @@ npm の公開パッケージは足してよい。ただし**足したものは�
 | 最終リリース | 1 年以内。リポジトリが archived・deprecated でない |
 | 保守 | issue / PR に反応がある。README 以外の文書と変更履歴がある |
 | star | **補助の材料だけ**（star は買える）。少なすぎる（数百未満）なら見送る理由になるが、多いことを入れる理由にしない |
-| ライセンス | MIT / Apache-2.0 / BSD / ISC。GPL / AGPL / SSPL / BUSL / 独自のものは入れない |
+| ライセンス | MIT / Apache-2.0 / BSD / ISC。書体のパッケージ（`@fontsource-variable/*` / `@fontsource/*`）は書体そのものが OFL-1.1 でよい（ほとんどの書体がこれ。アプリと一緒に配ってよい）。GPL / AGPL / SSPL / BUSL / 独自のものは入れない |
 | 型 | 本体に型が入っているか、`@types/<名前>` がある |
 | 脆弱性 | 未修正の既知の脆弱性が無い（`npm view` の deprecated の表示、GitHub の Security、osv.dev） |
 | 大きさ | ブラウザに入るものは小さいものを選ぶ（数百 kB を超えるなら、使う部分だけを import できるか） |

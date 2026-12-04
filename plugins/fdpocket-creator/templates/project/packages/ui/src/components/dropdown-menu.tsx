@@ -7,9 +7,9 @@ const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger
 const DropdownMenuGroup = DropdownMenuPrimitive.Group
 
 /**
- * 「…」ボタンから開く操作のメニュー（行の操作をまとめる。`$app-data-display` §2）。矢印キー・Esc・
+ * 「…」ボタンから開く操作のメニュー（行の操作をまとめる。`$app-ui` §0）。矢印キー・Esc・
  * 型による先頭一致は Radix が持つ。スマホ幅でも同じ部品でよい（項目は 44px 高）。
- * 右クリックのメニューを作るときも、同じ操作を必ずこのメニューかボタンにも置く（`$app-responsive` §4）。
+ * 右クリックのメニューを作るときも、同じ操作を必ずこのメニューかボタンにも置く（`$app-ui` §0）。
  */
 function DropdownMenuContent({
   className,
@@ -51,7 +51,7 @@ function DropdownMenuItem({
   )
 }
 
-/** キーボードの近道の表示（PC 幅だけ。例: `⌘N`）。近道そのものは画面側で登録する（`$app-responsive` §4）。 */
+/** キーボードの近道の表示（PC 幅だけ。例: `⌘N`）。近道そのものは画面側で登録する（`$app-ui` §0）。 */
 function DropdownMenuShortcut({ className, ...props }: React.ComponentProps<'span'>) {
   return (
     <span

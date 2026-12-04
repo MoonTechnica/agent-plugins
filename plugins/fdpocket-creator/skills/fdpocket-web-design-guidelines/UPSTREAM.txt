@@ -1,0 +1,14 @@
+Upstream   : https://github.com/vercel-labs/agent-skills (skills/web-design-guidelines)
+Commit     : 5a37a6329fbad3666c3207392a6a7c0110e92efb
+License    : MIT License (stated in the repository README, section "License"; the
+             repository ships no separate license file)
+Fetched    : 2026-12-04
+
+Why        : the review checklist (Vercel Web Interface Guidelines, bundled offline in
+             references/command.md). Do not edit any file here; update by re-vendoring.
+Distributed: the local plugin changes only "name: web-design-guidelines" to
+             "name: fdpocket-web-design-guidelines".
+
+SHA-256 of every file in this directory except UPSTREAM.txt:
+360b1240acfffa95e76373db9f837a1f28aba8f6d4c361e3d588be0eaefaa070  SKILL.md
+d246b026f4f29b5823a9cc857f9edf3d2507002e055e32040cadeaf3b38e0234  references/command.md

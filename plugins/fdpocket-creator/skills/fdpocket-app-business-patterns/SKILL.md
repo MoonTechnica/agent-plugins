@@ -5,7 +5,7 @@ description: 業務の記録の型。状態遷移、承認、監査ログ、ア�
 
 # 業務アプリの型を使う
 
-*データの設計は `$fdpocket-app-data-model`、量への備えは `$fdpocket-app-scale`、画面の流れは `$fdpocket-app-ux-patterns`、守りは `$fdpocket-app-security`。ここでは**業務の記録に共通する型**を決める。*
+*データの設計は `$fdpocket-app-data-model`、量への備えは `$fdpocket-app-scale`、画面の約束は `$fdpocket-app-ui`、守りは `$fdpocket-app-security`。ここでは**業務の記録に共通する型**を決める。*
 一次情報（実際に読んで確かめたもの）: Martin Fowler（Audit Log・Temporal Property・Optimistic Offline Lock・Evolutionary Database Design・Parallel Change）、Stripe（冪等なリクエスト・通貨・エラー処理）、SQLite（partial index・ALTER TABLE・トランザクション・UPDATE…RETURNING）、RFC 4180・5545・9110、GOV.UK Design System（エラー・確認の画面・1 画面 1 質問）、NN/g（確認ダイアログ・一括操作・絞り込み）、国税庁・個人情報保護委員会の公開資料。**法令に関わる箇所は、そのまま信じず、依頼した人（会社）の税理士・担当者に確認する**と利用者に伝える。
 
 **共通の方針は 5 つ。**
@@ -21,7 +21,7 @@ description: 業務の記録の型。状態遷移、承認、監査ログ、ア�
 - 状態を変える操作は **現在の状態を条件に含める**: `updateMany({ where: { id, status: 'submitted' }, data: { status: 'approved' } })` が 0 件なら「すでに変わっています」（`CONFLICT`）。画面で押せなくしただけでは、2 人が同時に押したときと古い画面から通る。
 - 状態を変えるとき、**履歴の行**（§3）を同じ `batch` で書く。
 - 状態ごとに**編集してよい項目**を決める（確定後は金額を変えられない）。変えたいときは別の操作（「差し戻す」）を作る。
-- 画面は、現在の状態で**できる操作だけを出し**、できない理由が要る操作は無効にして理由を添える。状態は色だけでなく文字でも示す（`$fdpocket-app-accessibility`）。
+- 画面は、現在の状態で**できる操作だけを出し**、できない理由が要る操作は無効にして理由を添える。状態は色だけでなく文字でも示す。
 - 状態の種類は 7 つ以内。増えるときは状態と別の軸（「担当者」「期限切れ」）に分ける。
 
 ## 2. 承認
@@ -49,7 +49,7 @@ description: 業務の記録の型。状態遷移、承認、監査ログ、ア�
 
 - 「アーカイブしていないもの」を、**クエリごとに書かず**一覧の基本の条件にする（共通のフック・ポリシー。書き忘れた画面にだけ出てしまうのを防ぐ）。
 - **一意の規則と相性が悪い**: 隠した行が「同じ番号は作れない」を起こす。一意な組が必要なら、`archivedAt` が空の行だけの部分的な一意（SQLite の partial index。ZModel で表せない場合は、作成時にサーバー側で確認する）にするか、番号を再利用しない設計にする。
-- 戻せる操作は確認なしで実行して「元に戻す」を出す（`$fdpocket-app-ux-patterns` §4）。物理削除は、対象の件数と名前を示して確認する。
+- 戻せる操作は確認なしで実行して「元に戻す」を出す。物理削除は、対象の件数と名前を示して確認する。
 - 利用者を消したときの扱い（`onDelete`・`@@platform.retain`）は `$fdpocket-app-data-model`。
 
 ## 5. 同時編集（楽観的な排他）

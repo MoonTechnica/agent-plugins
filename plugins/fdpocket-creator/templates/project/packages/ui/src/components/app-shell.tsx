@@ -27,7 +27,7 @@ function useHostSafeArea(insets: SafeAreaInsets | undefined) {
   }, [insets])
 }
 
-/** 明暗が変わったら html の `.dark` を付け外す（`$app-visual` §8） */
+/** 明暗が変わったら html の `.dark` を付け外す（`$app-ui` §0） */
 function useColorSchemeClass(scheme: ColorScheme | undefined) {
   React.useEffect(() => {
     if (scheme) applyColorScheme(scheme)
@@ -41,14 +41,14 @@ function useColorSchemeClass(scheme: ColorScheme | undefined) {
  * ここでも出すとアプリ名が二重になる。画面の一番上は各画面の `PageHeader`（その画面の名前・戻る・操作）にする
  * （iOS・Android の標準アプリと同じく、上に出すのは「今いる画面」の名前）。
  * 主な行き先が 2〜5 個なら `nav` に `AppNav` を渡す（スマホ幅は下のタブバー、広い画面は左のレール・サイドバー。
- * 本文の下の余白もタブバーの分だけ取る。`$app-responsive` §2）。6 個以上は `AppNavMore` を足す（同 §2）。
+ * 本文の下の余白もタブバーの分だけ取る。`$app-ui` §0）。6 個以上は `AppNavMore` を足す（同 §0）。
  *
  * - `topBar`: **PC 幅（`md` 以上）だけ**本文の上に固定する帯。検索・通知・アカウントなど、画面をまたいで使う道具を置く
  *   （アプリ名は置かない）。スマホ幅では出ないので、同じ道具は `PageHeader` の `actions` か画面の中から開けるようにする。
  * - `footer`: 本文の下（スクロールの最後）に出る注意書き・リンク・版の表示。画面の下に固定しない（固定すると本文を隠す）。
  *   下のタブバーに隠れないよう余白を取る。
  *
- * 各 App のルート（`__root.tsx`）で 1 回だけ使う。画面ごとに外枠を作り直さない（`$app-visual` §4）。
+ * 各 App のルート（`__root.tsx`）で 1 回だけ使う。画面ごとに外枠を作り直さない（`$app-ui` §0）。
  * `safeArea` には `useSafeArea()`、`colorScheme` には `useColorScheme()`（どちらも `@workspace/miniapp-sdk/react`）を渡す。
  */
 function AppShell({

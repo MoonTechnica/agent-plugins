@@ -5,7 +5,7 @@ import type * as React from 'react'
 /**
  * マウスを乗せたとき・キーボードで選んだときの短い補足（アイコンだけのボタンの名前、近道のキー）。
  * **指で触る端末では出ない**ので、ここにしか無い情報を置かない。ボタンには必ず `aria-label` も付ける
- * （`$app-responsive` §3、`$app-accessibility` §3）。
+ * （`$app-ui` §0）。
  */
 function Tooltip({ delayDuration = 300, ...props }: React.ComponentProps<typeof TooltipPrimitive.Root> & { delayDuration?: number }) {
   return (

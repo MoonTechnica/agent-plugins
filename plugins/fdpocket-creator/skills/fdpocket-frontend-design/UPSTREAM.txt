@@ -1,0 +1,17 @@
+Upstream   : https://github.com/anthropics/skills (skills/frontend-design)
+Commit     : 6e83444ffacecd38b93d1be8381967de84a427f6
+License    : Apache License 2.0 (LICENSE.txt, as shipped in the upstream skill directory)
+Fetched    : 2026-12-04
+
+Why        : FDPocket delegates visual direction (palette, typography, layout character)
+             to this skill unmodified. Do not edit any file here; update by re-vendoring
+             a newer commit and replacing the hashes below.
+Distributed: the local plugin namespaces skills, so its copy changes only the
+             frontmatter line "name: frontend-design" to "name: fdpocket-frontend-design".
+Platform   : constraints that apply on FDPocket (host shows the app name, safe areas,
+             light + dark tokens, no external CDN, bundled fonts) live in $app-ui §0,
+             not in this skill.
+
+SHA-256 of every file in this directory except UPSTREAM.txt:
+0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594  LICENSE.txt
+d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3  SKILL.md

@@ -29,8 +29,8 @@ type NavItem = { to: NonNullable<LinkProps["to"]>; labelKey: Key; icon: LucideIc
 // 行き先の一覧。**画面（routes/ のファイル）を足したら、必ずここに 1 行足す**（足さないと、その画面へ行く道が無い）。
 // - 並びは「よく使う順」。`headingKey` を付けると、広い画面のサイドバーに節の見出しが出る（スマホ幅には出ない）。
 // - 2 個以上でナビが出る。スマホ幅の下のタブは 5 枠までなので、6 個以上のときは先頭の 4 つだけが下のタブに残り、
-//   残りは自動で「その他」（押すと下からシートが開く）に入る。PC・タブレットの左のナビには全部が並ぶ（`$app-responsive` §2）。
-// - 管理画面でも 10 個を超えたら、行き先を増やす前に画面をまとめられないか考える（`$app-ux-patterns` §1）。
+//   残りは自動で「その他」（押すと下からシートが開く）に入る。PC・タブレットの左のナビには全部が並ぶ（`$app-ui` §0）。
+// - 管理画面でも 10 個を超えたら、行き先を増やす前に画面をまとめられないか考える。
 const NAV_GROUPS: { headingKey?: Key; items: NavItem[] }[] = [
   { items: [{ to: "/", labelKey: "nav.overview", icon: LayoutDashboard }] },
   { headingKey: "nav.section.manage", items: [{ to: "/settings", labelKey: "nav.settings", icon: Settings }] },
@@ -67,7 +67,7 @@ function Root() {
           </Fragment>
         ))}
         {MORE_ITEMS.length > 0 ? (
-          <AppNavMore label={t("nav.more")} active={moreActive}>
+          <AppNavMore label={t("nav.more")} closeLabel={t("common.close")} active={moreActive}>
             {MORE_ITEMS.map(({ to, labelKey, icon: Icon }) => (
               <AppNavMoreItem key={to} asChild>
                 <Link to={to}>
@@ -90,7 +90,7 @@ function Root() {
       </AppNav>
     ) : undefined
 
-  // topBar（PC 幅だけの道具の帯: 検索・通知・アカウント）と footer（本文の下の注意書き・版）は、必要なら AppShell に渡す。`$app-visual` §4
+  // topBar（PC 幅だけの道具の帯: 検索・通知・アカウント）と footer（本文の下の注意書き・版）は、必要なら AppShell に渡す。`$app-ui` §0
   return (
     <AppShell
       width="wide"

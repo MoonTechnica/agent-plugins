@@ -154,8 +154,8 @@ export default {
 - 始める前に、何をするか・費用は本人のクレジットであることを短く示す。押したときだけ始める（画面を開いただけで始めない）。
 - `running` を必ず扱う（待ちきれなかったら `watch` で続きを見せる。止めるボタンを置く）。
 - 残高不足は `QUOTA_EXCEEDED`（`client.ui.openCredits()` へ案内）、匿名・宣言に無い・同意前は `FORBIDDEN`。
-  コードだけを出さず、次に何をすればよいか分かる言葉で出す（`$fdpocket-app-ux-writing`）。
-- 会話の一覧を作るなら、自分のモデルに保存したものをページングで出す（`$fdpocket-app-data-display`）。
+  コードだけを出さず、次に何をすればよいか分かる言葉で出す（`$fdpocket-app-ui` §1）。
+- 会話の一覧を作るなら、自分のモデルに保存したものをページングで出す（`$fdpocket-app-scale`）。
 
 ## 6. 試し方（`kit dev`）
 

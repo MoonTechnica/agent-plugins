@@ -9,12 +9,12 @@ import { useI18n } from "../i18n"
 // アプリ名のヘッダーは置かない（スーパーアプリの中では FDPocket が上に出す）。各画面の先頭は PageHeader（その画面の名前）。
 export const Route = createRootRoute({ component: Root })
 
-// 主な行き先（2〜5 個）。画面（routes/ のファイル）を足したら、ここに 1 行足す（`$app-responsive` §2）。
+// 主な行き先（2〜5 個）。画面（routes/ のファイル）を足したら、ここに 1 行足す（`$app-ui` §0）。
 // 2 つ以上になると、スマホ幅は下のタブバー、タブレットは左のレール、PC は左のサイドバーになる。
 // 行き先が 1 つのアプリ（1 画面で完結する道具など）はナビを出さない。並び・ラベル・アイコンはアプリに合わせて決める。
 // 見た目は AppNav / AppNavItem の className で変えてよい（packages/ui の部品も自分のもの）。
 // 別の形（上のタブ・メニューなど）が合うアプリは AppNav を使わなくてよい。
-// 行き先が 6 個以上になる（管理画面など）なら、apps/admin の __root.tsx のとおり「その他」と節の見出しを使う（`$app-responsive` §2）。
+// 行き先が 6 個以上になる（管理画面など）なら、apps/admin の __root.tsx のとおり「その他」と節の見出しを使う（`$app-ui` §0）。
 // PC 幅の道具の帯（AppShell の topBar）と本文の下のフッター（footer）も、要るときだけ AppShell に渡す。
 // ラベルは src/i18n.ts の辞書のキー（画面に日本語・英語を直接書かない）
 const NAV_ITEMS: { to: NonNullable<LinkProps["to"]>; labelKey: "nav.home"; icon: LucideIcon }[] = [

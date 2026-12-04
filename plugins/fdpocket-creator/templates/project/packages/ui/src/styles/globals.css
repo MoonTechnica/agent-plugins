@@ -8,7 +8,7 @@
 @custom-variant standalone (@media (display-mode: standalone));
 /*
  * マウスで使う広い画面（PC）だけ効かせる: `desk:h-9`。部品の大きさを指（44px・16px）とマウス（36px・14px）で分ける
- * （`$app-ui` §2）。タブレット（指）・スマホは指の大きさのまま。幅だけでなくポインタで分けるのは、
+ * （`$app-ui` §4）。タブレット（指）・スマホは指の大きさのまま。幅だけでなくポインタで分けるのは、
  * iPad の 16px 未満の入力欄はフォーカスで拡大されるため（幅だけで文字を小さくすると iPad で崩れる）。
  */
 @custom-variant desk (@media (min-width: 48rem) and (pointer: fine));
@@ -62,17 +62,21 @@
     --radius-2xl: calc(var(--radius) * 1.8);
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
-    /* Geist に日本語は無いので、日本語は端末の標準の書体へ落とす（豆腐・不揃いな書体を避ける） */
+    /* 仮の書体（Geist）。方向に合わせて差し替える。Geist に日本語は無いので、日本語は端末の標準の書体へ落とす */
     --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Hiragino Sans',
         'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic', Meiryo, sans-serif;
 }
 
 /*
- * 色の決め方（`$app-visual` §3）。無彩色の既定のままにせず、**用途に合う 1 色の色相**だけを変える。
- *   1. このアプリの用途に合う色相を `--brand-hue` に書く（0〜360。表は `$app-visual` §3）。
- *   2. 背景・文字・枠は、同じ色相をごく薄く混ぜた中立色（青みがかった灰色など）。これで全体に統一感が出る。
- *   3. 主役の色（`--primary`）は 1 色だけ。成功・注意・情報・失敗は意味のある場面にだけ使う。
- * ほかのトークンの名前は変えない（部品が参照している）。ダークモードも同じ `--brand-hue` に従う。
+ * 色と書体は、このアプリの見た目の方向に合わせて**全部書き換える**前提の仮の値（無彩色）。
+ *   1. 画面を作る前に `$frontend-design` で方向を決め、業種に合う配色・書体は `$ui-ux-pro-max` で引く（design/context.md に書く）。
+ *   2. 決めた配色を `:root`（明るい）と `.dark`（暗い）の**両方**のトークンに書く。色相は 1 つに縛らない。
+ *      明暗の切り替えは Host に従う（`AppShell` が `.dark` を付け外す。自作しない）。
+ *   3. 書体は npm の `@fontsource-variable/<name>` を packages/ui に足し、このファイルの先頭の `@import "@fontsource-variable/geist"` を置き換えて、
+ *      `--font-sans`（見出し用に `--font-display` などを足してよい）に書く（全 App がこのファイルを読むので、ここ 1 か所でそろう）。
+ *      外部 CDN（Google Fonts の <link>）は読まない。日本語の無い書体は、下の日本語の書体へ落ちるように並べる。
+ * トークンの名前は変えない（部品が参照している）。足すのは自由。生の色を画面に書かず、ここに足してから使う。
+ * 本文 4.5:1・大きな文字 3:1 のコントラストは、明暗どちらの組み合わせでも守る（`kit shot` の `lowContrastText`）。
  */
 :root {
     /*
@@ -85,21 +89,20 @@
     --safe-right: max(var(--host-safe-right, 0px), env(safe-area-inset-right, 0px));
     --safe-bottom: max(var(--host-safe-bottom, 0px), env(safe-area-inset-bottom, 0px));
     --safe-left: max(var(--host-safe-left, 0px), env(safe-area-inset-left, 0px));
-    --brand-hue: 258;
-    --background: oklch(0.985 0.004 var(--brand-hue));
-    --foreground: oklch(0.2 0.02 var(--brand-hue));
+    --background: oklch(0.985 0 0);
+    --foreground: oklch(0.2 0 0);
     --card: oklch(1 0 0);
-    --card-foreground: oklch(0.2 0.02 var(--brand-hue));
+    --card-foreground: oklch(0.2 0 0);
     --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.2 0.02 var(--brand-hue));
-    --primary: oklch(0.52 0.2 var(--brand-hue));
-    --primary-foreground: oklch(0.99 0 0);
-    --secondary: oklch(0.955 0.012 var(--brand-hue));
-    --secondary-foreground: oklch(0.28 0.04 var(--brand-hue));
-    --muted: oklch(0.96 0.006 var(--brand-hue));
-    --muted-foreground: oklch(0.5 0.02 var(--brand-hue));
-    --accent: oklch(0.94 0.035 var(--brand-hue));
-    --accent-foreground: oklch(0.3 0.09 var(--brand-hue));
+    --popover-foreground: oklch(0.2 0 0);
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.955 0 0);
+    --secondary-foreground: oklch(0.28 0 0);
+    --muted: oklch(0.96 0 0);
+    --muted-foreground: oklch(0.5 0 0);
+    --accent: oklch(0.94 0 0);
+    --accent-foreground: oklch(0.3 0 0);
     --destructive: oklch(0.55 0.22 27);
     --success: oklch(0.52 0.14 150);
     --success-foreground: oklch(0.99 0 0);
@@ -107,27 +110,27 @@
     --warning-foreground: oklch(0.28 0.05 80);
     --info: oklch(0.55 0.14 235);
     --info-foreground: oklch(0.99 0 0);
-    --border: oklch(0.915 0.008 var(--brand-hue));
-    --input: oklch(0.89 0.01 var(--brand-hue));
-    --ring: oklch(0.6 0.16 var(--brand-hue));
-    --chart-1: oklch(0.6 0.19 var(--brand-hue));
-    --chart-2: oklch(0.7 0.14 calc(var(--brand-hue) + 60));
-    --chart-3: oklch(0.65 0.15 calc(var(--brand-hue) + 130));
-    --chart-4: oklch(0.7 0.14 calc(var(--brand-hue) + 200));
-    --chart-5: oklch(0.6 0.16 calc(var(--brand-hue) + 290));
+    --border: oklch(0.915 0 0);
+    --input: oklch(0.89 0 0);
+    --ring: oklch(0.6 0 0);
+    --chart-1: oklch(0.6 0.19 258);
+    --chart-2: oklch(0.7 0.14 318);
+    --chart-3: oklch(0.65 0.15 28);
+    --chart-4: oklch(0.7 0.14 98);
+    --chart-5: oklch(0.6 0.16 188);
     --radius: 0.75rem;
     /* 部品の高さ（指 44px / マウス 36px）。自作の部品もこの変数で高さをそろえる: `h-(--control-h)` */
     --control-h: 2.75rem;
     /* 一覧の 1 行の最小の高さ（指 56px / マウス 44px） */
     --row-h: 3.5rem;
-    --sidebar: oklch(0.975 0.006 var(--brand-hue));
-    --sidebar-foreground: oklch(0.2 0.02 var(--brand-hue));
-    --sidebar-primary: oklch(0.52 0.2 var(--brand-hue));
+    --sidebar: oklch(0.975 0 0);
+    --sidebar-foreground: oklch(0.2 0 0);
+    --sidebar-primary: oklch(0.205 0 0);
     --sidebar-primary-foreground: oklch(0.99 0 0);
-    --sidebar-accent: oklch(0.94 0.035 var(--brand-hue));
-    --sidebar-accent-foreground: oklch(0.3 0.09 var(--brand-hue));
-    --sidebar-border: oklch(0.915 0.008 var(--brand-hue));
-    --sidebar-ring: oklch(0.6 0.16 var(--brand-hue));
+    --sidebar-accent: oklch(0.94 0 0);
+    --sidebar-accent-foreground: oklch(0.3 0 0);
+    --sidebar-border: oklch(0.915 0 0);
+    --sidebar-ring: oklch(0.6 0 0);
 }
 
 /* マウスで使う広い画面: 詰めた密度（Linear・GitHub・Notion と同じ 36px の部品、14px の本文、8px の角） */
@@ -140,20 +143,20 @@
 }
 
 .dark {
-    --background: oklch(0.17 0.015 var(--brand-hue));
-    --foreground: oklch(0.97 0.005 var(--brand-hue));
-    --card: oklch(0.215 0.018 var(--brand-hue));
-    --card-foreground: oklch(0.97 0.005 var(--brand-hue));
-    --popover: oklch(0.235 0.02 var(--brand-hue));
-    --popover-foreground: oklch(0.97 0.005 var(--brand-hue));
-    --primary: oklch(0.72 0.16 var(--brand-hue));
-    --primary-foreground: oklch(0.17 0.02 var(--brand-hue));
-    --secondary: oklch(0.28 0.025 var(--brand-hue));
-    --secondary-foreground: oklch(0.97 0.005 var(--brand-hue));
-    --muted: oklch(0.26 0.02 var(--brand-hue));
-    --muted-foreground: oklch(0.72 0.02 var(--brand-hue));
-    --accent: oklch(0.32 0.05 var(--brand-hue));
-    --accent-foreground: oklch(0.96 0.01 var(--brand-hue));
+    --background: oklch(0.17 0 0);
+    --foreground: oklch(0.97 0 0);
+    --card: oklch(0.215 0 0);
+    --card-foreground: oklch(0.97 0 0);
+    --popover: oklch(0.235 0 0);
+    --popover-foreground: oklch(0.97 0 0);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.28 0 0);
+    --secondary-foreground: oklch(0.97 0 0);
+    --muted: oklch(0.26 0 0);
+    --muted-foreground: oklch(0.72 0 0);
+    --accent: oklch(0.32 0 0);
+    --accent-foreground: oklch(0.96 0 0);
     --destructive: oklch(0.7 0.19 22);
     --success: oklch(0.72 0.15 150);
     --success-foreground: oklch(0.17 0.02 150);
@@ -163,20 +166,20 @@
     --info-foreground: oklch(0.17 0.02 235);
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 14%);
-    --ring: oklch(0.65 0.15 var(--brand-hue));
-    --chart-1: oklch(0.72 0.16 var(--brand-hue));
-    --chart-2: oklch(0.75 0.13 calc(var(--brand-hue) + 60));
-    --chart-3: oklch(0.72 0.14 calc(var(--brand-hue) + 130));
-    --chart-4: oklch(0.75 0.13 calc(var(--brand-hue) + 200));
-    --chart-5: oklch(0.7 0.15 calc(var(--brand-hue) + 290));
-    --sidebar: oklch(0.2 0.017 var(--brand-hue));
-    --sidebar-foreground: oklch(0.97 0.005 var(--brand-hue));
-    --sidebar-primary: oklch(0.72 0.16 var(--brand-hue));
-    --sidebar-primary-foreground: oklch(0.17 0.02 var(--brand-hue));
-    --sidebar-accent: oklch(0.32 0.05 var(--brand-hue));
-    --sidebar-accent-foreground: oklch(0.96 0.01 var(--brand-hue));
+    --ring: oklch(0.65 0 0);
+    --chart-1: oklch(0.72 0.16 258);
+    --chart-2: oklch(0.75 0.13 318);
+    --chart-3: oklch(0.72 0.14 28);
+    --chart-4: oklch(0.75 0.13 98);
+    --chart-5: oklch(0.7 0.15 188);
+    --sidebar: oklch(0.2 0 0);
+    --sidebar-foreground: oklch(0.97 0 0);
+    --sidebar-primary: oklch(0.922 0 0);
+    --sidebar-primary-foreground: oklch(0.205 0 0);
+    --sidebar-accent: oklch(0.32 0 0);
+    --sidebar-accent-foreground: oklch(0.96 0 0);
     --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.65 0.15 var(--brand-hue));
+    --sidebar-ring: oklch(0.65 0 0);
 }
 
 @layer base {

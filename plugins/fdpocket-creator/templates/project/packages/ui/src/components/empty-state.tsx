@@ -4,7 +4,7 @@ import type * as React from 'react'
 
 /**
  * 何も無いときの表示。「何も無い」ことと、**次にすること**（`action`）をセットで出す。
- * 空の一覧に文字だけを置かない（`$app-visual` §5）。
+ * 空の一覧に文字だけを置かない。
  */
 function EmptyState({
   icon: Icon,

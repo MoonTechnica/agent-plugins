@@ -7,6 +7,7 @@ import { useEffect } from "react"
 const ja = {
   "nav.label": "メイン",
   "nav.more": "その他",
+  "common.close": "閉じる",
   "nav.overview": "概要",
   "nav.section.manage": "管理",
   "nav.settings": "設定",
@@ -28,6 +29,7 @@ const MESSAGES: Record<Locale, Record<Key, string>> = {
   en: {
     "nav.label": "Main",
     "nav.more": "More",
+    "common.close": "Close",
     "nav.overview": "Overview",
     "nav.section.manage": "Manage",
     "nav.settings": "Settings",

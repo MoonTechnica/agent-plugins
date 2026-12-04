@@ -8,7 +8,7 @@ const SheetTrigger = SheetPrimitive.Trigger
 const SheetClose = SheetPrimitive.Close
 
 /**
- * 入力フォーム・選択肢・詳細を重ねて出す。幅で形を変える（`$app-responsive` §5。Material の
+ * 入力フォーム・選択肢・詳細を重ねて出す。幅で形を変える（`$app-ui` §0。Material の
  * ボトムシート → ダイアログ、Apple の sheet と同じ切り替え）:
  * - スマホ幅（`md` 未満）: 下から出るシート（中央のダイアログはキーボードと重なる）。上端に持ち手、下端は安全領域を避ける
  * - `md` 以上: 画面の中央のダイアログ（PC の画面いっぱいに横長のシートを出さない）
@@ -16,8 +16,12 @@ const SheetClose = SheetPrimitive.Close
 function SheetContent({
   className,
   children,
+  closeLabel,
   ...props
-}: React.ComponentProps<typeof SheetPrimitive.Content>) {
+}: React.ComponentProps<typeof SheetPrimitive.Content> & {
+  /** 右上の閉じるボタンの読み上げの文言（辞書の t で渡す。部品に英語・日本語を書かない。`$app-ui` §1） */
+  closeLabel: string
+}) {
   return (
     <SheetPrimitive.Portal>
       <SheetPrimitive.Overlay
@@ -36,7 +40,7 @@ function SheetContent({
         <div aria-hidden className="mx-auto h-1.5 w-10 shrink-0 rounded-full bg-border md:hidden" />
         {children}
         <SheetPrimitive.Close
-          aria-label="Close"
+          aria-label={closeLabel}
           className="absolute top-4 right-3 inline-flex size-11 items-center desk:size-9 justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <XIcon aria-hidden className="size-5" />
