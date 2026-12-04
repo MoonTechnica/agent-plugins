@@ -82771,12 +82771,10 @@ function registerAiRoutes(app, adapters, config4, runtime, logger) {
     })).finally(() => writer.close().catch(() => {
       return;
     }));
-    return new Response(readable, {
-      headers: {
-        "content-type": "text/event-stream; charset=utf-8",
-        "cache-control": "no-store",
-        "x-content-type-options": "nosniff"
-      }
+    return c.body(readable, 200, {
+      "content-type": "text/event-stream; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff"
     });
   });
   app.post("/v1/ai/conversations/:conversation/reset", async (c) => {
@@ -84146,12 +84144,10 @@ function streamRun(c, agent2, runId, who, waitMs, logger) {
       });
     }
   });
-  return new Response(body, {
-    headers: {
-      "content-type": "text/event-stream; charset=utf-8",
-      "cache-control": "no-store",
-      "x-content-type-options": "nosniff"
-    }
+  return c.body(body, 200, {
+    "content-type": "text/event-stream; charset=utf-8",
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff"
   });
 }
 var AGENT_COST = 1, RUN_ID, limit;

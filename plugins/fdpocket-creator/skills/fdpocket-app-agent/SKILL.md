@@ -49,7 +49,8 @@ agents:
   `write`。さらに絞るなら `tools` に名前を並べる。
 - `maxTurns` は仕事に要る手数の 2 倍くらい、`maxDuration` は実際にかかる時間の 2〜3 倍。暴走の止めであって、節約の手段ではない。
 - api / jobs / python から始めるなら、その App の `servicePermissions` に `agent.run`（`agents` が無い `agent.run`、
-  `agent.run` が無い `agents` は書けない）。onFinish を受ける jobs の App は `jobs.consume`。
+  `agent.run` が無い `agents` は書けない）。onFinish を受ける jobs の App は `jobs.consume` と、結果を `get` で読むための
+  `agent.run` の両方（`agent.run` が無いと `get` が FORBIDDEN になる。python の `onFinish` と同じ）。
 - **`realtime` に `agent` の channel を書かない・Platform のモデルを自分で宣言しない**。進み具合は Platform が送る。
 
 ## 3. 同期と非同期の選び方
@@ -104,7 +105,7 @@ export function Research() {
 ```yaml
 apps:
   api:   { kind: api,  servicePermissions: [agent.run] }
-  batch: { kind: jobs, servicePermissions: [jobs.consume] }
+  batch: { kind: jobs, servicePermissions: [jobs.consume, agent.run] }   # agent.run: get で結果を読む
 ```
 
 ```ts

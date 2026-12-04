@@ -856,7 +856,8 @@ export default defineMcpApp({
 - 生のイベント（`AgentEvent`: `status` / `text.delta` / `message` / `activity` / `credits`）が要る表示は `onEvent` で受ける。
   `watch` の `onError` は今の状態を読めなかったとき（権限が無い・見つからないなら購読も閉じる）。
 - **結果の保存はアプリが決める**: Platform はアプリの DB に会話も結果も書かない。同期なら `run` の結果を、非同期なら onFinish の
-  jobs で `forJob(event).agent.get(payload.runId)` の結果を、自分のモデルに保存する。onFinish の `payload` は
+  jobs で `forJob(event).agent.get(payload.runId)` の結果を、自分のモデルに保存する（その jobs の App には `jobs.consume` と
+  `agent.run` の両方が要る。`agent.run` が無いと `get` が FORBIDDEN）。onFinish の `payload` は
   `agentRunFinished`（`@workspace/miniapp-sdk/server`。型は `AgentRunFinished`）で確かめる。
 - api からは `asUser(request)` の戻り値の `agent`（`servicePermissions: [agent.run]`。その利用者が払う。api の応答時間に収まるよう
   `wait` を短くするか `start`）、jobs からは `forJob(event)` の戻り値の `agent`（そのジョブの払う人。cron は Project の持ち主）。
