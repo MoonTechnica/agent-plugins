@@ -83464,13 +83464,6 @@ function registerTokenRoutes(app, adapters, config4) {
       throw new GatewayError("UNAUTHENTICATED", "service credential has no deployed version");
     const iat = Math.floor(adapters.clock().getTime() / 1000);
     const exp = iat + SERVICE_TOKEN_TTL_SECONDS;
-    const scope = {
-      projectId: credential.projectId,
-      environment: credential.environment,
-      appSlug: credential.appSlug,
-      userId: "",
-      environmentId: credential.environmentId
-    };
     const token2 = await adapters.signer.signService({
       iss: PROJECT_TOKEN_ISSUER,
       typ: "service",
@@ -83572,7 +83565,7 @@ async function issueForAccount(adapters, input2) {
     cost: EXCHANGE_COST
   })));
   const test = input2.testIdentity ? resolved.testIdentity : null;
-  if (input2.testIdentity && (test?.slot !== input2.testIdentity || !resolved.testGrantId))
+  if (input2.testIdentity && (test?.slot !== input2.testIdentity || resolved.testGrantId !== (input2.testGrantId ?? null)))
     throw new GatewayError("FORBIDDEN", "invalid test identity resolution");
   if (resolved.app.kind !== input2.kind)
     throw new GatewayError("FORBIDDEN", `expected a ${input2.kind} App`);
