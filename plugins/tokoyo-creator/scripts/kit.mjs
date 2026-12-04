@@ -22915,7 +22915,9 @@ var lobbyCommandSchema = discriminatedUnion("action", [
   strictObject({ action: literal("ready"), ready: boolean2() }),
   strictObject({ action: literal("role"), role: LOBBY_ROLE_ID }),
   strictObject({ action: literal("start") }),
-  strictObject({ action: literal("leave") })
+  strictObject({ action: literal("leave") }),
+  strictObject({ action: literal("join"), code: string2().min(1).max(16) }),
+  strictObject({ action: literal("accept") })
 ]);
 var LOBBY_STATUSES = [
   "idle",
@@ -22952,7 +22954,9 @@ var lobbyStateSchema = strictObject({
   seats: array(lobbySeatSchema).max(64),
   roles: array(lobbyRoleSchema).max(16),
   reason: string2().max(64).nullable(),
-  code: errorCodeSchema.nullable()
+  code: errorCodeSchema.nullable(),
+  roomCode: string2().regex(/^[A-HJKMNP-Z2-9]{6}$/).nullable(),
+  invites: int().min(0).max(99)
 });
 var lobbyMessageSchema = strictObject({
   type: literal("lobby"),

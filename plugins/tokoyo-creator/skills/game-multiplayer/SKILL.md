@@ -106,9 +106,11 @@ func _draw_lobby(lobby: Dictionary) -> void:
         "waiting": pass # seats・roles・selfReady・canStart・canInviteから待機室を描く
 ```
 
-- 操作: `find_match(roles=[])`・`cancel()`・`host()`（友達と遊ぶ部屋）・`set_ready(bool)`・`choose_role(id)`・`start()`（作成者だけ。`canStart`の時）・`leave()`・`refresh()`。callbackは`(ok, state_or_code)`。
+- 操作: `find_match(roles=[])`・`cancel()`・`host()`（友達と遊ぶ部屋）・`join(code)`・`accept()`・`set_ready(bool)`・`choose_role(id)`・`start()`（作成者だけ。`canStart`の時）・`leave()`・`refresh()`。callbackは`(ok, state_or_code)`。
 - `state.status`: idle / searching / joining / waiting / starting / in_space / finished / error。`seats`は`{slot, occupied, role, ready, self}`だけ（名前・IDは来ない）。
 - 招待は`canInvite`の時に`TokoyoApp.ui.open_invite()`。Hostがリンクの共有画面を出す（トークンはゲームに来ない）。
+- 部屋コード（Among Us型）: `waiting`中は`state.roomCode`（6文字）を画面に大きく出す。参加側はコード入力欄から`join(code)`（大文字小文字は区別しない。未登録でも参加できる）。無効・終了済みは`FORBIDDEN`、試しすぎは`QUOTA_EXCEEDED`。
+- 友達の招待（PUBG型）: `state.invites`はこのゲームへの友達招待の件数（誰からかは来ない）。1以上なら「招待を受ける」を出し`accept()`で最新の招待の部屋に入る（本登録が要る）。
 - 「もう一戦」は`leave_space()`の後に`find_match()`/`host()`をもう一度呼ぶだけ。
 - 本登録が要る操作はHostが登録画面を出し、callbackは`UNAUTHORIZED`で返る。手元実行（`TokoyoLocal`）では`RUNTIME_UNSUPPORTED`。
 

@@ -285,7 +285,7 @@ JS/TSで書くゲーム（canvas・Phaser・three.js・Babylon.jsのクライア
 ルール・素材をGodotへ移し、移行点と未対応機能を`build-report.json`へ記録する。
 manifestは`godot`宣言を必須とし（`renderer`項目は無い）、Web/nativeを同じソースからexportする。
 
-対戦の認可・マッチング・権威あるルール・結果処理は既存Spaceを維持する。ルールはGDScript（`godot/server/rules.gd`）、
+対戦の認可・マッチングの手続き・権威あるルール・結果処理は既存Spaceを維持する。マッチング・待機室・部屋コード（`join(code)`・`roomCode`）・友達の招待の承諾（`invites`・`accept()`）の**画面はゲームが描き**、`TokoyoApp.lobby`（SDK spec.md §3.6）の部品を呼ぶ。Host の外の画面に頼らない。ルールはGDScript（`godot/server/rules.gd`）、
 画面は`TokoyoSpace`。サーバー物理もGodotの`PhysicsServer2D/3D`を使う。
 Godot物理との決定的一致を前提にせず、位置と向きの補間だけを描画側で行う。`$game-multiplayer`と`$game-physics`を読む。
 
