@@ -3,4 +3,5 @@ import "./zod-jitless.js";
 export { apiPath } from "./api-path.js";
 export { createClient, } from "./client.js";
 export { DB_OPERATIONS, } from "./db/types.js";
+export { DesktopError, desktop, } from "./desktop/client.js";
 export { SdkError } from "./errors.js";

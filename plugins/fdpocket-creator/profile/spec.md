@@ -26,6 +26,7 @@
 | 他の人の変更をすぐ表示する、参加中の人を表示する | `client.realtime`、行の変更購読・Broadcast・Presence | Realtime 節 |
 | 共有する、別画面へ移動する、言語や外観を合わせる | `client.ui`、埋め込み時と直接開いたときで利用できる操作が異なる | §3.4・`$fdpocket-app-pwa` |
 | 写真を撮る、声を録る、現在地を入力する | カメラ・マイク・現在地の標準 Web API。利用環境と本人の許可に応じて使う | §3.4a |
+| 利用者の PC で動かし続ける（社内のプリンタへ送る、PC のファイルを読み書きする、社内の機器やコマンドを使う、メニューバーに常駐する、ログイン時に起動する） | `desktop()`。FDPocket Desktop（デスクトップ版）で開いたときだけ使える。利用者が App ごとに許可する | §3.4b |
 | 利用者の投稿を通報する、相手をブロックする | `client.safety` と非表示のデータポリシー | §3.5 |
 | 更新や締切を知らせる | `client.notifications` で許可を扱い、トリガーまたはサーバー SDK と通知テンプレートで送る | §3.6・`$fdpocket-app-notifications` |
 | 要約、下書き、画像の読み取り、意味検索用の変換をする | `client.ai` または実行場所に合うサーバー SDK。利用料とデータアクセスを確認する | §3.8・`$fdpocket-app-ai` |
@@ -540,6 +541,43 @@ Web の埋め込み画面は `camera`、`microphone`、`geolocation`、`fullscre
 iframe に委譲する。ミニアプリは標準 Web API を使う。OS・ブラウザ・WebView の対応や利用者の許可によって利用の可否は変わる。
 操作の目的を示して必要なときに許可を求め、録音・撮影を始めたら使用中と停止操作を見せる。許可を得られないときは
 画像のファイル選択や住所の手入力など、用件に合う方法を出す。利用する環境で許可と拒否の双方を確かめる。
+
+### 3.4b `desktop()` — デスクトップ版で使う PC の機能（`Desktop`）
+
+FDPocket Desktop（デスクトップ版のシェル）で App を開いたときだけ、その PC のファイル・プログラム・メニューバー・
+自動起動を使える。`import { desktop, DesktopError } from '@workspace/miniapp-sdk'`。ブラウザ・スマホ・埋め込みでは
+`desktop()` が `null` を返す。デスクトップ専用の操作は「デスクトップ版で開いてください」と案内し、ほかの画面は普通に動かす。
+社内の PC に常駐して DB の変更を受け取り（Realtime 節）、社内のプリンタやコマンドへ渡す、といった業務に使う。
+
+| 権限（`DesktopPermission`） | 使える API |
+|---|---|
+| `full-access` | `desktop()?.fs.readTextFile` / `writeTextFile` / `readDir` / `exists` / `mkdir` / `remove`、`desktop()?.process.exec` |
+| `menu-bar` | `desktop()?.tray.set`（`desktop()?.tray.remove` は権限なしで呼べる）。置いている間は窓を閉じても App が動き続ける |
+| `autostart` | `desktop()?.autostart.set`（ログイン時にこの App を開く） |
+| 不要 | `desktop()?.permissions.state` / `request`、`desktop()?.os.platform`、`desktop()?.window.show` / `hide`、`desktop()?.autostart.state` |
+
+- **許可は利用者が App ごとに決める。** 権限の要る呼び出しをすると、まだ聞いていなければシェルが確認を出す（版を更新しても聞き直さない。
+  新しい権限を使い始めたときだけ聞く）。拒否は記憶され、二度目は聞かずに `DesktopError`（`code: 'EPERM'`）。
+  利用者はメニューの「この App の許可をリセット」で取り消せる。`desktop()?.permissions.state()` は `DesktopPermissions`
+  （権限ごとの `DesktopPermissionState`: `granted` / `denied` / `prompt`）を返す。`desktop()?.permissions.request([...])` で
+  使う前にまとめて聞ける。拒否されたら代わりの方法（ブラウザでのダウンロードなど）を出す。
+- **パス**: `~`・`~/…`・相対パスはホームから、絶対パスはそのまま。`readTextFile` は UTF-8 のテキストで 16 MiB まで。
+  `readDir` は `DirEntry`（`name` / `isFile` / `isDirectory` / `isSymbolicLink`）の配列。
+- **`desktop()?.process.exec(program, args, options)`**: シェルを通さずに起動する（パイプ・リダイレクト・`&&` は使えない。
+  処理を分けて順に呼ぶ。`sh -c` の文字列に利用者の入力を埋め込まない）。`ExecOptions` は
+  `cwd` / `env` / `stdin` / `timeoutMs`（既定 60 秒・最大 10 分）。`ExecResult` は `code`（シグナル停止は null）/
+  `stdout` / `stderr`（各 1 MiB まで）/ `truncated` / `timedOut`。利用者の入力を引数に入れるときは値として `args` に渡す。
+  例: 社内プリンタへ印刷 `exec('lp', ['-d', printer, path])`（macOS・Linux）。OS で分けるときは `desktop()?.os.platform()`
+  （`platform` / `arch`）を見る。
+- **`desktop()?.tray.set(options)`**: `TrayOptions` は `title`（macOS のメニューバーの文字）/ `tooltip` / `menu`（`TrayMenuItem` の
+  `id` / `label` / `enabled`。20 項目まで）/ `onSelect(id)`（項目の無いトレイを押したときは `null`）。
+- **`desktop()?.window.show()` / `hide()`**: 自動起動や常駐のとき、窓を隠して裏で動かす・知らせるときに前に出す。
+- **`desktop()?.autostart.state()` / `set(enabled)`**: `{ enabled }` を返す。
+- **エラー**: 失敗はすべて `DesktopError`。`code`（`DesktopErrorCode`）は `EPERM`（許可が無い・別の App の画面）/
+  `EINVAL`（引数が不正）/ `ENOENT` / `EACCES` / `EEXIST` / `EISDIR` / `ENOTDIR` / `ENOTEMPTY` / `EFBIG`（大きすぎる）/
+  `EIO`（その他）。`message` は利用者に見せず、`code` で文言を出し分ける（i18n）。
+- 画面を閉じるとプログラムの待ちも終わる。PC で動き続ける処理は `desktop()?.tray.set` で常駐させ、DB の変更は Realtime で受け取る
+  （ポーリングしない）。データの正本はこれまでどおり `client.db`。PC のファイルに個人情報を書き出すのは用件に要るときだけにする。
 
 ### 3.5 `client.safety` — 利用者の投稿の通報とブロック（`Safety`）
 
