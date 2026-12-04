@@ -81785,7 +81785,7 @@ async function verifyProjectToken(c, adapters, config4, cost, options2 = {}) {
   if (run !== undefined && c.req.header(ACT_AS_HEADER) === undefined) {
     if (!(options2.actAs ?? true))
       throw new GatewayError("FORBIDDEN", "act-as is not allowed here");
-    const claims2 = options2.jobData && run.startsWith("queue:") ? await jobClaimsOf(c, adapters, run) : await runClaimsOf(c, adapters, run);
+    const claims2 = options2.jobData && run.startsWith("queue:") ? await jobClaimsOf(c, adapters, run, config4.agent?.issuer) : await runClaimsOf(c, adapters, run);
     c.set("contract", claims2.cv);
     return resolveProjectClaims(c, adapters, config4, cost, claims2, { ...options2, launch: false });
   }
@@ -81793,7 +81793,14 @@ async function verifyProjectToken(c, adapters, config4, cost, options2 = {}) {
   c.set("contract", claims.cv);
   return resolveProjectClaims(c, adapters, config4, cost, claims, options2);
 }
-async function jobClaimsOf(c, adapters, run) {
+function platformJobGlobalId(principal, environmentId, issuer) {
+  if (principal.testIdentity)
+    return `test:${environmentId}:${principal.testIdentity}`;
+  if (!issuer)
+    throw new GatewayError("GATEWAY_UNAVAILABLE", "agent issuer is not configured");
+  return `${issuer}:${principal.userId}`;
+}
+async function jobClaimsOf(c, adapters, run, issuer) {
   const jobId = QUEUE_RUN.exec(run)?.[1];
   const leaseToken = c.req.header(JOB_LEASE_HEADER);
   if (!jobId || !leaseToken || !LEASE.test(leaseToken) || c.req.header("origin") !== undefined) {
@@ -81805,7 +81812,7 @@ async function jobClaimsOf(c, adapters, run) {
     throw new GatewayError("FORBIDDEN", "job data permission required");
   const principal = await adapters.jobs.runPrincipal(service.cid, jobId, leaseToken);
   const db = await adapters.turso.connect(current.db);
-  const user = await findProjectUser(db, principal.projectUserId);
+  const user = principal.projectUserId ? await findProjectUser(db, principal.projectUserId) : await findProjectUserByGlobalId(db, platformJobGlobalId(principal, service.envId, issuer));
   if (!user || (principal.testIdentity ? user.globalUserId !== `test:${service.envId}:${principal.testIdentity}` : platformUserIdOf(user.globalUserId) !== principal.userId))
     throw new GatewayError("UNAUTHENTICATED", "job user does not match the project user");
   return {
@@ -113429,7 +113436,7 @@ var init_jobs2 = __esm(() => {
   init_supabase_rpc();
   jobPrincipalSchema = exports_external3.object({
     userId: exports_external3.uuid(),
-    projectUserId: exports_external3.string().min(1),
+    projectUserId: exports_external3.string().min(1).nullable(),
     appSlug: exports_external3.string().min(1),
     testIdentity: exports_external3.string().nullable(),
     testGrantId: exports_external3.uuid().nullable()

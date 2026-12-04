@@ -53,7 +53,9 @@ agents:
   別の `session` にする。
 - api / jobs / python から始めるなら、その App の `servicePermissions` に `agent.run`（`agents` が無い `agent.run`、
   `agent.run` が無い `agents` は書けない）。onFinish を受ける jobs の App は `jobs.consume` と、結果を `get` で読むための
-  `agent.run` の両方（`agent.run` が無いと `get` が FORBIDDEN になる。python の `onFinish` と同じ）。
+  `agent.run` の両方（`agent.run` が無いと `get` が FORBIDDEN になる。python の `onFinish` と同じ）。結果を DB・Storage に
+  保存するなら `jobs.data` も（無いと `forJob(job).db` が FORBIDDEN。依頼者と、run を始めた App の権限で読み書きする。
+  cron から始めた run は依頼者が居ないので DB・Storage は使えない。保存は mcp の道具で行う）。
 - **`realtime` に `agent` の channel を書かない・Platform のモデルを自分で宣言しない**。進み具合は Platform が送る。
 
 ## 3. 同期と非同期の選び方
@@ -108,7 +110,7 @@ export function Research() {
 ```yaml
 apps:
   api:   { kind: api,  servicePermissions: [agent.run] }
-  batch: { kind: jobs, servicePermissions: [jobs.consume, agent.run] }   # agent.run: get で結果を読む
+  batch: { kind: jobs, servicePermissions: [jobs.consume, agent.run, jobs.data] }   # agent.run: get で結果を読む。jobs.data: 保存する
 ```
 
 ```ts
