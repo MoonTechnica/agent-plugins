@@ -309264,6 +309264,109 @@ init_src();
 init_zod2();
 import { createServer as createServer2 } from "node:net";
 
+// frontend/packages/miniapp-kit/src/mcp-client.ts
+class McpToolError extends Error {
+  tool;
+  code;
+  reason;
+  details;
+  name = "McpToolError";
+  constructor(tool2, code, reason, details, message2) {
+    super(message2);
+    this.tool = tool2;
+    this.code = code;
+    this.reason = reason;
+    this.details = details;
+  }
+}
+
+class McpAuthError extends Error {
+  name = "McpAuthError";
+}
+var PROTOCOL_VERSION = "2025-06-18";
+function createMcpClient(options2) {
+  const send = options2.fetch ?? globalThis.fetch;
+  let id = 0;
+  return {
+    async call(tool2, args, callOptions) {
+      const requestId = ++id;
+      const token2 = await options2.token();
+      callOptions?.signal?.throwIfAborted();
+      const response = await send(options2.url, {
+        method: "POST",
+        ...callOptions?.signal ? { signal: callOptions.signal } : {},
+        headers: {
+          authorization: `Bearer ${token2}`,
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+          "mcp-protocol-version": PROTOCOL_VERSION
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: requestId,
+          method: "tools/call",
+          params: { name: tool2, arguments: args }
+        })
+      });
+      if (response.status === 401 || response.status === 403) {
+        throw new McpAuthError(`${tool2}: the login was not accepted (HTTP ${response.status})`);
+      }
+      if (!response.ok)
+        throw new Error(`${tool2}: HTTP ${response.status}`);
+      const message2 = await readMessage(response, tool2);
+      if (message2.error)
+        throw new Error(`${tool2}: ${message2.error.message ?? "JSON-RPC error"}`);
+      const result = message2.result ?? {};
+      if (result.isError)
+        throw toolError(tool2, textOf2(result));
+      if (result.structuredContent !== undefined)
+        return result.structuredContent;
+      const text4 = textOf2(result);
+      try {
+        return JSON.parse(text4);
+      } catch (error212) {
+        if (error212 instanceof SyntaxError)
+          throw new Error(`${tool2}: the result is not JSON`);
+        throw error212;
+      }
+    }
+  };
+}
+async function readMessage(response, tool2) {
+  const text4 = await response.text();
+  const type = response.headers.get("content-type") ?? "";
+  const payload = type.includes("text/event-stream") ? text4.split(`
+`).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).at(-1) : text4;
+  if (!payload)
+    throw new Error(`${tool2}: the response is empty`);
+  try {
+    return JSON.parse(payload);
+  } catch (error212) {
+    if (error212 instanceof SyntaxError)
+      throw new Error(`${tool2}: the response is not JSON-RPC`);
+    throw error212;
+  }
+}
+function textOf2(result) {
+  const content = Array.isArray(result.content) ? result.content : [];
+  return content.map((part) => typeof part === "object" && part !== null && ("text" in part) ? String(part.text) : "").join("");
+}
+function toolError(tool2, text4) {
+  const body = text4.replace(/^Error executing tool [^:]+:\s*/, "");
+  try {
+    const parsed = JSON.parse(body);
+    if (typeof parsed.error === "string") {
+      const reason = typeof parsed.reason === "string" ? parsed.reason : undefined;
+      return new McpToolError(tool2, parsed.error, reason, parsed, `${tool2}: ${parsed.error}${reason ? ` (${reason})` : ""}`);
+    }
+  } catch (error212) {
+    if (!(error212 instanceof SyntaxError))
+      throw error212;
+  }
+  const code = /^([A-Z][A-Z0-9_]+)\b/.exec(body)?.[1] ?? "TOOL_ERROR";
+  return new McpToolError(tool2, code, undefined, {}, `${tool2}: ${body}`);
+}
+
 // frontend/packages/miniapp-kit/src/dev/live.ts
 init_src();
 init_runtime2();
@@ -309408,10 +309511,27 @@ async function callTool(mcp2, tool2, args, timeoutMs, signal) {
     combined.removeEventListener("abort", abort);
   }
 }
+var BUSY_INTERVAL_MS = 5000;
+async function requestConnection(mcp2, args, timeoutMs, signal, wait) {
+  const now2 = wait?.now ?? Date.now;
+  const sleep = wait?.sleep ?? ((ms) => new Promise((r2) => setTimeout(r2, ms)));
+  const deadline = now2() + (wait?.totalMs ?? 0);
+  for (;; ) {
+    try {
+      return await callTool(mcp2, "connect_session", args, timeoutMs, signal);
+    } catch (error212) {
+      const busy = error212 instanceof McpToolError && error212.code === "LIVE_IN_USE";
+      if (!busy || !wait || now2() >= deadline)
+        throw error212;
+      signal?.throwIfAborted();
+      await sleep(Math.min(wait.intervalMs ?? BUSY_INTERVAL_MS, Math.max(0, deadline - now2())));
+    }
+  }
+}
 async function connectSession(options2) {
   const { mcp: mcp2, scope } = options2;
   const timeoutMs = options2.timeoutMs ?? 20000;
-  const raw2 = await callTool(mcp2, "connect_session", { session_id: scope.sessionId, origin: scope.appsOrigin }, timeoutMs, options2.signal);
+  const raw2 = await requestConnection(mcp2, { session_id: scope.sessionId, origin: scope.appsOrigin }, timeoutMs, options2.signal, options2.waitWhileBusy);
   const { live: live2, notify } = parseConnectedSession(raw2, scope);
   const lifetime = new AbortController;
   let closed = false;
@@ -314486,109 +314606,6 @@ async function withLogsOnStderr(run3) {
   }
 }
 
-// frontend/packages/miniapp-kit/src/mcp-client.ts
-class McpToolError extends Error {
-  tool;
-  code;
-  reason;
-  details;
-  name = "McpToolError";
-  constructor(tool2, code, reason, details, message2) {
-    super(message2);
-    this.tool = tool2;
-    this.code = code;
-    this.reason = reason;
-    this.details = details;
-  }
-}
-
-class McpAuthError extends Error {
-  name = "McpAuthError";
-}
-var PROTOCOL_VERSION = "2025-06-18";
-function createMcpClient(options2) {
-  const send = options2.fetch ?? globalThis.fetch;
-  let id = 0;
-  return {
-    async call(tool2, args, callOptions) {
-      const requestId = ++id;
-      const token2 = await options2.token();
-      callOptions?.signal?.throwIfAborted();
-      const response = await send(options2.url, {
-        method: "POST",
-        ...callOptions?.signal ? { signal: callOptions.signal } : {},
-        headers: {
-          authorization: `Bearer ${token2}`,
-          "content-type": "application/json",
-          accept: "application/json, text/event-stream",
-          "mcp-protocol-version": PROTOCOL_VERSION
-        },
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: requestId,
-          method: "tools/call",
-          params: { name: tool2, arguments: args }
-        })
-      });
-      if (response.status === 401 || response.status === 403) {
-        throw new McpAuthError(`${tool2}: the login was not accepted (HTTP ${response.status})`);
-      }
-      if (!response.ok)
-        throw new Error(`${tool2}: HTTP ${response.status}`);
-      const message2 = await readMessage(response, tool2);
-      if (message2.error)
-        throw new Error(`${tool2}: ${message2.error.message ?? "JSON-RPC error"}`);
-      const result = message2.result ?? {};
-      if (result.isError)
-        throw toolError(tool2, textOf2(result));
-      if (result.structuredContent !== undefined)
-        return result.structuredContent;
-      const text4 = textOf2(result);
-      try {
-        return JSON.parse(text4);
-      } catch (error212) {
-        if (error212 instanceof SyntaxError)
-          throw new Error(`${tool2}: the result is not JSON`);
-        throw error212;
-      }
-    }
-  };
-}
-async function readMessage(response, tool2) {
-  const text4 = await response.text();
-  const type = response.headers.get("content-type") ?? "";
-  const payload = type.includes("text/event-stream") ? text4.split(`
-`).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).at(-1) : text4;
-  if (!payload)
-    throw new Error(`${tool2}: the response is empty`);
-  try {
-    return JSON.parse(payload);
-  } catch (error212) {
-    if (error212 instanceof SyntaxError)
-      throw new Error(`${tool2}: the response is not JSON-RPC`);
-    throw error212;
-  }
-}
-function textOf2(result) {
-  const content = Array.isArray(result.content) ? result.content : [];
-  return content.map((part) => typeof part === "object" && part !== null && ("text" in part) ? String(part.text) : "").join("");
-}
-function toolError(tool2, text4) {
-  const body2 = text4.replace(/^Error executing tool [^:]+:\s*/, "");
-  try {
-    const parsed = JSON.parse(body2);
-    if (typeof parsed.error === "string") {
-      const reason = typeof parsed.reason === "string" ? parsed.reason : undefined;
-      return new McpToolError(tool2, parsed.error, reason, parsed, `${tool2}: ${parsed.error}${reason ? ` (${reason})` : ""}`);
-    }
-  } catch (error212) {
-    if (!(error212 instanceof SyntaxError))
-      throw error212;
-  }
-  const code = /^([A-Z][A-Z0-9_]+)\b/.exec(body2)?.[1] ?? "TOOL_ERROR";
-  return new McpToolError(tool2, code, undefined, {}, `${tool2}: ${body2}`);
-}
-
 // frontend/packages/miniapp-kit/src/mcp-proxy.ts
 var PROTOCOL_VERSION2 = "2025-06-18";
 function createMcpProxy(deps) {
@@ -317137,7 +317154,8 @@ async function connectedDev(context, workdir, config6, as) {
     await Promise.race([context.untilStopped(), untilLost]);
   });
 }
-async function withConnectedDev(context, workdir, config6, as, run3) {
+var E2E_RECONNECT_WAIT = { totalMs: 11 * 60000 };
+async function withConnectedDev(context, workdir, config6, as, run3, waitWhileBusy) {
   const root = sourceOf(workdir);
   const { manifest: manifest2 } = await readManifest(root);
   const webSlugs = Object.values(manifest2.apps).filter((app) => app.kind === "web").map((app) => app.slug);
@@ -317153,7 +317171,11 @@ async function withConnectedDev(context, workdir, config6, as, run3) {
     hostOrigin: "http://127.0.0.1:4320",
     appsOrigin: `http://${devOriginHost(name3, config6.project_id)}.localhost:5173`
   };
-  const connected = await connectSession({ mcp: mcpFor(context, config6.mcp_url), scope });
+  const connected = await connectSession({
+    mcp: mcpFor(context, config6.mcp_url),
+    scope,
+    ...waitWhileBusy ? { waitWhileBusy } : {}
+  });
   const lifetime = new AbortController;
   let server2;
   let lost = false;
@@ -317514,7 +317536,7 @@ async function e2eCommand(context, flags) {
         untilLost.then(() => {
           throw new CommandError("The session connection was lost during E2E");
         })
-      ]))
+      ]), E2E_RECONNECT_WAIT)
     });
   };
   const environment = connected ? { environment: "session" } : {};
