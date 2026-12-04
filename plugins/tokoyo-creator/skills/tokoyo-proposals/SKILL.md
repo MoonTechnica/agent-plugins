@@ -24,8 +24,8 @@ description: 自分の TOKOYO.games のゲームに届いた提案（Pull Reques
      提案者が直して再提出するまで採用できない。
    - **見送る**: `close_proposal({ proposal_id, reason })`（確認が出る。理由は必須）。
    - **採用する**: `merge_proposal({ proposal_id, request_key: <新しい UUID> })` で「採用する内容」を準備する（確認が出る。
-     同じ部分に別の変更が無ければ無料。あれば Platform の AI が調整してコインを使う）。`get_build({ job_id })` を3秒ごとに見て
-     `ready` になったら `editor_url` を伝える。**準備ができても採用はまだ**。内容を確認した利用者が、
+     同じ部分に別の変更が無ければ無料。あれば Platform の AI が調整してコインを使う）。`node <kit>/scripts/kit.mjs wait --job-id <job_id>` で
+     終わりまで 1 回で待ち（`get_build` を会話で繰り返し呼ばない）、`ready` になったら `editor_url` を伝える。**準備ができても採用はまだ**。内容を確認した利用者が、
      `accept_merge_candidate({ proposal_id })` で採用を確定する（確認が出る。公開はされない）。
      準備のあとに制作中のゲームが動いたら `STALE_BASE`（もう一度 `merge_proposal` から）。
    - **返事**: `comment_proposal`（確認が出る）。

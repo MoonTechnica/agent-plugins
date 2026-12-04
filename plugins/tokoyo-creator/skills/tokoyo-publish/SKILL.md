@@ -11,8 +11,8 @@ description: ready になったゲームを publish_app で公開する。掲載
 1. `get_app({ app_id })` で `listing.missing`（公開に足りない項目）と `published_version_id`、`running_job` を見る。
    - `missing` があれば `$game-listing` に従って `source/listing/` を作る。**アイコンとカバーの画像は素材ツール
      （`generate_image` など）で作る**（コインを使う。利用者が許可済みのときだけ。許可が無ければ何が足りないかを伝えて止まる）。
-     作ったら `$tokoyo-push` で送り、`get_build` が `ready` になるのを待つ。
-2. `ready` になった版の `app_version_id`（`get_build` の結果）と、手元のスレッドの `session_id`（`.tokoyo.json`）を `publish_app({ app_id, app_version_id, session_id })` に渡す。
+     作ったら `$tokoyo-push` で送る（`kit.mjs push` が `ready` まで待つ）。
+2. `ready` になった版の `app_version_id`（`kit.mjs push` の結果）と、手元のスレッドの `session_id`（`.tokoyo.json`）を `publish_app({ app_id, app_version_id, session_id })` に渡す。
    `session_id` を渡すと、そのチャットの変更を制作中のゲーム（main）へ採用してから公開する（**2 回目以降の更新の公開も同じ 1 回の呼び出し**）。採用だけなら `adopt_changes`。
    - `visibility` は既定が `public`。限定公開にしたいときだけ `unlisted`。投稿を付けるときだけ `post_body`。
    - `status: "validating"` が返ったら、**同じ `request_key`** で呼び直す（検証・年齢区分の判定が終わるまで）。

@@ -11,8 +11,8 @@ description: TOKOYO.gamesの自分の作業の変更をゲームの作者へ提�
 1. `get_app({ app_id })` と `.tokoyo.json` で自分のsession_idを確認する。
    `proposals.from_me` に開いている提案があれば、新しく開かずに 4. へ。
 2. **提案できるのは自分の作業の検証済みの最新**（公開しなくてよい。作者はその版を試遊できる）。
-   `latest_proposable_version_id` が null か、送った変更がまだ `ready` になっていなければ、`$tokoyo-push` して
-   `get_build` が `ready` になるのを待つ。
+   `latest_proposable_version_id` が null か、送った変更がまだ `ready` になっていなければ、`$tokoyo-push` する
+   （`kit.mjs push` が `ready` まで待つ）。
 3. `open_proposal({ app_id, session_id, title, body, discussion_id? })`（題名100文字、**説明は必須**で2000文字まで。
    何を変えたか・なぜかを書く）。応える話題があれば `discussion_id` を渡す。
    依頼文を公開提案に添える設定を確認し、見せたくなければ `include_requests: false`。

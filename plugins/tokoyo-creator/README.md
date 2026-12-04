@@ -244,6 +244,8 @@ node <kit>/scripts/kit.mjs <command> [--flag value]
 | `pack` | Bundle your new commits as `outputs/source.bundle`, pack `outputs/dist.tar.gz`, and print the push arguments. |
 | `check` | Run the Platform's importer and static validation locally. |
 | `upload` | Upload the LFS files, then the packed files to the signed URLs from `begin_build`. |
+| `push` | Do all of `build` → `pack` → `check` → send → wait → `pull` in one go and print only the result. What the agent uses. |
+| `wait` | Wait for a build job (a push or a proposal's adoption) to finish and print the result. |
 | `assets add` | Put an asset from the game's asset library under `source/`. |
 | `open` | Open the editor URL in your browser. |
 | `link` | Re-point `source/`, its git settings and `.tokoyo.json` at a newer Kit (after updating). |

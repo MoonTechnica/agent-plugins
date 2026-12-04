@@ -16335,6 +16335,12 @@ var COMMANDS = {
   pack: { required: [], optional: [], switches: [] },
   check: { required: [], optional: [], switches: [] },
   upload: { required: ["urls"], optional: [], switches: [] },
+  push: {
+    required: ["message"],
+    optional: ["request-key", "policy-revision", "timeout-seconds"],
+    switches: []
+  },
+  wait: { required: ["job-id"], optional: ["timeout-seconds"], switches: [] },
   link: { required: [], optional: [], switches: [] },
   login: { required: [], optional: ["mcp-url"], switches: [] },
   credential: { actions: ["get", "store", "erase"], required: [], optional: [], switches: [] },
@@ -16567,7 +16573,7 @@ function agentsMd(kitRoot) {
     "- 開いている Godot Editor には、Agent の変更がスターターのプラグイン（`addons/tokoyo_live`）で即時に反映される。hook が無い Agent は `source/godot` を変えたら `kit.mjs editor-sync --paths '<JSON 配列>'` を呼ぶ。",
     "- Agent が `source/` を書き換えている間は、利用者に Editor で保存しないよう伝える（Agent の変更を上書きする）。",
     "- 「Godot で開いて」「Blender で開いて」と頼まれたら `kit.mjs editor [--scene res://…]` / `kit.mjs blender --script art/3d/<name>.py | --model <GLB>` で開く（同 §8.7）。",
-    "- push（`$tokoyo-push`）が `ready` になったら、`get_build` が返した `editor_url` を",
+    "- push（`$tokoyo-push`）が `ready` になったら、結果の `editor_url` を",
     "  **`node <kit>/scripts/kit.mjs open --url <editor_url>` でブラウザに開く**（この会話で最初に `ready` になったときだけ。",
     "  制作画面は開いたままでも新しい版が届くので、2 回目以降は開かない）。",
     "- 開けたかどうかに関わらず、**制作画面のリンク（`editor_url`）を毎回、返事の最後に目立つ形で示す**。",
@@ -16603,7 +16609,7 @@ async function routeToWorkspaceKit(argv, cwd, invokedRoot, execute = (binary, ar
 }
 
 // frontend/packages/creator-kit/src/commands.ts
-import { createHash as createHash12 } from "node:crypto";
+import { createHash as createHash12, randomUUID as randomUUID5 } from "node:crypto";
 import { existsSync as existsSync11 } from "node:fs";
 import { cp as cp3, mkdir as mkdir10, mkdtemp as mkdtemp2, readdir as readdir5, readFile as readFile16, realpath as realpath8, rm as rm8, writeFile as writeFile8 } from "node:fs/promises";
 import { homedir, tmpdir as tmpdir3 } from "node:os";
@@ -47929,6 +47935,29 @@ function loopbackAuthorize(openUrl) {
 }
 
 // frontend/packages/creator-kit/src/connector-mcp.ts
+class CreatorToolError extends HandoffError {
+  tool;
+  detail;
+  code;
+  constructor(tool, detail) {
+    super(`Creator MCP ${tool} rejected the operation: ${String(detail.error ?? "UNKNOWN")}`);
+    this.tool = tool;
+    this.detail = detail;
+    this.code = String(detail.error ?? "UNKNOWN");
+  }
+}
+function refusal(content) {
+  const text = Array.isArray(content) ? content.find((item) => item?.type === "text" && typeof item.text === "string") : undefined;
+  if (!text)
+    return {};
+  try {
+    const parsed = JSON.parse(text.text);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return { message: text.text };
+  }
+}
+
 class CreatorClient {
   options;
   client = new Client({ name: "tokoyo-creator-kit", version: "1.9" });
@@ -47964,7 +47993,7 @@ class CreatorClient {
     await this.connect();
     const response = await this.client.callTool({ name, arguments: args });
     if (response.isError)
-      throw new HandoffError(`Creator MCP ${name} rejected the operation`);
+      throw new CreatorToolError(name, refusal(response.content));
     if (response.structuredContent)
       return record2(response.structuredContent, "MCP result");
     const text = Array.isArray(response.content) ? response.content.find((item) => item.type === "text") : undefined;
@@ -49553,6 +49582,97 @@ function nonCanonicalFileRefs(text) {
   return [...text.matchAll(/"(file:[^"]*)"/g)].map((match) => match[1]).filter((spec) => !spec.startsWith(`file:${CANONICAL_KIT_ROOT}/sdk/`));
 }
 
+// frontend/packages/creator-kit/src/push.ts
+var TERMINAL = new Set(["ready", "failed", "cancelled"]);
+var WAIT_MS = 3000;
+var PUSH_TIMEOUT_MS = 15 * 60000;
+var REJECTIONS = new Set([
+  "STALE_BASE",
+  "BUNDLE_REJECTED",
+  "LFS_OBJECT_MISSING",
+  "CONTRIBUTION_POLICY_CHANGED",
+  "SDK_VERSION_DEPRECATED",
+  "QUOTA_EXCEEDED",
+  "RATE_LIMITED",
+  "INVALID_ACTION",
+  "FORBIDDEN"
+]);
+async function waitFor(deps, jobId, deadline) {
+  for (;; ) {
+    const build = await deps.call("get_build", { job_id: jobId });
+    if (TERMINAL.has(String(build.status)))
+      return build;
+    if (deps.now() + WAIT_MS > deadline)
+      return null;
+    await deps.sleep(WAIT_MS);
+  }
+}
+async function waitForBuild(deps, jobId, timeoutMs = PUSH_TIMEOUT_MS) {
+  const build = await waitFor(deps, jobId, deps.now() + timeoutMs);
+  return build === null ? { status: "timeout", job_id: jobId, next: TIMEOUT_NEXT } : { ...build, job_id: jobId };
+}
+var TIMEOUT_NEXT = "still running on the platform; check it once later with kit.mjs wait or get_build";
+function rejected(error, jobId) {
+  if (error instanceof CreatorToolError && REJECTIONS.has(error.code))
+    return { status: "rejected", ...error.detail, ...jobId ? { job_id: jobId } : {} };
+  throw error;
+}
+async function pushBuild(deps, input) {
+  const deadline = deps.now() + (input.timeout_ms ?? PUSH_TIMEOUT_MS);
+  await deps.step("build");
+  const packed = await deps.step("pack");
+  await deps.step("check");
+  const policy = input.policy_revision === undefined ? {} : { policy_revision: input.policy_revision };
+  const args = {
+    app_id: input.app_id,
+    session_id: input.session_id,
+    message: input.message,
+    request_key: input.request_key,
+    files: packed.files,
+    commit_oid: packed.commit_oid,
+    base_commit_oid: packed.base_commit_oid,
+    kit_version: packed.kit_version,
+    kit_revision: packed.kit_revision,
+    sdk_release_id: packed.sdk_release_id,
+    sdk_archive_hash: packed.sdk_archive_hash,
+    ...packed.expected_epoch === undefined ? {} : { expected_writer_epoch: packed.expected_epoch },
+    ...policy
+  };
+  let begun;
+  for (;; ) {
+    try {
+      begun = await deps.call("begin_build", args);
+      break;
+    } catch (error) {
+      if (error instanceof CreatorToolError && error.code === "QUOTA_EXCEEDED" && error.detail.reason === "generation_already_running" && typeof error.detail.running_job_id === "string") {
+        if (await waitFor(deps, error.detail.running_job_id, deadline) === null)
+          return { status: "timeout", running_job_id: error.detail.running_job_id };
+        continue;
+      }
+      return rejected(error);
+    }
+  }
+  const jobId = String(begun.job_id);
+  await deps.step("upload", { urls: JSON.stringify(begun.upload_urls) });
+  try {
+    await deps.call("submit_build", { job_id: jobId, ...policy });
+  } catch (error) {
+    return rejected(error, jobId);
+  }
+  const build = await waitFor(deps, jobId, deadline);
+  if (build === null)
+    return { status: "timeout", job_id: jobId, next: TIMEOUT_NEXT };
+  const result = { ...build, job_id: jobId };
+  if (build.status !== "ready" || build.landed === false)
+    return result;
+  const bundles = await deps.call("get_git_bundles", {
+    app_id: input.app_id,
+    session_id: input.session_id
+  });
+  const pulled = await deps.step("pull", { bundles: JSON.stringify(bundles) });
+  return { ...result, pulled };
+}
+
 // frontend/packages/creator-kit/src/commands.ts
 class CheckFailed extends Error {
   name = "CheckFailed";
@@ -49741,6 +49861,10 @@ async function runCommand(args, context) {
         return await check(context);
       case "upload":
         return await uploadOutputs(context, flags);
+      case "push":
+        return await pushCommand(context, flags);
+      case "wait":
+        return await waitCommand(context, flags);
       case "link":
         return await link(context);
       case "login":
@@ -50169,6 +50293,86 @@ async function uploadOutputs(context, flags) {
     await upload(name, urls[name], bytes, contentType, context.fetch);
   }
   print(context, { uploaded: Object.keys(outputFiles) });
+}
+async function captured(context, run) {
+  const lines = [];
+  await run({ ...context, stdout: (line) => lines.push(line) });
+  const text = lines.join(`
+`).trim();
+  try {
+    const parsed = JSON.parse(text);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : { output: text };
+  } catch {
+    return { output: text };
+  }
+}
+function timeoutMs(flags) {
+  const timeout = flags["timeout-seconds"];
+  if (timeout === undefined)
+    return;
+  if (!/^[1-9]\d*$/.test(timeout))
+    throw new CommandError("--timeout-seconds must be a positive integer");
+  return Number(timeout) * 1000;
+}
+function creatorClient(context, url) {
+  return new CreatorClient({
+    url,
+    configDir: context.configDir,
+    fetch: context.fetch,
+    now: context.now
+  });
+}
+var sleep2 = (ms) => new Promise((done) => setTimeout(done, ms));
+async function waitCommand(context, flags) {
+  const config = await readConfig(await findWorkdir(context.cwd));
+  const timeout = timeoutMs(flags);
+  const client = creatorClient(context, config.mcp_url);
+  try {
+    const deps = { call: client.call.bind(client), sleep: sleep2, now: context.now };
+    print(context, await waitForBuild(deps, flags["job-id"], timeout));
+  } finally {
+    await client.close();
+  }
+}
+async function pushCommand(context, flags) {
+  const workdir = await findWorkdir(context.cwd);
+  const config = await readConfig(workdir);
+  const policy = flags["policy-revision"];
+  if (policy !== undefined && !/^\d+$/.test(policy))
+    throw new CommandError("--policy-revision must be a non-negative integer");
+  const timeout = timeoutMs(flags);
+  const requestKey = flags["request-key"] ?? randomUUID5();
+  const client = creatorClient(context, config.mcp_url);
+  const steps = {
+    build: (inner) => build(inner),
+    pack: (inner) => pack(inner),
+    check: (inner) => check(inner),
+    upload: (inner, f) => uploadOutputs(inner, f),
+    pull: (inner, f) => pull(inner, f)
+  };
+  try {
+    const result = await pushBuild({
+      step: (name, f = {}) => {
+        const run = steps[name];
+        if (!run)
+          throw new CommandError(`unknown push step ${name}`);
+        return captured(context, (inner) => run(inner, f));
+      },
+      call: (name, args) => client.call(name, args),
+      sleep: sleep2,
+      now: context.now
+    }, {
+      app_id: config.app_id,
+      session_id: config.session_id,
+      message: flags.message,
+      request_key: requestKey,
+      ...policy === undefined ? {} : { policy_revision: Number(policy) },
+      ...timeout === undefined ? {} : { timeout_ms: timeout }
+    });
+    print(context, { ...result, request_key: requestKey });
+  } finally {
+    await client.close();
+  }
 }
 async function snapshotContext(context, workdir) {
   const identity = await sdkBuildIdentity(context);

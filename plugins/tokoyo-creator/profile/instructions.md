@@ -430,15 +430,16 @@ LFS の実体を上げ下ろしするので、最初に一度 `node <kit>/script
    （`files`・`commit_oid`・`base_commit_oid` ほか）を JSON で出す。未 commit の変更・新しい commit が無いときは断る。
 4. **検査**: `kit.mjs check`（取り込み + 静的検証。Platform と同じ検証器）。落ちたら直して 3. からやり直す。
    通っても Platform 側で必ず検証される（動的検証は Platform だけが行う）。
-5. **送信**: `begin_build({ app_id, session_id, message, request_key, ...pack の出力 })` → 返った `upload_urls` を
-   `kit.mjs upload --urls '<upload_urls の JSON>'`（LFS の実体を先に上げてから 3 点を PUT する）→ `submit_build({ job_id })` → `get_build({ job_id })` を 3 秒ごとに
-   `ready` / `failed` / `cancelled` になるまで呼ぶ（10 分で打ち切り、利用者に伝える）。`message` は利用者向けの 1 行の説明、`request_key` は送信ごとに新しい UUID
-   （`node -e "console.log(crypto.randomUUID())"`。同じ送信のやり直しには同じ値を使う）。
+5. **送信**: `kit.mjs push --message '<利用者向けの 1 行の説明>'`（貢献ブランチでは `--policy-revision`）。3.〜4. の build・pack・check から
+   `begin_build` → アップロード（LFS の実体を先に、次に 3 点）→ `submit_build` → 終わるまで待つ → 1. の `pull` までをコマンドの中で行い、
+   最後の結果の JSON だけを出す。**`get_build` を会話で繰り返し呼ばない**（待つのはコマンドの中。15 分で `timeout` を返したら利用者に伝え、
+   後で 1 回 `kit.mjs wait --job-id <job_id>`）。`request_key` は既定で新しい UUID。同じ送信のやり直しには `--request-key` で同じ値を渡す。
+   結果が `rejected` なら `error` のコードで §8.4・§8.5 に従う。
 6. **結果**: `ready` かつ `landed: true` なら、**制作画面をブラウザで開く**:
    `kit.mjs open --url <editor_url>`（この会話で最初に `ready` になったときだけ。制作画面は開いたままでも新しい版が届くので、
    2 回目以降は開かない。開けない環境では `opened: false` が返るだけで失敗ではない。`open` がエラーで終わっても止まらない）。開けたかどうかに関わらず、
    **`editor_url` を返事の最後に目立つ形で毎回示す**（例: 「▶ 制作画面で試遊する: <editor_url>」）。そのあと 1. の `pull` で
-   取り込み直す（次の push の `base_commit_oid` になる）。`failed` なら `validation[].report_url` を取得して読み、直して 3. から。
+   取り込み直す（`push` が済ませている。結果の `pulled`。次の push の `base_commit_oid` になる）。`failed` なら `validation[].report_url` を取得して読み、直して 3. から。
 
 ### 8.4 先に進んでいたとき（`STALE_BASE`）
 
@@ -465,7 +466,7 @@ LFS の実体を上げ下ろしするので、最初に一度 `node <kit>/script
 | `get_build` が `failed`・`error_code: SDK_VERSION_MISMATCH` | `manifest.json` の `sdkVersion` が今の SDK（この Kit の SDK。`spec.md` の値）と違う。直してから 3. からやり直す |
 | `get_build` が `failed`・`error_code` が取り込みの検査のコード（`MANIFEST_MISSING` / `MANIFEST_UNREADABLE` / `UNREADABLE_ARCHIVE` / `PATH_TRAVERSAL` / `ARTIFACT_TOO_LARGE` / `TOO_MANY_FILES` など） | `outputs/dist.tar.gz` の形が Platform の取り込みを通らない（検証まで進んでいないので report は無い）。`kit.mjs check` で同じ検査を手元で回して直し、3. からやり直す |
 | `QUOTA_EXCEEDED` / `RATE_LIMITED` | 送信や素材の上限（素材の予算は App ごと・UTC の 1 日。結果の `budget.resets_at`）。少し待つよう利用者に伝える。何度も送り直さない |
-| `QUOTA_EXCEEDED`（`generation_already_running`） | 同じ利用者の生成か送信（どのゲームでも）が 1 本動いている。結果の `running_job_id` / `running_app_id` の終わり（`get_build`）を待ち、**同じ `request_key`** で `begin_build` からやり直す。別のゲームや他の会話の送信を `cancel_build` で止めない（自分が始めて捨てた送信だけを取り消す）。並行して複数のゲームを送らない |
+| `QUOTA_EXCEEDED`（`generation_already_running`） | 同じ利用者の生成か送信（どのゲームでも）が 1 本動いている。`kit.mjs push` はその終わりを待ってから**同じ `request_key`** で送り直す（MCP を直接使うときは `kit.mjs wait --job-id <running_job_id>` で待つ）。別のゲームや他の会話の送信を `cancel_build` で止めない（自分が始めて捨てた送信だけを取り消す）。並行して複数のゲームを送らない |
 | `FORBIDDEN` | この App を編集できない（別のアカウントの App）。利用者に確認する |
 | `INVALID_ACTION` | マージ中・生成中など、今は送れない状態。`get_app` の `running_job` / `merge_in_progress` を見て待つ |
 
@@ -480,7 +481,7 @@ LFS の実体を上げ下ろしするので、最初に一度 `node <kit>/script
 2. 元ゲームの `app_id` と自分の `session_id` で §8.3 の取得・変更・検証・pushを行う。素材ツールにも両IDを渡す。生成・検証成功は自分の作業だけ進め、作者のゲームと公開版は変えない。
 3. 自分の作業の検証済みの最新を `open_proposal({ app_id, session_id, title, body })` で提出する（`body` は必須。何を変えたか・なぜか）。省略した版はその作業のheadに限る。続きのpushで提案を自動差し替えない。
 4. **修正の依頼に応える**: `get_proposal` の `state` が `changes_requested` なら `review_request.reason`（理由・依頼者・日時）を利用者にそのまま伝える。直して push → `ready` を待ち → `update_proposal({ proposal_id, proposed_version_id })` で**同じ提案へ再提出**する（依頼は解除され、作者に通知される。確認が出る）。`state` は `awaiting_review` / `changes_requested` / `preparing`（作者が準備中）/ `needs_adjustment`（同じ部分に別の変更があり作者側で調整する。ファイル名は見えない）/ `ready_to_adopt` / `adopted` / `declined` / `withdrawn`。
-5. 作者・チーム側: `get_proposal_inputs({ proposal_id })` の結果を `kit.mjs fetch-review --inputs '<JSON>'` に渡し（**同じゲームの clone が先に要る**。無ければ `$tokoyo-pull`）、`git diff <base> <theirs>` で提案の差分を読む。取得は提案時点のcommitとmainに限定され、手元のfeatやpushのbaseは変わらない。素材取得が必要なら結果の `lfs_url` をその取得だけに指定する。判断は 4 つ: コメント（`comment_proposal`）、**修正を依頼する**（`request_proposal_changes`。理由は必須で提案者にそのまま表示される）、見送り（`close_proposal`。理由必須）、採用。採用は `merge_proposal` で「採用する内容」を準備する（同じ部分に別の変更が無ければ無料、あれば AI が調整してコインを使う。`merge_check_required` は `get_proposal_inputs` で重なりを確認してから）→ `get_build` が `ready` になったら、制作画面か手元で内容を確認し、利用者が確認してから `accept_merge_candidate({ proposal_id })` で採用を確定する。確認後に制作中のゲームが動いたら `STALE_BASE`（もう一度 `merge_proposal` から）。**手元の Agent は競合を解かない**（調整は Platform の AI が行う）。
+5. 作者・チーム側: `get_proposal_inputs({ proposal_id })` の結果を `kit.mjs fetch-review --inputs '<JSON>'` に渡し（**同じゲームの clone が先に要る**。無ければ `$tokoyo-pull`）、`git diff <base> <theirs>` で提案の差分を読む。取得は提案時点のcommitとmainに限定され、手元のfeatやpushのbaseは変わらない。素材取得が必要なら結果の `lfs_url` をその取得だけに指定する。判断は 4 つ: コメント（`comment_proposal`）、**修正を依頼する**（`request_proposal_changes`。理由は必須で提案者にそのまま表示される）、見送り（`close_proposal`。理由必須）、採用。採用は `merge_proposal` で「採用する内容」を準備する（同じ部分に別の変更が無ければ無料、あれば AI が調整してコインを使う。`merge_check_required` は `get_proposal_inputs` で重なりを確認してから）→ `kit.mjs wait --job-id <job_id>` で終わりを待ち、`ready` になったら制作画面か手元で内容を確認し、利用者が確認してから `accept_merge_candidate({ proposal_id })` で採用を確定する。確認後に制作中のゲームが動いたら `STALE_BASE`（もう一度 `merge_proposal` から）。**手元の Agent は競合を解かない**（調整は Platform の AI が行う）。
 6. 採用しても公開版は変わらない。公開はmainの検証済み版を制作画面で明示的に選ぶ（MCP には無い）。チャットをそのまま続けた場合も、自分の作業の上で続ける。
 
 | エラー | すること |
@@ -489,7 +490,7 @@ LFS の実体を上げ下ろしするので、最初に一度 `node <kit>/script
 | `INVALID_ACTION`（`no_validated_version` / `version_not_validated` / `version_not_branch_head`） | 検証を通っていない、またはその作業の最新の版ではない。push して `ready` を待つ |
 | `INVALID_ACTION`（`body_required`） | 提案の説明は必須。何を変えたかを書く |
 | `INVALID_ACTION`（`proposal_already_open`） | 同じ作業から開いている提案がある。`update_proposal` で版を差し替える |
-| `INVALID_ACTION`（`candidate_not_ready` / `merge_check_required`） | 採用する内容がまだ無い、または重なりが未確認。`get_proposal_inputs` → `merge_proposal` → `get_build` の順にやり直す |
+| `INVALID_ACTION`（`candidate_not_ready` / `merge_check_required`） | 採用する内容がまだ無い、または重なりが未確認。`get_proposal_inputs` → `merge_proposal` → `kit.mjs wait` の順にやり直す |
 | `STALE_BASE`（`candidate_main_changed` / `branch_or_main_changed`） | 準備のあとに制作中のゲームが動いた。もう一度 `merge_proposal` |
 | `QUOTA_EXCEEDED`（`insufficient_credits`） | 準備の支払い元のコインが無い。利用者に伝える |
 | `RATE_LIMITED` | 提案は 1 日 20 件、コメントは 1 日 200 件まで。待つ |
