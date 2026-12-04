@@ -22891,7 +22891,8 @@ var OP_NAMES = [
   "ai.action.unmount",
   "device.start",
   "device.stop",
-  "graphics.save"
+  "graphics.save",
+  "lobby.command"
 ];
 var opNameSchema = _enum(OP_NAMES);
 var openInviteDocumentPayloadSchema = strictObject({
@@ -22901,6 +22902,61 @@ var openInviteDocumentPayloadSchema = strictObject({
 var openSharePayloadSchema = strictObject({
   captureId: uuid2().optional(),
   text: string2().max(SHARE_TEXT_MAX_CHARS).optional()
+});
+var LOBBY_ROLE_ID = string2().min(1).max(64);
+var lobbyCommandSchema = discriminatedUnion("action", [
+  strictObject({ action: literal("state") }),
+  strictObject({
+    action: literal("match"),
+    roles: array(LOBBY_ROLE_ID).min(1).max(8).optional()
+  }),
+  strictObject({ action: literal("cancel") }),
+  strictObject({ action: literal("host") }),
+  strictObject({ action: literal("ready"), ready: boolean2() }),
+  strictObject({ action: literal("role"), role: LOBBY_ROLE_ID }),
+  strictObject({ action: literal("start") }),
+  strictObject({ action: literal("leave") })
+]);
+var LOBBY_STATUSES = [
+  "idle",
+  "searching",
+  "joining",
+  "waiting",
+  "starting",
+  "in_space",
+  "finished",
+  "error"
+];
+var lobbyStatusSchema = _enum(LOBBY_STATUSES);
+var lobbySeatSchema = strictObject({
+  slot: int().min(0),
+  occupied: boolean2(),
+  role: LOBBY_ROLE_ID.nullable(),
+  ready: boolean2(),
+  self: boolean2()
+});
+var lobbyRoleSchema = strictObject({
+  id: LOBBY_ROLE_ID,
+  min: int().min(0),
+  max: int().min(1),
+  taken: int().min(0)
+});
+var lobbyStateSchema = strictObject({
+  status: lobbyStatusSchema,
+  isHost: boolean2(),
+  canStart: boolean2(),
+  canInvite: boolean2(),
+  selfReady: boolean2(),
+  minMembers: int().min(1).nullable(),
+  maxMembers: int().min(1).nullable(),
+  seats: array(lobbySeatSchema).max(64),
+  roles: array(lobbyRoleSchema).max(16),
+  reason: string2().max(64).nullable(),
+  code: errorCodeSchema.nullable()
+});
+var lobbyMessageSchema = strictObject({
+  type: literal("lobby"),
+  state: lobbyStateSchema
 });
 var OP_PAYLOAD_SCHEMAS = {
   "ui.openInvite": openInviteDocumentPayloadSchema.optional(),
@@ -22913,7 +22969,8 @@ var OP_PAYLOAD_SCHEMAS = {
   "ai.action.unmount": aiActionUnmountSchema,
   "device.start": deviceStartPayloadSchema,
   "device.stop": deviceStopPayloadSchema,
-  "graphics.save": graphicsPreferenceSchema
+  "graphics.save": graphicsPreferenceSchema,
+  "lobby.command": lobbyCommandSchema
 };
 var opMessageSchema = strictObject({
   type: literal("op"),
@@ -22964,7 +23021,8 @@ var hostToShellMessageSchema = union([
   regionMessageSchema,
   documentsChangedMessageSchema,
   deviceStreamMessageSchema,
-  deviceStoppedMessageSchema
+  deviceStoppedMessageSchema,
+  lobbyMessageSchema
 ]);
 var spaceEndedMessageSchema = strictObject({
   type: literal("space_ended")

@@ -59,7 +59,8 @@ func on_message(ctx, player: Dictionary, type: String, payload: Variant) -> void
 - 物理は**ノードを作らず`PhysicsServer2D`/`PhysicsServer3D`**で卓ごとのspaceを持つ（`space_create`＋`space_set_active(true)`）。RIDは自動で解放されないので、`_notification(NOTIFICATION_PREDELETE)`でbody・shape・spaceを`free_rid`する。tickごとに位置・速度を数値で`ctx.state`へ入れる。
 - サーバーには画面もファイルも外部通信も無い。`OS.execute`・`create_process`・`load`の外部pack・GDExtensionを使わない（`kit check`が検出する）。
 - 人数は2〜8。非対称・チーム戦は`participants.roles`と`player.role`。slotは1起点（0は空）。
-- Platformの練習モードは無い。CPU練習を実装済みと説明しない。招待・マッチング・待機室はPlatformが用意する。
+- Platformの練習モードは無い。CPU練習を実装済みと説明しない。
+- マッチング・待機室・招待の**手続き**（キュー・本登録・枠・招待リンク）はPlatform。**画面**はゲームが`TokoyoApp.lobby`の状態から描く（下の「ロビー」）。
 - 1 Sandboxは約10卓・1 vCPU。物理ありで1卓あたり約0.6%（8人以下・20Hz）が目安。`step`で重い処理（全探索・大きな配列の毎tick生成）を避ける。
 
 ## GodotのAPI
@@ -88,6 +89,28 @@ func choose_cell(cell: int) -> void:
 - `failed(code,message)`は作品のUIに表示する。加入失敗は再試行、進行中の失敗は退出導線を用意する。
 - `leave_space()`は明示退出。scene切替だけでは自動退出しないため、ゲーム全体の終了操作で呼ぶ。
 - 切断・pause中は入力を止める。バックグラウンド復帰後は最新状態を確認する。
+
+## ロビー（マッチング・待機室を部品として使う）
+
+`TokoyoApp.lobby`はHostのマッチング・待機室をゲームから操作する部品。流れ（再戦の投票・パーティ等）は持たない。
+
+```gdscript
+func _ready() -> void:
+    TokoyoApp.lobby.changed.connect(_draw_lobby)
+    TokoyoSpace.failed.connect(_failure)
+    TokoyoSpace.join_space() # 招待リンク等で対戦が決まっていれば加入。無ければSPACE_UNAVAILABLE
+
+func _draw_lobby(lobby: Dictionary) -> void:
+    match str(lobby.status):
+        "in_space": TokoyoSpace.join_space() # 一度だけ呼ぶ
+        "waiting": pass # seats・roles・selfReady・canStart・canInviteから待機室を描く
+```
+
+- 操作: `find_match(roles=[])`・`cancel()`・`host()`（友達と遊ぶ部屋）・`set_ready(bool)`・`choose_role(id)`・`start()`（作成者だけ。`canStart`の時）・`leave()`・`refresh()`。callbackは`(ok, state_or_code)`。
+- `state.status`: idle / searching / joining / waiting / starting / in_space / finished / error。`seats`は`{slot, occupied, role, ready, self}`だけ（名前・IDは来ない）。
+- 招待は`canInvite`の時に`TokoyoApp.ui.open_invite()`。Hostがリンクの共有画面を出す（トークンはゲームに来ない）。
+- 「もう一戦」は`leave_space()`の後に`find_match()`/`host()`をもう一度呼ぶだけ。
+- 本登録が要る操作はHostが登録画面を出し、callbackは`UNAUTHORIZED`で返る。手元実行（`TokoyoLocal`）では`RUNTIME_UNSUPPORTED`。
 
 ## 同時操作と物理
 
