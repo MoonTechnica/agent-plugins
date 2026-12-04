@@ -24,7 +24,7 @@ listing/
 |---|---|
 | `title` `tagline` `description` `howToPlay` `category` `tags` | 今の値（空なら未作成） |
 | `hasIcon` / `hasCover` | 今の版にアイコン / カバーがあるか（画像そのものはソースの `listing/` にある） |
-| `userEdited` | **利用者が手で直した項目**（`title` `tagline` `description` `how_to_play` `category` `tags`） |
+| `userEdited` | **利用者が手で直した項目**（`title` `tagline` `description` `how_to_play` `category` `tags` `icon`）。`icon` は利用者が画面でアイコンを差し替えた印で、`listing/icon.*` を書いても反映されない |
 | `missing` | **公開に足りない項目**（`icon` `cover` を含む）。このターンで必ず埋める |
 
 **最初に `listing/listing.json` を、`input/listing.json` の値で書き直してから**作業を始める（ソースの古い値で
@@ -139,7 +139,7 @@ i2iまたはローカル合成の順に作り、画像ごとにタイトルを�
 { "manifest": { … }, "buildConfig": { … }, "notes": ["頼まれたので名前をキャットホップに変更"], "listingRequested": ["title"] }
 ```
 
-- 名前は `title` `tagline` `description` `how_to_play` `category` `tags`（DB の名前。`howToPlay` ではなく `how_to_play`）。
+- 名前は `title` `tagline` `description` `how_to_play` `category` `tags` `icon`（DB の名前。`howToPlay` ではなく `how_to_play`）。`icon` は利用者がアイコンの作り直しを頼んだときだけ。
 - 頼まれていない項目を挙げない。
 
 ## 6. チェック
