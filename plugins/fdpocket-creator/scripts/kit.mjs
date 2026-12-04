@@ -82045,6 +82045,8 @@ async function measureCompletion(platform, turnId, stream, onDelta = () => {}) {
       if (data === "[DONE]")
         break;
       const chunk = JSON.parse(data);
+      if (chunk.id && !completion.id)
+        await platform.noteGeneration(turnId, chunk.id);
       if (chunk.id)
         completion.id = chunk.id;
       if (chunk.model)
@@ -118939,6 +118941,7 @@ function createDevAi(options2) {
         return { credits: 0 };
       },
       async fail() {},
+      async noteGeneration() {},
       async beginRequest(input2) {
         return {
           turnId: input2.turnId,
