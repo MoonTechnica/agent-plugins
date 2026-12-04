@@ -24,8 +24,6 @@ export declare const MCP_TOOLS_FILE = "mcp-tools.json";
 export declare function mcpToolsDistPath(slug: string): string;
 /** 1 Project（= 1 mcp App）のツールの数 */
 export declare const MCP_TOOLS_MAX = 64;
-/** ツールの名前（MCP の仕様の推奨。Claude / ChatGPT の審査が受け付ける形） */
-export declare const MCP_TOOL_NAME_PATTERN: RegExp;
 /** ツールの結果の本文（Claude hosted の上限。超えた分は SDK が切り詰める。miniapp-mcp.md §6.3） */
 export declare const MCP_TOOL_RESULT_MAX_CHARS = 150000;
 /** 切り詰めた印（末尾に付く） */

@@ -12,6 +12,313 @@ import type { Direction } from './contract-evolution.ts';
  * 公開の名前はすべてここにある」ことを確かめる。
  */
 export declare const CONTRACTS: {
+    readonly 'agent.accepted': {
+        readonly contract: Contract<z.ZodObject<{
+            runId: z.ZodUUID;
+            session: z.ZodString;
+            status: z.ZodEnum<{
+                running: "running";
+                failed: "failed";
+                cancelled: "cancelled";
+                accepted: "accepted";
+                completed: "completed";
+                expired: "expired";
+            }>;
+        }, z.core.$strip>>;
+        readonly direction: "read";
+    };
+    readonly 'agent.event': {
+        readonly contract: Contract<z.ZodDiscriminatedUnion<[z.ZodObject<{
+            status: z.ZodEnum<{
+                running: "running";
+                failed: "failed";
+                cancelled: "cancelled";
+                accepted: "accepted";
+                completed: "completed";
+                expired: "expired";
+            }>;
+            error: z.ZodNullable<z.ZodObject<{
+                code: z.ZodString;
+                message: z.ZodNullable<z.ZodString>;
+            }, z.core.$strip>>;
+            runId: z.ZodUUID;
+            seq: z.ZodNumber;
+            type: z.ZodLiteral<"status">;
+        }, z.core.$strip>, z.ZodObject<{
+            messageId: z.ZodString;
+            text: z.ZodString;
+            runId: z.ZodUUID;
+            seq: z.ZodNumber;
+            type: z.ZodLiteral<"text.delta">;
+        }, z.core.$strip>, z.ZodObject<{
+            message: z.ZodObject<{
+                id: z.ZodString;
+                role: z.ZodEnum<{
+                    user: "user";
+                    assistant: "assistant";
+                }>;
+                text: z.ZodString;
+            }, z.core.$strip>;
+            runId: z.ZodUUID;
+            seq: z.ZodNumber;
+            type: z.ZodLiteral<"message">;
+        }, z.core.$strip>, z.ZodObject<{
+            activity: z.ZodObject<{
+                id: z.ZodString;
+                kind: z.ZodEnum<{
+                    tool: "tool";
+                    web_search: "web_search";
+                    thinking: "thinking";
+                    model: "model";
+                }>;
+                name: z.ZodString;
+                title: z.ZodString;
+                state: z.ZodEnum<{
+                    running: "running";
+                    succeeded: "succeeded";
+                    failed: "failed";
+                    cancelled: "cancelled";
+                }>;
+                detail: z.ZodNullable<z.ZodString>;
+                result: z.ZodNullable<z.ZodString>;
+                startedAt: z.ZodString;
+                endedAt: z.ZodNullable<z.ZodString>;
+            }, z.core.$strip>;
+            runId: z.ZodUUID;
+            seq: z.ZodNumber;
+            type: z.ZodLiteral<"activity">;
+        }, z.core.$strip>, z.ZodObject<{
+            credits: z.ZodNumber;
+            runId: z.ZodUUID;
+            seq: z.ZodNumber;
+            type: z.ZodLiteral<"credits">;
+        }, z.core.$strip>], "type">>;
+        readonly direction: "read";
+    };
+    readonly 'agent.result': {
+        readonly contract: Contract<z.ZodDiscriminatedUnion<[z.ZodObject<{
+            status: z.ZodLiteral<"completed">;
+            runId: z.ZodUUID;
+            output: z.ZodString;
+            json: z.ZodOptional<z.ZodUnknown>;
+            credits: z.ZodNumber;
+            model: z.ZodString;
+        }, z.core.$strip>, z.ZodObject<{
+            status: z.ZodEnum<{
+                failed: "failed";
+                cancelled: "cancelled";
+                expired: "expired";
+            }>;
+            runId: z.ZodUUID;
+            error: z.ZodObject<{
+                code: z.ZodString;
+                message: z.ZodNullable<z.ZodString>;
+            }, z.core.$strip>;
+            credits: z.ZodNumber;
+        }, z.core.$strip>, z.ZodObject<{
+            status: z.ZodLiteral<"running">;
+            runId: z.ZodUUID;
+        }, z.core.$strip>], "status">>;
+        readonly direction: "read";
+    };
+    readonly 'agent.run': {
+        readonly contract: Contract<z.ZodObject<{
+            runId: z.ZodUUID;
+            agent: z.ZodString;
+            session: z.ZodString;
+            status: z.ZodEnum<{
+                running: "running";
+                failed: "failed";
+                cancelled: "cancelled";
+                accepted: "accepted";
+                completed: "completed";
+                expired: "expired";
+            }>;
+            output: z.ZodNullable<z.ZodString>;
+            json: z.ZodOptional<z.ZodUnknown>;
+            model: z.ZodNullable<z.ZodString>;
+            credits: z.ZodNumber;
+            error: z.ZodNullable<z.ZodObject<{
+                code: z.ZodString;
+                message: z.ZodNullable<z.ZodString>;
+            }, z.core.$strip>>;
+            messages: z.ZodArray<z.ZodObject<{
+                id: z.ZodString;
+                role: z.ZodEnum<{
+                    user: "user";
+                    assistant: "assistant";
+                }>;
+                text: z.ZodString;
+            }, z.core.$strip>>;
+            draft: z.ZodNullable<z.ZodObject<{
+                messageId: z.ZodString;
+                text: z.ZodString;
+            }, z.core.$strip>>;
+            activities: z.ZodArray<z.ZodObject<{
+                id: z.ZodString;
+                kind: z.ZodEnum<{
+                    tool: "tool";
+                    web_search: "web_search";
+                    thinking: "thinking";
+                    model: "model";
+                }>;
+                name: z.ZodString;
+                title: z.ZodString;
+                state: z.ZodEnum<{
+                    running: "running";
+                    succeeded: "succeeded";
+                    failed: "failed";
+                    cancelled: "cancelled";
+                }>;
+                detail: z.ZodNullable<z.ZodString>;
+                result: z.ZodNullable<z.ZodString>;
+                startedAt: z.ZodString;
+                endedAt: z.ZodNullable<z.ZodString>;
+            }, z.core.$strip>>;
+            seq: z.ZodNumber;
+            createdAt: z.ZodString;
+            startedAt: z.ZodNullable<z.ZodString>;
+            finishedAt: z.ZodNullable<z.ZodString>;
+        }, z.core.$strip>>;
+        readonly direction: "read";
+    };
+    readonly 'agent.runFinished': {
+        readonly contract: Contract<z.ZodObject<{
+            runId: z.ZodUUID;
+            status: z.ZodEnum<{
+                running: "running";
+                failed: "failed";
+                cancelled: "cancelled";
+                accepted: "accepted";
+                completed: "completed";
+                expired: "expired";
+            }>;
+        }, z.core.$strip>>;
+        readonly direction: "read";
+    };
+    readonly 'agent.sessionDeleted': {
+        readonly contract: Contract<z.ZodObject<{
+            session: z.ZodString;
+            deleted: z.ZodBoolean;
+        }, z.core.$strip>>;
+        readonly direction: "read";
+    };
+    readonly 'agent.streamFrame': {
+        readonly contract: Contract<z.ZodDiscriminatedUnion<[z.ZodObject<{
+            status: z.ZodEnum<{
+                running: "running";
+                failed: "failed";
+                cancelled: "cancelled";
+                accepted: "accepted";
+                completed: "completed";
+                expired: "expired";
+            }>;
+            error: z.ZodNullable<z.ZodObject<{
+                code: z.ZodString;
+                message: z.ZodNullable<z.ZodString>;
+            }, z.core.$strip>>;
+            runId: z.ZodUUID;
+            seq: z.ZodNumber;
+            type: z.ZodLiteral<"status">;
+        }, z.core.$strip>, z.ZodObject<{
+            messageId: z.ZodString;
+            text: z.ZodString;
+            runId: z.ZodUUID;
+            seq: z.ZodNumber;
+            type: z.ZodLiteral<"text.delta">;
+        }, z.core.$strip>, z.ZodObject<{
+            message: z.ZodObject<{
+                id: z.ZodString;
+                role: z.ZodEnum<{
+                    user: "user";
+                    assistant: "assistant";
+                }>;
+                text: z.ZodString;
+            }, z.core.$strip>;
+            runId: z.ZodUUID;
+            seq: z.ZodNumber;
+            type: z.ZodLiteral<"message">;
+        }, z.core.$strip>, z.ZodObject<{
+            activity: z.ZodObject<{
+                id: z.ZodString;
+                kind: z.ZodEnum<{
+                    tool: "tool";
+                    web_search: "web_search";
+                    thinking: "thinking";
+                    model: "model";
+                }>;
+                name: z.ZodString;
+                title: z.ZodString;
+                state: z.ZodEnum<{
+                    running: "running";
+                    succeeded: "succeeded";
+                    failed: "failed";
+                    cancelled: "cancelled";
+                }>;
+                detail: z.ZodNullable<z.ZodString>;
+                result: z.ZodNullable<z.ZodString>;
+                startedAt: z.ZodString;
+                endedAt: z.ZodNullable<z.ZodString>;
+            }, z.core.$strip>;
+            runId: z.ZodUUID;
+            seq: z.ZodNumber;
+            type: z.ZodLiteral<"activity">;
+        }, z.core.$strip>, z.ZodObject<{
+            credits: z.ZodNumber;
+            runId: z.ZodUUID;
+            seq: z.ZodNumber;
+            type: z.ZodLiteral<"credits">;
+        }, z.core.$strip>, z.ZodObject<{
+            type: z.ZodLiteral<"result">;
+            result: z.ZodDiscriminatedUnion<[z.ZodObject<{
+                status: z.ZodLiteral<"completed">;
+                runId: z.ZodUUID;
+                output: z.ZodString;
+                json: z.ZodOptional<z.ZodUnknown>;
+                credits: z.ZodNumber;
+                model: z.ZodString;
+            }, z.core.$strip>, z.ZodObject<{
+                status: z.ZodEnum<{
+                    failed: "failed";
+                    cancelled: "cancelled";
+                    expired: "expired";
+                }>;
+                runId: z.ZodUUID;
+                error: z.ZodObject<{
+                    code: z.ZodString;
+                    message: z.ZodNullable<z.ZodString>;
+                }, z.core.$strip>;
+                credits: z.ZodNumber;
+            }, z.core.$strip>, z.ZodObject<{
+                status: z.ZodLiteral<"running">;
+                runId: z.ZodUUID;
+            }, z.core.$strip>], "status">;
+        }, z.core.$strip>, z.ZodObject<{
+            type: z.ZodLiteral<"error">;
+            code: z.ZodEnum<{
+                UNAUTHENTICATED: "UNAUTHENTICATED";
+                SESSION_EXPIRED: "SESSION_EXPIRED";
+                TOKEN_SCOPE_MISMATCH: "TOKEN_SCOPE_MISMATCH";
+                FORBIDDEN: "FORBIDDEN";
+                NOT_FOUND: "NOT_FOUND";
+                VALIDATION_FAILED: "VALIDATION_FAILED";
+                POST_WRITE_READ_DENIED: "POST_WRITE_READ_DENIED";
+                CONFLICT: "CONFLICT";
+                RATE_LIMITED: "RATE_LIMITED";
+                QUOTA_EXCEEDED: "QUOTA_EXCEEDED";
+                PAYLOAD_TOO_LARGE: "PAYLOAD_TOO_LARGE";
+                CONSENT_REQUIRED: "CONSENT_REQUIRED";
+                GATEWAY_UNAVAILABLE: "GATEWAY_UNAVAILABLE";
+                HOST_UNAVAILABLE: "HOST_UNAVAILABLE";
+                REALTIME_DISABLED: "REALTIME_DISABLED";
+                REALTIME_CAPACITY: "REALTIME_CAPACITY";
+                RESYNC_REQUIRED: "RESYNC_REQUIRED";
+                CONTRACT_UNSUPPORTED: "CONTRACT_UNSUPPORTED";
+            }>;
+            message: z.ZodString;
+        }, z.core.$strip>], "type">>;
+        readonly direction: "read";
+    };
     readonly 'ai.resetResponse': {
         readonly contract: Contract<z.ZodObject<{
             conversation: z.ZodString;
@@ -442,12 +749,12 @@ export declare const CONTRACTS: {
                 }>;
                 status: z.ZodEnum<{
                     failed: "failed";
+                    deleted: "deleted";
                     initiated: "initiated";
                     uploading: "uploading";
                     validating: "validating";
                     active: "active";
                     deleting: "deleting";
-                    deleted: "deleted";
                 }>;
                 originalName: z.ZodNullable<z.ZodString>;
                 contentType: z.ZodNullable<z.ZodString>;
@@ -462,8 +769,8 @@ export declare const CONTRACTS: {
         readonly contract: Contract<z.ZodObject<{
             fileId: z.ZodUUID;
             status: z.ZodEnum<{
-                deleting: "deleting";
                 deleted: "deleted";
+                deleting: "deleting";
             }>;
         }, z.core.$strip>>;
         readonly direction: "read";
@@ -488,12 +795,12 @@ export declare const CONTRACTS: {
             }>;
             status: z.ZodEnum<{
                 failed: "failed";
+                deleted: "deleted";
                 initiated: "initiated";
                 uploading: "uploading";
                 validating: "validating";
                 active: "active";
                 deleting: "deleting";
-                deleted: "deleted";
             }>;
             originalName: z.ZodNullable<z.ZodString>;
             contentType: z.ZodNullable<z.ZodString>;
@@ -524,8 +831,8 @@ export declare const CONTRACTS: {
             aud: z.ZodUUID;
             app: z.ZodString;
             env: z.ZodEnum<{
-                main: "main";
                 session: "session";
+                main: "main";
                 prod: "prod";
             }>;
             cv: z.ZodInt;
@@ -547,8 +854,8 @@ export declare const CONTRACTS: {
             projectId: z.ZodUUID;
             app: z.ZodString;
             environment: z.ZodEnum<{
-                main: "main";
                 session: "session";
+                main: "main";
                 prod: "prod";
             }>;
             environmentId: z.ZodOptional<z.ZodUUID>;
@@ -598,8 +905,8 @@ export declare const CONTRACTS: {
             aud: z.ZodUUID;
             app: z.ZodString;
             env: z.ZodEnum<{
-                main: "main";
                 session: "session";
+                main: "main";
                 prod: "prod";
             }>;
             cv: z.ZodInt;
@@ -675,8 +982,8 @@ export declare const CONTRACTS: {
         readonly contract: Contract<z.ZodObject<{
             invitationId: z.ZodUUID;
             status: z.ZodEnum<{
-                pending: "pending";
                 expired: "expired";
+                pending: "pending";
             }>;
             invitee: z.ZodNullable<z.ZodString>;
             appSlug: z.ZodNullable<z.ZodString>;
@@ -702,8 +1009,8 @@ export declare const CONTRACTS: {
             invitations: z.ZodArray<z.ZodObject<{
                 invitationId: z.ZodUUID;
                 status: z.ZodEnum<{
-                    pending: "pending";
                     expired: "expired";
+                    pending: "pending";
                 }>;
                 invitee: z.ZodNullable<z.ZodString>;
                 appSlug: z.ZodNullable<z.ZodString>;

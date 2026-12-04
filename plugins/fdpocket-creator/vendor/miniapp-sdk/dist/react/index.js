@@ -1,6 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { QuerySettingsProvider } from '@zenstackhq/tanstack-query/react';
-import { createContext, createElement, useContext, useMemo, useSyncExternalStore, } from 'react';
+import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, } from 'react';
+import { initialAgentRunState } from "../agent/state.js";
 /**
  * `@workspace/miniapp-sdk/react`（sdk.md §3.6）。データのフックは ZenStack 公式
  * （`@zenstackhq/tanstack-query/react`）をそのまま使い、自前のラッパは書かない。
@@ -55,4 +56,29 @@ export function useSafeArea() {
 export function useColorScheme() {
     const { ui } = useProjectClient();
     return useSyncExternalStore((onChange) => ui.onColorSchemeChange(onChange), () => ui.colorScheme());
+}
+/**
+ * Managed Agent の run の様子（project-agent.md §3.5）。`client.agent.watch(runId)` を購読し、
+ * `{ status, messages, draft, activities, credits, error }` を返す。`runId` が変わる・外れると前の購読を閉じる。
+ * `null` なら何も見ない。`activities` は動いている作業と、終わって `keepFinishedMs`（既定 4 秒）以内の作業。
+ * 表示の部品は持たない（作業の行・吹き出しは各ミニアプリが作る）
+ */
+export function useAgentRun(runId, options = {}) {
+    const { agent } = useProjectClient();
+    const { keepFinishedMs } = options;
+    const [view, setView] = useState(null);
+    useEffect(() => {
+        if (!runId) {
+            setView(null);
+            return;
+        }
+        const next = agent.watch(runId, keepFinishedMs === undefined ? {} : { keepFinishedMs });
+        setView(next);
+        return () => next.close();
+    }, [agent, runId, keepFinishedMs]);
+    const empty = useMemo(() => initialAgentRunState(runId), [runId]);
+    const subscribe = useCallback((onChange) => (view ? view.subscribe(onChange) : () => { }), [view]);
+    const state = useSyncExternalStore(subscribe, () => view?.getState() ?? empty);
+    // runId を変えた直後（前の view が残っている描画）は前の run の状態を出さない
+    return state.runId === runId ? state : empty;
 }

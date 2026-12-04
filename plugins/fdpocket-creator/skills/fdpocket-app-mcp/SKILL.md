@@ -13,6 +13,7 @@ description: 外部の AI クライアント（Claude / ChatGPT / Codex / Cursor
 - 依頼に「AI から」「Claude / ChatGPT / Codex / Cursor から」「MCP」「エージェントから操作」があるときだけ。頼まれていない Project には足さない。
 - 1 Project に 1 つ（接続先は `https://{app-host}.fdpocket.dev/mcp` の 1 本）。複数の面を出したければツールで分ける。
 - 画面（web）があることは前提にしない。読み取りだけの連携でもよい。
+- 同じツールは、アプリの中で AI に仕事を任せるエージェント（`agents`）の道具にもなる（`$fdpocket-app-agent`）。エージェントのためだけの別の API を作らない。
 
 ## 作り方
 

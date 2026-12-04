@@ -32,6 +32,8 @@ const capabilitiesSchema = z.strictObject({
     connections: connectionCapabilitiesSchema.optional(),
     /** 画面から依頼できる python の App のタスク（manifest の `capabilities.python` と同じ形） */
     python: z.record(z.string(), z.array(z.string())).optional(),
+    /** Managed Agent を始められる（manifest の `capabilities.agent`。project-agent.md §5） */
+    agent: z.strictObject({ run: z.boolean() }).optional(),
 });
 const resolvedBucketSchema = z.strictObject({
     public: z.boolean(),
@@ -161,6 +163,11 @@ export const projectConsentSchema = z.strictObject({
      * クレジットを消費する。python-backend.md §5）。無い版には無い
      */
     compute: z.literal(true).optional(),
+    /**
+     * Managed Agent（manifest の `agents`）がある版だけ true（AI のエージェントが利用者の代わりにミニアプリの道具を使い、
+     * 依頼した利用者のクレジットを消費する。project-agent.md）。無い版には無い
+     */
+    agent: z.literal(true).optional(),
     /** 審査 Agent のデータの扱いの要約（{ ja, en }。審査の前・要約が使えなかった版は null。tasks/0464） */
     privacySummary: localizedNameSchema.nullable(),
 });

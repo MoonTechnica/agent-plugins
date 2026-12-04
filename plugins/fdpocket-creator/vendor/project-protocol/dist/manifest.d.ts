@@ -43,7 +43,7 @@ export declare const WORKER_APP_KINDS: readonly ["api", "jobs", "mcp"];
 export type WorkerAppKind = (typeof WORKER_APP_KINDS)[number];
 export declare function isWorkerAppKind(kind: AppKind): kind is WorkerAppKind;
 /** サーバーの App のサービストークンに付けられる権限（gateway.md §3.4。`notifications.send` は tasks/0476） */
-export declare const SERVICE_PERMISSIONS: readonly ["notifications.send", "jobs.schedule", "jobs.consume", "jobs.data", "ai.chat", "python.run"];
+export declare const SERVICE_PERMISSIONS: readonly ["notifications.send", "jobs.schedule", "jobs.consume", "jobs.data", "ai.chat", "python.run", "agent.run"];
 export type ServicePermission = (typeof SERVICE_PERMISSIONS)[number];
 /** secret の名前（`env.<NAME>`）。Worker の binding の名前になる */
 export declare const SECRET_NAME_PATTERN: RegExp;
@@ -66,7 +66,7 @@ export type BucketOperation = (typeof BUCKET_OPERATIONS)[number];
  */
 export declare const FORBIDDEN_MODEL_OPERATIONS: Readonly<Record<string, readonly ModelOperation[]>>;
 /** 取り込みを止めずに作者・Agent へ返す注意 */
-export type ProjectManifestIssueCode = 'invalid_network_mock' | 'invalid_slug' | 'reserved_slug' | 'invalid_bucket_name' | 'invalid_role_name' | 'invalid_model_name' | 'required' | 'not_allowed' | 'too_many_buckets' | 'unknown_bucket' | 'unknown_role' | 'reserved_permission' | 'forbidden_operation' | 'anonymous_write_without_access' | 'invalid_auth_registration' | 'duplicate' | 'invalid_template_key' | 'invalid_notification_path' | 'undeclared_notification_param' | 'unknown_notification_template' | 'notification_params_mismatch' | 'invalid_trigger_value' | 'invalid_host' | 'invalid_origin' | 'ip_literal' | 'internal_host' | 'platform_host' | 'invalid_secret_name' | 'reserved_secret_name' | 'invalid_task_name' | 'unknown_python_task' | 'unknown_finish_target' | 'missing_permission';
+export type ProjectManifestIssueCode = 'invalid_network_mock' | 'invalid_slug' | 'reserved_slug' | 'invalid_bucket_name' | 'invalid_role_name' | 'invalid_model_name' | 'required' | 'not_allowed' | 'too_many_buckets' | 'unknown_bucket' | 'unknown_role' | 'reserved_permission' | 'forbidden_operation' | 'anonymous_write_without_access' | 'invalid_auth_registration' | 'duplicate' | 'invalid_template_key' | 'invalid_notification_path' | 'undeclared_notification_param' | 'unknown_notification_template' | 'notification_params_mismatch' | 'invalid_trigger_value' | 'invalid_host' | 'invalid_origin' | 'ip_literal' | 'internal_host' | 'platform_host' | 'invalid_secret_name' | 'reserved_secret_name' | 'invalid_task_name' | 'unknown_python_task' | 'unknown_finish_target' | 'missing_permission' | 'missing_mcp_app' | 'reserved_channel';
 export type ProjectManifestWarningCode = 'anonymous_write' | 'sensitive_notification_param';
 /** App の表示名（Platform が返すときは長さを問わない。宣言の検証は appSchema が持つ） */
 export declare const localizedNameSchema: z.ZodObject<{
@@ -108,6 +108,22 @@ export declare const AI_PROMPT_MAX_BYTES = 8192;
  */
 export declare const AI_MAX_OUTPUT_TOKENS_DEFAULT = 16384;
 export declare const AI_MAX_OUTPUT_TOKENS_LIMIT = 65536;
+/** ツールの名前（MCP の仕様の推奨。Claude / ChatGPT の審査が受け付ける形。mcp.ts が使う） */
+export declare const MCP_TOOL_NAME_PATTERN: RegExp;
+/**
+ * Managed Agent の宣言（project-agent.md §5）。名前は SDK の `agent.run({ agent })` で指すキー。
+ * 指示文は `ai/<key>.md` を共有する（`ai.instructions` に書かなくても取り込む。tasks/0578 判断 5）。
+ * 出力の上限は最上位の `ai.maxOutputTokens` を共有し、ここには持たない（判断 4）
+ */
+export declare const AGENT_NAME_PATTERN: RegExp;
+export declare const AGENTS_MAX = 8;
+export declare const AGENT_MAX_TURNS_LIMIT = 100;
+export declare const AGENT_MAX_DURATION_MIN_SECONDS = 60;
+export declare const AGENT_MAX_DURATION_MAX_SECONDS: number;
+export declare const AGENT_MCP_SCOPES: readonly ["read", "write"];
+export type AgentMcpScope = (typeof AGENT_MCP_SCOPES)[number];
+/** `30m` / `90s` / `2h` を秒にする。形が違うか、1 分〜24 時間の外なら null */
+export declare function agentMaxDurationSeconds(text: string): number | null;
 declare const baseSchema: z.ZodObject<{
     version: z.ZodLiteral<1>;
     sdkVersion: z.ZodLiteral<3>;
@@ -169,6 +185,9 @@ declare const baseSchema: z.ZodObject<{
                 hubspot: "hubspot";
             }> & z.core.$partial, z.ZodArray<z.ZodLiteral<"fdpocket-read">>>>;
             python: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodArray<z.ZodString>>>;
+            agent: z.ZodOptional<z.ZodObject<{
+                run: z.ZodBoolean;
+            }, z.core.$strict>>;
         }, z.core.$strict>>;
         anonymous: z.ZodOptional<z.ZodObject<{
             allowed: z.ZodBoolean;
@@ -209,6 +228,7 @@ declare const baseSchema: z.ZodObject<{
             "jobs.data": "jobs.data";
             "ai.chat": "ai.chat";
             "python.run": "python.run";
+            "agent.run": "agent.run";
         }>>>;
         schedules: z.ZodOptional<z.ZodArray<z.ZodObject<{
             cron: z.ZodString;
@@ -322,6 +342,18 @@ declare const baseSchema: z.ZodObject<{
         instructions: z.ZodOptional<z.ZodArray<z.ZodString>>;
         schemas: z.ZodOptional<z.ZodArray<z.ZodString>>;
     }, z.core.$strict>>;
+    agents: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodObject<{
+        instructions: z.ZodString;
+        model: z.ZodString;
+        mcp: z.ZodEnum<{
+            read: "read";
+            write: "write";
+        }>;
+        tools: z.ZodOptional<z.ZodArray<z.ZodString>>;
+        webSearch: z.ZodOptional<z.ZodBoolean>;
+        maxTurns: z.ZodNumber;
+        maxDuration: z.ZodString;
+    }, z.core.$strict>>>;
 }, z.core.$strict>;
 export type ProjectManifestInput = z.input<typeof baseSchema>;
 export type ProjectManifest = z.output<typeof baseSchema>;
@@ -386,6 +418,9 @@ export declare const projectManifestSchema: z.ZodObject<{
                 hubspot: "hubspot";
             }> & z.core.$partial, z.ZodArray<z.ZodLiteral<"fdpocket-read">>>>;
             python: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodArray<z.ZodString>>>;
+            agent: z.ZodOptional<z.ZodObject<{
+                run: z.ZodBoolean;
+            }, z.core.$strict>>;
         }, z.core.$strict>>;
         anonymous: z.ZodOptional<z.ZodObject<{
             allowed: z.ZodBoolean;
@@ -426,6 +461,7 @@ export declare const projectManifestSchema: z.ZodObject<{
             "jobs.data": "jobs.data";
             "ai.chat": "ai.chat";
             "python.run": "python.run";
+            "agent.run": "agent.run";
         }>>>;
         schedules: z.ZodOptional<z.ZodArray<z.ZodObject<{
             cron: z.ZodString;
@@ -539,6 +575,18 @@ export declare const projectManifestSchema: z.ZodObject<{
         instructions: z.ZodOptional<z.ZodArray<z.ZodString>>;
         schemas: z.ZodOptional<z.ZodArray<z.ZodString>>;
     }, z.core.$strict>>;
+    agents: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodObject<{
+        instructions: z.ZodString;
+        model: z.ZodString;
+        mcp: z.ZodEnum<{
+            read: "read";
+            write: "write";
+        }>;
+        tools: z.ZodOptional<z.ZodArray<z.ZodString>>;
+        webSearch: z.ZodOptional<z.ZodBoolean>;
+        maxTurns: z.ZodNumber;
+        maxDuration: z.ZodString;
+    }, z.core.$strict>>>;
 }, z.core.$strict>;
 export interface ProjectManifestIssue {
     /** `apps.admin.requiredPermission` のようなドット区切り */
@@ -580,6 +628,9 @@ export interface NormalizedAppCapabilities {
     connections?: ConnectionCapabilities;
     /** python の App → 依頼できるタスク（名前順） */
     python?: Record<string, string[]>;
+    agent?: {
+        run: boolean;
+    };
     realtime?: Record<string, ('broadcastReceive' | 'broadcastSend' | 'presenceRead' | 'presenceTrack')[]>;
 }
 export interface NormalizedSecret {
@@ -664,6 +715,17 @@ export declare const normalizedNotificationTriggerSchema: z.ZodObject<{
     exceptActor: z.ZodBoolean;
 }, z.core.$strict>;
 export type NormalizedNotificationTrigger = z.infer<typeof normalizedNotificationTriggerSchema>;
+/** 正規化したエージェントの宣言（`gateway_resolve` が返し、受付・DO が読む） */
+export interface NormalizedAgent {
+    instructions: string;
+    model: string;
+    mcp: AgentMcpScope;
+    /** 宣言したときだけ（名前順）。無ければ scope 内の全部 */
+    tools?: string[];
+    webSearch: boolean;
+    maxTurns: number;
+    maxDurationSeconds: number;
+}
 export interface NormalizedProjectManifest {
     realtime?: import('./realtime.ts').RealtimeManifest;
     version: typeof PROJECT_MANIFEST_VERSION;
@@ -685,6 +747,8 @@ export interface NormalizedProjectManifest {
         schemas: string[];
         prompts?: AiPrompt[];
     };
+    /** 宣言したときだけ持つ（project-agent.md §5） */
+    agents?: Record<string, NormalizedAgent>;
     /**
      * 宣言したときだけ持つ。初回の同意（21_project_consents.sql）は「通知を送ることがあります」を
      * この有無で決め、同意の版（ハッシュ）にも入る。テンプレートの中身は入らない。

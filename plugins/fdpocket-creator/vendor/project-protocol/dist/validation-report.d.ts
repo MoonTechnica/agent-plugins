@@ -194,6 +194,9 @@ export declare const reportSchema: z.ZodObject<{
                     hubspot: "hubspot";
                 }> & z.core.$partial, z.ZodArray<z.ZodLiteral<"fdpocket-read">>>>;
                 python: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodArray<z.ZodString>>>;
+                agent: z.ZodOptional<z.ZodObject<{
+                    run: z.ZodBoolean;
+                }, z.core.$strict>>;
             }, z.core.$strict>>;
             anonymous: z.ZodOptional<z.ZodObject<{
                 allowed: z.ZodBoolean;
@@ -234,6 +237,7 @@ export declare const reportSchema: z.ZodObject<{
                 "jobs.data": "jobs.data";
                 "ai.chat": "ai.chat";
                 "python.run": "python.run";
+                "agent.run": "agent.run";
             }>>>;
             schedules: z.ZodOptional<z.ZodArray<z.ZodObject<{
                 cron: z.ZodString;
@@ -347,6 +351,18 @@ export declare const reportSchema: z.ZodObject<{
             instructions: z.ZodOptional<z.ZodArray<z.ZodString>>;
             schemas: z.ZodOptional<z.ZodArray<z.ZodString>>;
         }, z.core.$strict>>;
+        agents: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodObject<{
+            instructions: z.ZodString;
+            model: z.ZodString;
+            mcp: z.ZodEnum<{
+                read: "read";
+                write: "write";
+            }>;
+            tools: z.ZodOptional<z.ZodArray<z.ZodString>>;
+            webSearch: z.ZodOptional<z.ZodBoolean>;
+            maxTurns: z.ZodNumber;
+            maxDuration: z.ZodString;
+        }, z.core.$strict>>>;
     }, z.core.$strict>>;
     normalized: z.ZodNullable<z.ZodObject<{
         manifest: z.ZodRecord<z.ZodString, z.ZodUnknown>;

@@ -1,5 +1,6 @@
 import "./zod-jitless.js";
 import { CONTRACT_VERSION, contextMessage, contextUpdateMessage, DIRECT_AUTH_START_PATH, initMessage, projectTokenClaims, tokenExchangeResponse, } from '@workspace/project-protocol';
+import { createAgent } from "./agent/client.js";
 import { createAi } from "./ai/client.js";
 import { createConnections } from "./connections/client.js";
 import { createDbClient } from "./db/client.js";
@@ -309,6 +310,7 @@ export function createClient(options) {
         users: createUsers(transport),
         ai: createAi(transport, gateway),
         python: createPython(transport),
+        agent: createAgent(transport, gateway, realtime),
         get gateway() {
             return gatewayBase(gateway);
         },

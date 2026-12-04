@@ -6,8 +6,8 @@ import { type Open } from './contract.ts';
  */
 export declare const ENVIRONMENTS: readonly ["main", "session", "prod"];
 export declare const environmentSchema: z.ZodEnum<{
-    main: "main";
     session: "session";
+    main: "main";
     prod: "prod";
 }>;
 export type Environment = z.infer<typeof environmentSchema>;
@@ -33,8 +33,8 @@ export declare const projectTokenClaims: import("./contract.ts").Contract<z.ZodO
     aud: z.ZodUUID;
     app: z.ZodString;
     env: z.ZodEnum<{
-        main: "main";
         session: "session";
+        main: "main";
         prod: "prod";
     }>;
     cv: z.ZodInt;
@@ -70,8 +70,8 @@ export declare const serviceTokenClaims: import("./contract.ts").Contract<z.ZodO
     aud: z.ZodUUID;
     app: z.ZodString;
     env: z.ZodEnum<{
-        main: "main";
         session: "session";
+        main: "main";
         prod: "prod";
     }>;
     cv: z.ZodInt;
@@ -94,8 +94,8 @@ export declare const serviceCredentialSchema: z.ZodObject<{
     credentialId: z.ZodUUID;
     projectId: z.ZodUUID;
     environment: z.ZodEnum<{
-        main: "main";
         session: "session";
+        main: "main";
         prod: "prod";
     }>;
     environmentId: z.ZodUUID;
@@ -109,8 +109,8 @@ export declare const tokenExchangeRequest: import("./contract.ts").Contract<z.Zo
     projectId: z.ZodUUID;
     app: z.ZodString;
     environment: z.ZodEnum<{
-        main: "main";
         session: "session";
+        main: "main";
         prod: "prod";
     }>;
     environmentId: z.ZodOptional<z.ZodUUID>;

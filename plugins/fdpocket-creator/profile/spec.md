@@ -30,6 +30,7 @@
 | 更新や締切を知らせる | `client.notifications` で許可を扱い、トリガーまたはサーバー SDK と通知テンプレートで送る | §3.6・`$fdpocket-app-notifications` |
 | 要約、下書き、画像の読み取り、意味検索用の変換をする | `client.ai` または実行場所に合うサーバー SDK。利用料とデータアクセスを確認する | §3.8・`$fdpocket-app-ai` |
 | 頼んだ処理の進み具合や結果を開き直して見る | `client.python` と保存した実行 ID、依頼者の権限での状態取得 | §3.9・`$fdpocket-app-python` |
+| AI に任せて、調べる・まとめる・記録するなど複数の手順を自動で進める | `client.agent`（宣言したエージェントが mcp App のツールを使う）。同期は `run`、裏で続けるなら `start` と `watch` | §3.12・`$fdpocket-app-agent` |
 | 接続したカレンダー、メール、ファイルなどを読む | `client.connections`、サービスの利用可否と利用者の許可を確認する | §3.10・`$fdpocket-app-integrations` |
 | 画面から自分のアプリの API を呼ぶ | `client.fetch` と `apiPath`。API はそのリクエストの利用者を引き継げる | §3・§3.2a・`$fdpocket-app-integrations` |
 
@@ -191,7 +192,7 @@ ai:                                          # ミニアプリ内 AI を使う P
 | `network.egress` | api / jobs / python / mcp だけ。ホスト名（小文字・2 ラベル以上。先頭に `*.` を 1 つ）を 50 個まで。IP 直指定・`localhost`・`.local` / `.internal` などの内部名・Platform のホスト（Supabase / Turso / R2）は書けない。実行時も http・既定以外のポート・URL の資格情報を拒否し、リダイレクトを追わない |
 | `network.browser` | web だけ。`https://host` の形（パス・ポート・末尾の `/` なし）。秘密が要る API は書かず api 経由にする |
 | `secrets` | api / jobs / python / mcp だけ。名前は `[A-Z][A-Z0-9_]{0,63}` で、App ごとに 50 個まで。`GATEWAY_URL` と `PLATFORM_` で始まる名前は予約。値はコード・manifest・`listing/` に書かない（取り込みの検証が落とす） |
-| `servicePermissions` | api / jobs / python / mcp だけ。`notifications.send`（通知を送る）・`jobs.schedule`（jobs へ仕事を予約する）・`jobs.consume`（予約を受ける jobs 側）・`jobs.data`（`jobs.consume` を持つ jobs App が、実行中の利用者ジョブとして DB・Storage を使う。§3.2a）・`ai.chat`（§3.8）・`python.run`（python タスクを依頼する） |
+| `servicePermissions` | api / jobs / python / mcp だけ。`notifications.send`（通知を送る）・`jobs.schedule`（jobs へ仕事を予約する）・`jobs.consume`（予約を受ける jobs 側）・`jobs.data`（`jobs.consume` を持つ jobs App が、実行中の利用者ジョブとして DB・Storage を使う。§3.2a）・`ai.chat`（§3.8）・`python.run`（python タスクを依頼する）・`agent.run`（エージェントを始める。mcp は持てない） |
 | `ai` | AI を使う版だけ書く（書くと利用者の初回の同意に「AI の利用」が加わり、既に同意した人にも出し直す）。`instructions` / `schemas` は宣言した名前のファイルだけが版に固定される（実行時にファイルを読み直さない） |
 | `schedules` | jobs だけ。UTC の 5 フィールドの cron と handler 名。main / prod は時刻実行、本人のセッションは開発者パネルから手動実行する |
 | `routes` | api だけ。`["/api/*"]` だけ |
@@ -289,6 +290,44 @@ apps:
 | mcp | 1 Project に 1 つ。slug は任意（`assistant` / `mcp` など）。`capabilities`（`models` / `buckets` / `ai` / `python` / `connections`。`realtime` と `users` は書けない）・`access`・`requiredPermission`・`secrets` / `network.egress` / `servicePermissions`（api と同じ規則）を書ける。`anonymous`・`displayName`・`routes`・`schedules`・`network.browser` は書けない |
 | 接続できる人 | `can_use_project` を満たす本登録の利用者（匿名は不可）。`restricted` ならその Permission を持つ人だけ。公開前は main で制作担当だけが試せる |
 | 目録 | ツールの目録は workerd 上で評価して作る: `kit check` が `.kit/generated/mcp-tools.json` に書いて検査し、`kit build` が同じものを `dist/<slug>/mcp-tools.json` にも出す（§3.11）。ツールは 64 個まで |
+
+指示文と道具を持つエージェントを Platform に預けて動かす Project は、`agents` を宣言する。道具は mcp の App のツール
+（外部の AI に出しているものと同じ）で、ループは Platform が回す。費用は始めた利用者のクレジット（AI と同じ。`ai.chat` は要らない）。
+
+```yaml
+version: 1
+sdkVersion: 3
+apps:
+  web:
+    kind: web
+    access: public
+    capabilities:
+      models:
+        note: [read, create, update]
+      agent: { run: true }                   # 画面からエージェントを始める（費用は始めた本人）
+  api:
+    kind: api
+    servicePermissions: [agent.run]          # api からは asUser で始める（jobs / python も持てる）
+  assistant:
+    kind: mcp                                # エージェントの道具はこの App のツール
+    capabilities:
+      models:
+        note: [read, create, update]
+agents:
+  researcher:                                # SDK で指す名前
+    instructions: researcher                 # ai/researcher.md（ai.instructions に書かなくてよい）
+    model: auto                              # ai.model と同じ（auto / fast / quality / 許可されたモデル ID）
+    mcp: write                               # read なら読むだけのツール（readOnlyHint）しか使わない
+    tools: [searchNotes, createNote]         # 省略で mcp の scope 内の全部
+    webSearch: false                         # Web 検索を道具に足す
+    maxTurns: 20                             # 1〜100
+    maxDuration: 30m                         # 1m〜24h（s / m / h）
+```
+
+| 規則 | 内容 |
+|---|---|
+| `agents` | 8 個まで。名前は `[a-z0-9][a-z0-9_-]{0,31}`。mcp の App が要る。`capabilities.agent.run`（web）か `agent.run`（api / jobs / python）を持つ App が無い宣言は書けない（逆に `agents` の無い `agent.run` も書けない） |
+| 出力の上限 | 最上位の `ai.maxOutputTokens` を使う（エージェントごとには持たない） |
 
 ## 3. SDK（`@workspace/miniapp-sdk`）
 
@@ -792,6 +831,39 @@ export default defineMcpApp({
   ツールが触るモデル / バケット / AI / python が `capabilities` にあることを検査する（check は目録が無い・古いときは
   自分で bundle して評価し直すので、build より先に回してよい）。
 
+### 3.12 `client.agent` — エージェント（`Agent`）
+
+`infra/project.yaml` の `agents` に宣言したエージェント（指示文・道具・上限）を Platform で動かす。道具は同じ Project の
+`kind: mcp` の App のツール（§3.11）で、エージェントは**始めた本人の権限**でツールを呼ぶ。**費用は始めた本人のクレジット**
+（モデル呼び出しごとに引く。匿名の利用者は使えない）。1 回の実行（run）は `runId` を持ち、画面を閉じても最後まで続く。
+
+| API | 書き方 |
+|---|---|
+| `client.agent.run({ agent, input, session?, idempotencyKey?, wait?, onEvent?, signal?, keepFinishedMs? })` | 同期（引数は `AgentRunInput`）。待ちながら受け取る（`AgentRunPromise`）。`await` すると `AgentRunResult`: `completed` なら `output`・`json`・`credits`・`model`、`failed` / `cancelled` / `expired` なら `error`、**`wait`（既定 120 秒・最大 15 分）を過ぎたら `{ status: 'running', runId }`**（例外ではない。必ず扱い、`watch` に切り替える）。`signal` は待つのをやめるだけで run は止めない。待っている間の様子は返り値の `view`（`AgentRunView`） |
+| `client.agent.start({ agent, input, session?, idempotencyKey?, onFinish? })` | 非同期。受付だけを受け取る（`{ runId, session, status }`。`AgentStartInput`）。`onFinish: { app, handler }` で終わったら jobs の App に `{ runId, status }` が届く |
+| `client.agent.watch(runId, { onEvent?, onError?, keepFinishedMs? })` | 進み具合と終わりを受ける（`AgentWatchOptions`。戻り値は `AgentRunView`）。Realtime の上に作られ、**`realtime` に何も宣言しなくてよい**（`agent` の channel は Platform が足す。自分で宣言しない）。購読を始めたとき・つなぎ直したときに今の状態を 1 回読み、後は届いた分を重ねる。終わったら自動で閉じる。画面だけ |
+| `client.agent.get(runId)` | 今の状態（`AgentRun`: `status`・`output`・`credits`・`error`・確定した `messages`・生成途中の `draft`・動いている `activities`・`seq`） |
+| `client.agent.cancel(runId)` | 止める（それまでの費用は戻らない） |
+| `client.agent.deleteSession(session)` | 会話（`session`）を消す。**会話を保存しているアプリは、自分のデータを消すときに合わせて呼ぶ** |
+
+- **画面の状態は `AgentRunView`**: `getState()` と `subscribe(listener)`（戻り値で購読をやめる）・`close()`。状態（`AgentRunState`）は
+  `status`・`messages`（`AgentMessage`: `id`・`role`・`text`）・`draft`（`messageId`・`text`。生成途中の文字）・`activities`・`credits`・
+  `error`・`runId`・`seq`。React は `@workspace/miniapp-sdk/react` の `useAgentRun(runId, { keepFinishedMs? })` が同じ状態を返す。
+- **作業の表示（`AgentActivity`）**: ツール実行・Web 検索・考え中などの、メッセージではない作業。`kind`（`tool` / `web_search` /
+  `thinking` / `model`）・`title`（人が読む名前）・`state`（`running` / `succeeded` / `failed` / `cancelled`）・`detail`（入力の要約）・
+  `result`（結果の要約）・`startedAt`・`endedAt`。吹き出しではなく、動いている間だけ見える行として出し、終わった作業は
+  `keepFinishedMs`（既定 4 秒）で `activities` から消える。表示の部品は SDK に無い（アプリが作る）。
+- 生のイベント（`AgentEvent`: `status` / `text.delta` / `message` / `activity` / `credits`）が要る表示は `onEvent` で受ける。
+  `watch` の `onError` は今の状態を読めなかったとき（権限が無い・見つからないなら購読も閉じる）。
+- **結果の保存はアプリが決める**: Platform はアプリの DB に会話も結果も書かない。同期なら `run` の結果を、非同期なら onFinish の
+  jobs で `forJob(event).agent.get(payload.runId)` の結果を、自分のモデルに保存する。onFinish の `payload` は
+  `agentRunFinished`（`@workspace/miniapp-sdk/server`。型は `AgentRunFinished`）で確かめる。
+- api からは `asUser(request)` の戻り値の `agent`（`servicePermissions: [agent.run]`。その利用者が払う。api の応答時間に収まるよう
+  `wait` を短くするか `start`）、jobs からは `forJob(event)` の戻り値の `agent`（そのジョブの払う人。cron は Project の持ち主）。
+  サーバーの `agent` は `ServerAgent`（`run`・`start`・`get`・`cancel`・`deleteSession`。`watch` は無い）。
+- 失敗を画面に出す: 残高不足は `QUOTA_EXCEEDED`（`client.ui.openCredits()`）、宣言に無いエージェント・匿名・同意前は `FORBIDDEN`。
+- 宣言・道具の選び方・同期と非同期・保存の例・`kit dev` での試し方は `$fdpocket-app-agent`。
+
 ## 4. エラー（`SdkError`）
 
 SDK は失敗を `null` / `[]` で隠さず `SdkError` を投げる。メンバーは `code`（`SdkErrorCode`）/ `retryable` / `requestId` /
@@ -931,6 +1003,10 @@ key はモデル内で安定した名前で、data には ID を書かない。�
 | バケット | 10 個 |
 | 冪等キー | 10 分 |
 | 署名 URL（ダウンロード） | 60〜300 秒 |
+| エージェント（`agents`） | 8 個まで |
+| エージェントの `maxTurns` / `maxDuration` | 1〜100 / 1m〜24h |
+| `client.agent.run` の `wait` | 既定 120 秒・最大 15 分（過ぎたら `running` を返す） |
+| エージェントの実行・`watch` | 回数・同時数の制限は無い（上限はクレジットと上の 2 つ。`watch` は Realtime の接続を 1 本使う） |
 
 ## 8. 依存とビルド
 

@@ -123,6 +123,9 @@ declare const activeSchema: z.ZodObject<{
                 hubspot: "hubspot";
             }> & z.core.$partial, z.ZodArray<z.ZodLiteral<"fdpocket-read">>>>;
             python: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodArray<z.ZodString>>>;
+            agent: z.ZodOptional<z.ZodObject<{
+                run: z.ZodBoolean;
+            }, z.core.$strict>>;
         }, z.core.$strict>;
         anonymous: z.ZodObject<{
             allowed: z.ZodBoolean;
@@ -198,6 +201,7 @@ export declare const projectConsentSchema: z.ZodObject<{
     notifications: z.ZodBoolean;
     ai: z.ZodOptional<z.ZodLiteral<true>>;
     compute: z.ZodOptional<z.ZodLiteral<true>>;
+    agent: z.ZodOptional<z.ZodLiteral<true>>;
     privacySummary: z.ZodNullable<z.ZodObject<{
         ja: z.ZodString;
         en: z.ZodString;
@@ -313,6 +317,9 @@ export declare const gatewayResolveResultSchema: z.ZodDiscriminatedUnion<[z.ZodO
                 hubspot: "hubspot";
             }> & z.core.$partial, z.ZodArray<z.ZodLiteral<"fdpocket-read">>>>;
             python: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodArray<z.ZodString>>>;
+            agent: z.ZodOptional<z.ZodObject<{
+                run: z.ZodBoolean;
+            }, z.core.$strict>>;
         }, z.core.$strict>;
         anonymous: z.ZodObject<{
             allowed: z.ZodBoolean;
@@ -385,6 +392,7 @@ export declare const gatewayResolveResultSchema: z.ZodDiscriminatedUnion<[z.ZodO
         notifications: z.ZodBoolean;
         ai: z.ZodOptional<z.ZodLiteral<true>>;
         compute: z.ZodOptional<z.ZodLiteral<true>>;
+        agent: z.ZodOptional<z.ZodLiteral<true>>;
         privacySummary: z.ZodNullable<z.ZodObject<{
             ja: z.ZodString;
             en: z.ZodString;
@@ -414,8 +422,8 @@ export declare const originResolveResultSchema: z.ZodDiscriminatedUnion<[z.ZodOb
     status: z.ZodLiteral<"active">;
     projectId: z.ZodUUID;
     environment: z.ZodEnum<{
-        main: "main";
         session: "session";
+        main: "main";
         prod: "prod";
     }>;
     environmentId: z.ZodUUID;

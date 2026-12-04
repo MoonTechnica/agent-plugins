@@ -10,8 +10,8 @@ export declare const storageDownloadClaimsSchema: z.ZodObject<{
         aud: z.ZodUUID;
         app: z.ZodString;
         env: z.ZodEnum<{
-            main: "main";
             session: "session";
+            main: "main";
             prod: "prod";
         }>;
         cv: z.ZodInt;

@@ -1,6 +1,7 @@
 import '../zod-jitless.ts';
 import { type NotificationSendRequest, type NotificationSendResponse } from '@workspace/project-protocol';
 import type { SchemaDef } from '@zenstackhq/schema';
+import { type ServerAgent } from '../agent/client.ts';
 import { type Ai } from '../ai/client.ts';
 import { type Connections } from '../connections/client.ts';
 import type { DbClient } from '../db/types.ts';
@@ -42,6 +43,11 @@ export interface ServerClient<S extends SchemaDef = SchemaDef> extends ServerDat
         readonly ai: Pick<Ai, 'openai' | 'embed' | 'transcribe' | 'speak' | 'rerank'>;
         /** python の App のタスクを依頼する（払うのはこのジョブの払う人。python-backend.md §5） */
         readonly python: Python;
+        /**
+         * Managed Agent を始める・結果を読む（払うのはこのジョブの払う人。cron は Project の持ち主。
+         * project-agent.md §3.3）。onFinish で届いたジョブは `agent.get(payload.runId)` で結果を読む
+         */
+        readonly agent: ServerAgent;
     };
 }
 /** queue のイベント（`id`）か scheduled のイベント（`id` と `cron`） */
@@ -65,6 +71,11 @@ export interface ServerUserClient<S extends SchemaDef = SchemaDef> extends Serve
      * App の `servicePermissions` に `python.run` が要る
      */
     readonly python: Python;
+    /**
+     * その利用者として Managed Agent を動かす（その利用者のクレジットから引く。project-agent.md §3.2）。
+     * App の `servicePermissions` に `agent.run` が要る。api の応答時間に収まるよう `wait` を短くするか `start` を使う
+     */
+    readonly agent: ServerAgent;
 }
 /** Worker 専用。資格情報は Worker の binding に保ち、10 分の token だけを Gateway に送る。 */
 export declare function createServerClient<S extends SchemaDef = SchemaDef>(options: {
@@ -72,9 +83,11 @@ export declare function createServerClient<S extends SchemaDef = SchemaDef>(opti
     fetch?: typeof globalThis.fetch;
     now?: () => number;
 }): ServerClient<S>;
-export type { JobCancelResponse, JobDelivery, JobScheduleRequest, JobScheduleResponse, PythonRun, PythonRunFinished, } from '@workspace/project-protocol';
-/** onFinish で届いたジョブの payload を確かめる（python-backend.md §4.2） */
-export { pythonRunFinished } from '@workspace/project-protocol';
+export type { AgentRunFinished, JobCancelResponse, JobDelivery, JobScheduleRequest, JobScheduleResponse, PythonRun, PythonRunFinished, } from '@workspace/project-protocol';
+/** onFinish で届いたジョブの payload を確かめる（python-backend.md §4.2・project-agent.md §3.3） */
+export { agentRunFinished, pythonRunFinished } from '@workspace/project-protocol';
+export type { AgentRunInput, AgentRunPromise, AgentRunResult, AgentRunView, AgentStartInput, ServerAgent, } from '../agent/client.ts';
+export type { AgentActivity, AgentEvent, AgentMessage, AgentRun, AgentRunState, } from '../agent/state.ts';
 export type { Ai, AiChatInput, OpenAiCompatible } from '../ai/client.ts';
 export { SdkError } from '../errors.ts';
 export type { Python, PythonRunHandle } from '../python/client.ts';

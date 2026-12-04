@@ -5,7 +5,7 @@ import { PROJECT_BUCKETS_MAX, STORAGE_FILE_MAX_BYTES } from "./limits.js";
 import { browserOriginIssue, checkEgress, egressDeclarationIssue } from "./network.js";
 import { networkMocksSchema } from "./network-mocks.js";
 import { PYTHON_RESERVED_SECRET_PREFIX, PYTHON_SERVER_IDLE_DEFAULT, PYTHON_SERVER_INSTANCES_DEFAULT, PYTHON_SERVER_TARGET_CONCURRENCY_DEFAULT, PYTHON_TASK_NAME_PATTERN, PYTHON_TASK_TIMEOUT_DEFAULT, PYTHON_TASKS_MAX, PYTHON_VERSIONS, pythonComputeSchema, pythonServerSchema, pythonTaskSchema, resolvePythonCompute, } from "./python.js";
-import { realtimeManifestSchema } from "./realtime.js";
+import { AGENT_REALTIME_CHANNEL, realtimeManifestSchema } from "./realtime.js";
 import { validateSchedule } from "./schedules.js";
 import { SUPPORTED_CONTRACTS } from "./version.js";
 /**
@@ -65,6 +65,8 @@ export const SERVICE_PERMISSIONS = [
     'ai.chat',
     /** python の App のタスクを依頼する（python-backend.md §5） */
     'python.run',
+    /** Managed Agent を始める（api は利用者として、jobs・python は実行の払う人として。project-agent.md §3・§5） */
+    'agent.run',
 ];
 /** secret の名前（`env.<NAME>`）。Worker の binding の名前になる */
 export const SECRET_NAME_PATTERN = /^[A-Z][A-Z0-9_]{0,63}$/;
@@ -131,6 +133,8 @@ const appSchema = z.strictObject({
         connections: connectionCapabilitiesSchema.optional(),
         /** 画面から依頼できる python の App のタスク（App → タスク名。python-backend.md §3）。費用は本人 */
         python: z.record(z.string(), uniqueList(z.string())).optional(),
+        /** Managed Agent を始める（project-agent.md §5）。費用は本人。AI を使うので ai.chat は要らない */
+        agent: z.strictObject({ run: z.boolean() }).optional(),
     })
         .optional(),
     anonymous: z.strictObject({ allowed: z.boolean(), write: z.boolean() }).optional(),
@@ -283,6 +287,42 @@ const aiSchema = z.strictObject({
         .max(AI_PROMPTS_PER_KIND_MAX)
         .optional(),
 });
+/** ツールの名前（MCP の仕様の推奨。Claude / ChatGPT の審査が受け付ける形。mcp.ts が使う） */
+export const MCP_TOOL_NAME_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
+/**
+ * Managed Agent の宣言（project-agent.md §5）。名前は SDK の `agent.run({ agent })` で指すキー。
+ * 指示文は `ai/<key>.md` を共有する（`ai.instructions` に書かなくても取り込む。tasks/0578 判断 5）。
+ * 出力の上限は最上位の `ai.maxOutputTokens` を共有し、ここには持たない（判断 4）
+ */
+export const AGENT_NAME_PATTERN = AI_INSTRUCTIONS_KEY_PATTERN;
+export const AGENTS_MAX = 8;
+export const AGENT_MAX_TURNS_LIMIT = 100;
+export const AGENT_MAX_DURATION_MIN_SECONDS = 60;
+export const AGENT_MAX_DURATION_MAX_SECONDS = 24 * 60 * 60;
+export const AGENT_MCP_SCOPES = ['read', 'write'];
+const DURATION_UNIT_SECONDS = { s: 1, m: 60, h: 3600 };
+/** `30m` / `90s` / `2h` を秒にする。形が違うか、1 分〜24 時間の外なら null */
+export function agentMaxDurationSeconds(text) {
+    const match = /^([1-9][0-9]{0,5})([smh])$/.exec(text);
+    if (!match)
+        return null;
+    const seconds = Number(match[1]) * DURATION_UNIT_SECONDS[match[2]];
+    return seconds >= AGENT_MAX_DURATION_MIN_SECONDS && seconds <= AGENT_MAX_DURATION_MAX_SECONDS
+        ? seconds
+        : null;
+}
+const agentSchema = z.strictObject({
+    instructions: z.string().regex(AI_INSTRUCTIONS_KEY_PATTERN),
+    model: aiModelSchema,
+    mcp: z.enum(AGENT_MCP_SCOPES),
+    /** mcp App のツール名。省略で scope 内の全部 */
+    tools: uniqueList(z.string().regex(MCP_TOOL_NAME_PATTERN)).optional(),
+    webSearch: z.boolean().optional(),
+    maxTurns: z.number().int().min(1).max(AGENT_MAX_TURNS_LIMIT),
+    maxDuration: z.string().refine((text) => agentMaxDurationSeconds(text) !== null, {
+        message: 'use <n>s, <n>m or <n>h between 1m and 24h',
+    }),
+});
 const baseSchema = z.strictObject({
     version: z.literal(PROJECT_MANIFEST_VERSION),
     sdkVersion: z.literal([...SUPPORTED_CONTRACTS]),
@@ -294,6 +334,12 @@ const baseSchema = z.strictObject({
     notifications: notificationsSchema.optional(),
     realtime: realtimeManifestSchema.optional(),
     ai: aiSchema.optional(),
+    agents: z
+        .record(z.string().regex(AGENT_NAME_PATTERN), agentSchema)
+        .refine((agents) => Object.keys(agents).length <= AGENTS_MAX, {
+        message: `at most ${AGENTS_MAX} agents`,
+    })
+        .optional(),
 });
 function report(ctx, path, code, message) {
     ctx.addIssue({ code: 'custom', path, message, params: { code } });
@@ -463,7 +509,39 @@ function refinePythonFinish(m, ctx) {
         }
     }
 }
+/** agent.run を持つ App（画面は capability、サーバーは servicePermission） */
+function runsAgents(app) {
+    return (app.capabilities?.agent?.run === true || (app.servicePermissions ?? []).includes('agent.run'));
+}
+/**
+ * `agents` と `agent.run` の整合（project-agent.md §4・§5）: 道具の正本の mcp App が要る・使われない宣言は残さない・
+ * 宣言の無い `agent.run` は効かない。mcp の App はツールの中からエージェントを入れ子に始めない
+ */
+function refineAgents(m, ctx) {
+    const declared = Object.keys(m.agents ?? {}).length > 0;
+    if (m.realtime?.channels[AGENT_REALTIME_CHANNEL])
+        report(ctx, ['realtime', 'channels', AGENT_REALTIME_CHANNEL], 'reserved_channel', `"${AGENT_REALTIME_CHANNEL}" is reserved for agents`);
+    for (const [slug, app] of Object.entries(m.apps).sort(([a], [b]) => byKey(a, b))) {
+        if (app.capabilities?.realtime?.[AGENT_REALTIME_CHANNEL])
+            report(ctx, ['apps', slug, 'capabilities', 'realtime', AGENT_REALTIME_CHANNEL], 'reserved_channel', `"${AGENT_REALTIME_CHANNEL}" is added by the platform for apps with capabilities.agent`);
+        if ((app.servicePermissions ?? []).includes('agent.run')) {
+            if (app.kind === 'mcp')
+                report(ctx, ['apps', slug, 'servicePermissions'], 'not_allowed', 'mcp apps cannot start agents');
+            else if (!declared)
+                report(ctx, ['apps', slug, 'servicePermissions'], 'not_allowed', 'agent.run needs agents in the project');
+        }
+        if (app.capabilities?.agent?.run && !declared && app.kind === 'web')
+            report(ctx, ['apps', slug, 'capabilities', 'agent'], 'not_allowed', 'capabilities.agent needs agents in the project');
+    }
+    if (!declared)
+        return;
+    if (!Object.values(m.apps).some((app) => app.kind === 'mcp'))
+        report(ctx, ['agents'], 'missing_mcp_app', 'agents use the tools of the mcp App');
+    if (!Object.values(m.apps).some((app) => app.kind !== 'mcp' && runsAgents(app)))
+        report(ctx, ['agents'], 'not_allowed', 'no App uses agent.run');
+}
 function refineManifest(m, ctx) {
+    refineAgents(m, ctx);
     refinePythonCallers(m, ctx);
     refinePythonFinish(m, ctx);
     let aiUsed = false;
@@ -604,8 +682,11 @@ function refineManifest(m, ctx) {
         report(ctx, ['ai'], 'not_allowed', 'no App uses ai.chat (capabilities.ai.chat or servicePermissions)');
     }
 }
+/** AI を使う App。エージェントは AI を使うので agent.run だけでも使う（tasks/0578 判断 4） */
 function usesAi(app) {
-    return app.capabilities?.ai?.chat === true || (app.servicePermissions ?? []).includes('ai.chat');
+    return (app.capabilities?.ai?.chat === true ||
+        (app.servicePermissions ?? []).includes('ai.chat') ||
+        (app.kind !== 'mcp' && runsAgents(app)));
 }
 export const projectManifestSchema = baseSchema.superRefine(refineManifest);
 export function parseProjectManifest(input) {
@@ -717,14 +798,13 @@ export function normalizeProjectManifest(manifest) {
                         connections: sortedRecord(app.capabilities.connections, sorted),
                     }
                     : {}),
-                ...(app.capabilities?.realtime
-                    ? { realtime: sortedRecord(app.capabilities.realtime, sorted) }
-                    : {}),
+                ...realtimeCapabilitiesOf(manifest, app),
                 ...(app.capabilities?.ai ? { ai: { chat: app.capabilities.ai.chat } } : {}),
                 ...(app.capabilities?.users ? { users: { invite: app.capabilities.users.invite } } : {}),
                 ...(app.capabilities?.python
                     ? { python: sortedRecord(app.capabilities.python, sorted) }
                     : {}),
+                ...(app.capabilities?.agent ? { agent: { run: app.capabilities.agent.run } } : {}),
             },
             ...(app.auth?.registration
                 ? { auth: { providers: sorted(app.auth.providers), registration: app.auth.registration } }
@@ -789,11 +869,17 @@ export function normalizeProjectManifest(manifest) {
                     ai: {
                         ...(manifest.ai?.model ? { model: manifest.ai.model } : {}),
                         maxOutputTokens: manifest.ai?.maxOutputTokens ?? AI_MAX_OUTPUT_TOKENS_DEFAULT,
-                        instructions: sorted(manifest.ai?.instructions),
+                        instructions: [
+                            ...new Set([
+                                ...(manifest.ai?.instructions ?? []),
+                                ...Object.values(manifest.agents ?? {}).map((agent) => agent.instructions),
+                            ]),
+                        ].sort(byKey),
                         schemas: sorted(manifest.ai?.schemas),
                     },
                 }
                 : {}),
+            ...(manifest.agents ? { agents: sortedRecord(manifest.agents, normalizeAgent) } : {}),
             ...(manifest.notifications
                 ? {
                     notifications: {
@@ -825,5 +911,31 @@ function normalizeTrigger(trigger) {
         to: trigger.to.field,
         params: sortedRecord(trigger.params, (value) => value),
         exceptActor: trigger.except === 'actor',
+    };
+}
+/**
+ * App の realtime の capability。`agents` を宣言した版では、`agent.run` を持つ web の App に `agent` channel の
+ * 受信を足す（送るのは Platform だけなので受信だけ。tasks/0582）
+ */
+function realtimeCapabilitiesOf(manifest, app) {
+    const agent = manifest.agents !== undefined && app.kind === 'web' && app.capabilities?.agent?.run === true;
+    if (!app.capabilities?.realtime && !agent)
+        return {};
+    return {
+        realtime: sortedRecord({
+            ...app.capabilities?.realtime,
+            ...(agent ? { [AGENT_REALTIME_CHANNEL]: ['broadcastReceive'] } : {}),
+        }, sorted),
+    };
+}
+function normalizeAgent(agent) {
+    return {
+        instructions: agent.instructions,
+        model: agent.model,
+        mcp: agent.mcp,
+        ...(agent.tools ? { tools: sorted(agent.tools) } : {}),
+        webSearch: agent.webSearch ?? false,
+        maxTurns: agent.maxTurns,
+        maxDurationSeconds: agentMaxDurationSeconds(agent.maxDuration),
     };
 }

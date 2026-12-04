@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { APP_SLUG_PATTERN } from "./manifest.js";
+import { APP_SLUG_PATTERN, MCP_TOOL_NAME_PATTERN } from "./manifest.js";
 /**
  * ミニアプリの MCP サーバ（`kind: mcp` の App。miniapp-mcp.md §4・§14）。origin Worker（RS）が OAuth の
  * アクセストークンを Project トークンに差し替えて user Worker へ転送し、SDK がツールの scope を確かめる。
@@ -28,8 +28,6 @@ export function mcpToolsDistPath(slug) {
 }
 /** 1 Project（= 1 mcp App）のツールの数 */
 export const MCP_TOOLS_MAX = 64;
-/** ツールの名前（MCP の仕様の推奨。Claude / ChatGPT の審査が受け付ける形） */
-export const MCP_TOOL_NAME_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
 /** ツールの結果の本文（Claude hosted の上限。超えた分は SDK が切り詰める。miniapp-mcp.md §6.3） */
 export const MCP_TOOL_RESULT_MAX_CHARS = 150_000;
 /** 切り詰めた印（末尾に付く） */

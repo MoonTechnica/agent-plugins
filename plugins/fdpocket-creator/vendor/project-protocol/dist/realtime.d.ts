@@ -23,6 +23,14 @@ export declare const REALTIME_LIMITS: {
     readonly recoveryMs: 30000;
     readonly retentionMs: number;
 };
+/**
+ * Platform 予約の channel（Managed Agent の Broadcast。key = runId。project-agent.md §3.3）。App は宣言しない:
+ * `agents` を宣言した版で、`agent.run` を持つ web の App の capability に受信だけが入る。購読の認可は
+ * ミニアプリの DB の行ではなく Supabase の台帳の依頼者で行う（`changes` と同じく Gateway が特別に扱う。tasks/0593）
+ */
+export declare const AGENT_REALTIME_CHANNEL = "agent";
+/** Broadcast のイベント名はイベントの `type` と同じ（`agentRunEvent`） */
+export declare const AGENT_REALTIME_EVENTS: readonly ["status", "text.delta", "message", "activity", "credits"];
 export declare const realtimeFilterSchema: z.ZodObject<{
     field: z.ZodString;
     op: z.ZodEnum<{

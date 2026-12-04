@@ -15,8 +15,8 @@ export declare const directAuthRequestSchema: z.ZodObject<{
     projectId: z.ZodUUID;
     app: z.ZodString;
     environment: z.ZodEnum<{
-        main: "main";
         session: "session";
+        main: "main";
         prod: "prod";
     }>;
     environmentId: z.ZodOptional<z.ZodUUID>;

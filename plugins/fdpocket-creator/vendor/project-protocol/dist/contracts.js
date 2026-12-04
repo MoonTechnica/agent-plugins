@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { agentRun, agentRunAccepted, agentRunEvent, agentRunFinished, agentRunResult, agentRunStreamFrame, agentSessionDeleted, } from "./agent.js";
 import { aiResetResponse, aiTurnEvent, aiTurnResult } from "./ai.js";
 import { bridgeOpMessage, contextMessage, contextUpdateMessage, helloMessage, initMessage, replyMessage, } from "./bridge.js";
 import { connectionCallResult, connectionGrantResult } from "./connections.js";
@@ -23,6 +24,13 @@ import { workspace, workspaceInvitation, workspaceInvitationCreated, workspaceIn
  * 公開の名前はすべてここにある」ことを確かめる。
  */
 export const CONTRACTS = {
+    'agent.accepted': { contract: agentRunAccepted, direction: 'read' },
+    'agent.event': { contract: agentRunEvent, direction: 'read' },
+    'agent.result': { contract: agentRunResult, direction: 'read' },
+    'agent.run': { contract: agentRun, direction: 'read' },
+    'agent.runFinished': { contract: agentRunFinished, direction: 'read' },
+    'agent.sessionDeleted': { contract: agentSessionDeleted, direction: 'read' },
+    'agent.streamFrame': { contract: agentRunStreamFrame, direction: 'read' },
     'ai.resetResponse': { contract: aiResetResponse, direction: 'read' },
     'ai.turnEvent': { contract: aiTurnEvent, direction: 'read' },
     'ai.turnResult': { contract: aiTurnResult, direction: 'read' },

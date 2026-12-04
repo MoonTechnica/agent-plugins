@@ -18,6 +18,7 @@ Platform が用意する AI を `client.ai.chat`・`client.ai.transcribe`・`cli
 | 文章の**読み上げ**・音声案内・音声つきの教材・通知の読み上げ | `client.ai.speak`（§3e）。ブラウザの `speechSynthesis` は端末ごとに声も日本語の品質も違うので、AI の音声が要るときだけこちら（作者が声を選べる） |
 | 検索の結果を**関連の強い順に並べ直す**（社内文書・FAQ・問い合わせの類似）、おすすめの上位の決定 | `client.ai.rerank`（§3d）。全文検索・ベクトル検索で多めに取り、これで上位を決める |
 | 意味が近いものを探す（類似資料・問い合わせ・おすすめ） | `client.ai.embed` ＋ `$fdpocket-app-search`（§3b） |
+| アプリの機能（mcp の App のツール）を使って何手か進める仕事を AI に任せ、画面を閉じても続け、進み具合を見せる | `client.agent`（`$fdpocket-app-agent`）。ループ・再開・費用の計算は Platform が持つ。まずこちらを検討する |
 | AI に道具（DB の検索・計算・外部 API）を使わせて何手か進めるエージェント、ストリーミングの UI、構造化出力をフレームワークで扱う | `client.ai.openai()` ＋ Mastra / Vercel AI SDK / LangChain.js を api の App で（§3a） |
 | 作者が契約している特定の AI（自社のモデル・独自の API）を使う、費用を作者が持つ | 自分の API キーで api から呼ぶ（`$fdpocket-app-integrations`。`network.egress` と `secrets`） |
 | AI が無くても成り立つ処理（並べ替え・集計・決まった文面） | AI を使わない（費用と待ち時間を利用者に負わせない） |

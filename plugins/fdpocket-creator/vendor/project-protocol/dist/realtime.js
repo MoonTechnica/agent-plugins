@@ -34,6 +34,20 @@ export const REALTIME_LIMITS = {
     recoveryMs: 30_000,
     retentionMs: 60 * 60 * 1000,
 };
+/**
+ * Platform 予約の channel（Managed Agent の Broadcast。key = runId。project-agent.md §3.3）。App は宣言しない:
+ * `agents` を宣言した版で、`agent.run` を持つ web の App の capability に受信だけが入る。購読の認可は
+ * ミニアプリの DB の行ではなく Supabase の台帳の依頼者で行う（`changes` と同じく Gateway が特別に扱う。tasks/0593）
+ */
+export const AGENT_REALTIME_CHANNEL = 'agent';
+/** Broadcast のイベント名はイベントの `type` と同じ（`agentRunEvent`） */
+export const AGENT_REALTIME_EVENTS = [
+    'status',
+    'text.delta',
+    'message',
+    'activity',
+    'credits',
+];
 const name = z.string().regex(/^[a-z][A-Za-z0-9_]{0,63}$/);
 const field = z.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,63}$/);
 const scalar = z.union([z.string().max(1024), z.number().finite(), z.boolean(), z.null()]);

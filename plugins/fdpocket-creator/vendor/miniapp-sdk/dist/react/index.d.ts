@@ -1,6 +1,7 @@
 import { type QueryClient } from '@tanstack/react-query';
 import type { ColorScheme, SafeAreaInsets, WireSession as Session } from '@workspace/project-protocol';
 import { type ReactElement, type ReactNode } from 'react';
+import { type AgentRunState } from '../agent/state.ts';
 import type { ProjectClient } from '../client.ts';
 /**
  * `@workspace/miniapp-sdk/react`（sdk.md §3.6）。データのフックは ZenStack 公式
@@ -36,3 +37,13 @@ export declare function useLocale(): string;
 export declare function useSafeArea(): SafeAreaInsets;
 /** 画面の明暗（埋め込みならスーパーアプリの設定、それ以外は端末の設定）。`.dark` の付け外しに使う */
 export declare function useColorScheme(): ColorScheme;
+/**
+ * Managed Agent の run の様子（project-agent.md §3.5）。`client.agent.watch(runId)` を購読し、
+ * `{ status, messages, draft, activities, credits, error }` を返す。`runId` が変わる・外れると前の購読を閉じる。
+ * `null` なら何も見ない。`activities` は動いている作業と、終わって `keepFinishedMs`（既定 4 秒）以内の作業。
+ * 表示の部品は持たない（作業の行・吹き出しは各ミニアプリが作る）
+ */
+export declare function useAgentRun(runId: string | null, options?: {
+    keepFinishedMs?: number;
+}): AgentRunState;
+export type { AgentRunState } from '../agent/state.ts';

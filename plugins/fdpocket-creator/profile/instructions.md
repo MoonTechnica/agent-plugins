@@ -73,6 +73,7 @@
 | `$fdpocket-app-notifications` | 通知テンプレート・利用者の同意・サーバーからの送信を扱うとき |
 | `$fdpocket-app-ai` | AI の機能（要約・下書き・分類・チャット・画像や PDF の読み取り）を入れるとき |
 | `$fdpocket-app-python` | 利用者の権限で DB・Storage を扱うバックグラウンド処理や、GPU を使う処理を作るとき |
+| `$fdpocket-app-agent` | 「AI に任せて」調べる・まとめる・登録するなど、アプリの機能を何手か使う仕事を AI に進めさせるとき（`agents` と `client.agent`） |
 | `$fdpocket-app-mcp` | 「AI から使えるようにして」「Claude / ChatGPT と連携」「MCP」と頼まれたとき。`kind: mcp` の App とツールの書き方 |
 | `$fdpocket-app-documents` | **添付された素材に種類 `document`（企画書・PDF・Word・PowerPoint・Excel・CSV など）があるとき、最初に**。`get_asset` で `/tmp` に取り、`kit read` で最後まで読んでから作る |
 | `$fdpocket-app-dependencies` | npm の依存を足す前に必ず |
@@ -232,6 +233,7 @@ AI・GPU を実際に使った費用はチャットの持ち主が払う。詳�
 | 受付を返してから独立して仕事を進める | 処理時間にかかわらず `jobs.schedule` で登録する。本人のデータが要るなら本人として登録し、宛先で `jobs.data` と `forJob` を使う。中断しても成立する補助処理には Worker の `ctx.waitUntil(task)` を使える（spec §3.2a・`$fdpocket-app-integrations`） |
 | AI の機能を頼まれた | `client.ai`（spec §3.8・`$fdpocket-app-ai`）。費用は使った利用者のクレジット。作者の API キーで特定の AI を使うと頼まれたときだけ `$fdpocket-app-integrations` |
 | GPU が要る AI の処理・Python のライブラリ（PyTorch・transformers など）が要る処理を頼まれた | `kind: python` の App（spec §2・§3.9・`$fdpocket-app-python`）。費用は依頼した利用者のクレジット |
+| AI に任せて、アプリの機能を何手か使って仕事を進めさせたいと頼まれた | `agents` を宣言し、道具を `kind: mcp` の App のツールで書いて `client.agent` で始める（spec §2・§3.12・`$fdpocket-app-agent`）。費用は始めた利用者のクレジット。結果を残すかどうかはアプリが決める |
 | 外部の AI（Claude / ChatGPT / Codex など）からアプリを使えるようにと頼まれた | `kind: mcp` の App を 1 つ足し、アプリの意味を持ったツールを書く（spec §2・§3.11・`$fdpocket-app-mcp`）。接続は公開版と main、費用はツールを使った本人のクレジット |
 | 実装できない要求がある（spec に無い API・宣言できない宛先など） | 実装できる範囲に落とし、`build-report.json` の `notes` に書く |
 | 依存を足すか迷う | `$fdpocket-app-dependencies` の基準に満たなければ足さない |

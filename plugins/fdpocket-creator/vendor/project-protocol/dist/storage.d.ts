@@ -119,12 +119,12 @@ export declare const storageFile: import("./contract.ts").Contract<z.ZodObject<{
     }>;
     status: z.ZodEnum<{
         failed: "failed";
+        deleted: "deleted";
         initiated: "initiated";
         uploading: "uploading";
         validating: "validating";
         active: "active";
         deleting: "deleting";
-        deleted: "deleted";
     }>;
     originalName: z.ZodNullable<z.ZodString>;
     contentType: z.ZodNullable<z.ZodString>;
@@ -147,12 +147,12 @@ export declare const storageCompleteResponse: import("./contract.ts").Contract<z
         }>;
         status: z.ZodEnum<{
             failed: "failed";
+            deleted: "deleted";
             initiated: "initiated";
             uploading: "uploading";
             validating: "validating";
             active: "active";
             deleting: "deleting";
-            deleted: "deleted";
         }>;
         originalName: z.ZodNullable<z.ZodString>;
         contentType: z.ZodNullable<z.ZodString>;
@@ -172,8 +172,8 @@ export type StorageDownloadResponse = z.output<typeof storageDownloadResponse.ex
 export declare const storageDeleteResponse: import("./contract.ts").Contract<z.ZodObject<{
     fileId: z.ZodUUID;
     status: z.ZodEnum<{
-        deleting: "deleting";
         deleted: "deleted";
+        deleting: "deleting";
     }>;
 }, z.core.$strip>>;
 export type StorageDeleteResponse = z.output<typeof storageDeleteResponse.exact>;

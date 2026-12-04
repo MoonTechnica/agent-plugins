@@ -52,8 +52,8 @@ export declare const USER_INVITATION_STATUSES: readonly ["pending", "expired"];
 export declare const userInvitation: import("./contract.ts").Contract<z.ZodObject<{
     invitationId: z.ZodUUID;
     status: z.ZodEnum<{
-        pending: "pending";
         expired: "expired";
+        pending: "pending";
     }>;
     invitee: z.ZodNullable<z.ZodString>;
     appSlug: z.ZodNullable<z.ZodString>;
@@ -65,8 +65,8 @@ export declare const userInvitationsResponse: import("./contract.ts").Contract<z
     invitations: z.ZodArray<z.ZodObject<{
         invitationId: z.ZodUUID;
         status: z.ZodEnum<{
-            pending: "pending";
             expired: "expired";
+            pending: "pending";
         }>;
         invitee: z.ZodNullable<z.ZodString>;
         appSlug: z.ZodNullable<z.ZodString>;

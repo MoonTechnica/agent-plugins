@@ -20,8 +20,8 @@ export declare const originWorkerMetaSchema: z.ZodObject<{
         status: z.ZodLiteral<"active">;
         projectId: z.ZodUUID;
         environment: z.ZodEnum<{
-            main: "main";
             session: "session";
+            main: "main";
             prod: "prod";
         }>;
         environmentId: z.ZodUUID;

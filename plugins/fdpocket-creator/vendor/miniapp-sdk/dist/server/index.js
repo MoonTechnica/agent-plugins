@@ -1,5 +1,6 @@
 import "../zod-jitless.js";
 import { ACT_AS_HEADER, JOB_LEASE_HEADER, notificationSendRequestSchema, notificationSendResponse, RUN_CONTEXT_HEADER, SERVICE_CREDENTIAL_PATTERN, serviceTokenResponse, } from '@workspace/project-protocol';
+import { createAgent } from "../agent/client.js";
 import { createAi } from "../ai/client.js";
 import { createConnectionReader } from "../connections/client.js";
 import { createDbClient } from "../db/client.js";
@@ -67,6 +68,11 @@ export function createServerClient(options) {
             },
         });
     }
+    /** サーバーの agent（Realtime が無いので watch は持たない） */
+    function serverAgent(transport) {
+        const { run, start, get, cancel, deleteSession } = createAgent(transport, base, null);
+        return { run, start, get, cancel, deleteSession };
+    }
     function dataClient(transport = serviceTransport()) {
         return {
             db: createDbClient(transport),
@@ -106,6 +112,7 @@ export function createServerClient(options) {
                 ai: createAi(transport, base),
                 jobs: createJobs((path, body) => transport.send(path, { method: 'POST', body })),
                 python: createPython(transport),
+                agent: serverAgent(transport),
             };
         },
         forJob(event) {
@@ -130,10 +137,11 @@ export function createServerClient(options) {
                 },
                 ai: { openai, embed, transcribe, speak, rerank },
                 python: createPython(transport),
+                agent: serverAgent(transport),
             };
         },
     };
 }
-/** onFinish で届いたジョブの payload を確かめる（python-backend.md §4.2） */
-export { pythonRunFinished } from '@workspace/project-protocol';
+/** onFinish で届いたジョブの payload を確かめる（python-backend.md §4.2・project-agent.md §3.3） */
+export { agentRunFinished, pythonRunFinished } from '@workspace/project-protocol';
 export { SdkError } from "../errors.js";

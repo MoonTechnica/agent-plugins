@@ -1,5 +1,7 @@
 import './zod-jitless.ts';
 export type { AiFinishReason, PlatformProfile, WireSdkErrorCode as SdkErrorCode, WireSession as Session, } from '@workspace/project-protocol';
+export type { Agent, AgentRunInput, AgentRunPromise, AgentRunResult, AgentRunView, AgentStartInput, AgentWatchOptions, } from './agent/client.ts';
+export type { AgentActivity, AgentEvent, AgentMessage, AgentRun, AgentRunState, } from './agent/state.ts';
 export type { Ai, AiChatInput, AiTurnResult, OpenAiCompatible } from './ai/client.ts';
 export { apiPath } from './api-path.ts';
 export { type Auth, type ClientOptions, createClient, type HostWindow, type ProjectClient, } from './client.ts';

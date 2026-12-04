@@ -14611,6 +14611,7 @@ var REALTIME_LIMITS = {
   recoveryMs: 3e4,
   retentionMs: 60 * 60 * 1e3
 };
+var AGENT_REALTIME_CHANNEL = "agent";
 var name = external_exports.string().regex(/^[a-z][A-Za-z0-9_]{0,63}$/);
 var field = external_exports.string().regex(/^[A-Za-z][A-Za-z0-9_]{0,63}$/);
 var scalar = external_exports.union([external_exports.string().max(1024), external_exports.number().finite(), external_exports.boolean(), external_exports.null()]);
@@ -14672,6 +14673,7 @@ var MAX_FRAME_BYTES = REALTIME_LIMITS.frameBytes;
 var MAX_BROADCAST_BYTES = REALTIME_LIMITS.broadcastBytes;
 var MAX_PRESENCE_BYTES = REALTIME_LIMITS.presenceBytes;
 var HEARTBEAT_TIMEOUT = REALTIME_LIMITS.timeoutMs;
+var AGENT_AUTHORIZATION_TTL = REALTIME_LIMITS.heartbeatMs;
 function isForbidden(error51) {
   return error51 !== null && typeof error51 === "object" && "code" in error51 && error51.code === "FORBIDDEN";
 }
@@ -14693,6 +14695,22 @@ async function checked(response) {
         code: response.status === 429 ? "REALTIME_CAPACITY" : "GATEWAY_UNAVAILABLE"
       }
     );
+}
+function publishedMessages(body) {
+  let value;
+  try {
+    value = JSON.parse(body);
+  } catch {
+    console.warn("realtime_publish_invalid_json");
+    return null;
+  }
+  const messages = value?.messages;
+  if (!Array.isArray(messages) || !messages.length) return null;
+  for (const message of messages) {
+    if (!message || typeof message !== "object" || typeof message.event !== "string" || !("payload" in message) || new TextEncoder().encode(JSON.stringify(message)).byteLength > MAX_BROADCAST_BYTES)
+      return null;
+  }
+  return messages;
 }
 function realtimeSocket(request2, env) {
   const url2 = new URL(request2.url);
@@ -14775,6 +14793,11 @@ function createRealtimeRoom(resolve) {
         });
         await this.schedule();
         return new Response(null, { status: 201 });
+      }
+      if (path === "/publish" && req.method === "POST") {
+        const messages = publishedMessages(await req.text());
+        if (!messages) return new Response(null, { status: 400 });
+        return this.run(() => this.publish(messages));
       }
       if (path === "/wake" && req.method === "POST") {
         const active = await this.run(() => this.drain());
@@ -14874,6 +14897,7 @@ function createRealtimeRoom(resolve) {
             cursor: initial.cursor,
             state: initial.state,
             lastSeen: Date.now(),
+            authorizedAt: Date.now(),
             window: Date.now(),
             sends: 0,
             tracks: 0
@@ -14965,6 +14989,7 @@ function createRealtimeRoom(resolve) {
           await this.syncPresence(true);
         } else if (frame.type === "heartbeat") {
           await this.callbacks().authorize(connection.session, "join");
+          connection.authorizedAt = Date.now();
           await this.save(socket, connection);
         } else throw Object.assign(new Error("command"), { code: "FORBIDDEN" });
         this.emit(socket, "ack", { status: "ok" }, ref);
@@ -14974,18 +14999,22 @@ function createRealtimeRoom(resolve) {
       }
     }
     async budget(connection, payload, presence = false) {
+      if (!await this.spend(connection.session.scope, payload, 1, presence))
+        throw Object.assign(new Error("rate"), { code: "RATE_LIMITED" });
+    }
+    /** room（毎秒 20 操作）と環境（dispatcher）の上限。超えたら false（その操作は捨てる） */
+    async spend(scope, payload, messages, presence = false) {
       const allowed = await this.ctx.storage.transaction(async (storage) => {
         const second = Math.floor(Date.now() / 1e3);
         const previous = await storage.get(
           "room-budget"
         );
-        const count = previous?.second === second ? previous.count + 1 : 1;
+        const count = (previous?.second === second ? previous.count : 0) + messages;
         if (count > REALTIME_LIMITS.roomMessagesPerSecond) return false;
         await storage.put("room-budget", { second, count });
         return true;
       });
-      if (!allowed)
-        throw Object.assign(new Error("room rate"), { code: "RATE_LIMITED" });
+      if (!allowed) return false;
       const fanout = this.ctx.getWebSockets().length;
       let size = new TextEncoder().encode(JSON.stringify(payload)).byteLength;
       if (presence) {
@@ -14994,20 +15023,67 @@ function createRealtimeRoom(resolve) {
             size += new TextEncoder().encode(JSON.stringify(value.presence)).byteLength + 128;
         }
       }
-      const response = await stub(
-        this.env.REALTIME_DISPATCHERS,
-        connection.session.scope
-      ).fetch(
-        request("/budget", { messages: 1, fanout, bytes: size * fanout })
+      const response = await stub(this.env.REALTIME_DISPATCHERS, scope).fetch(
+        request("/budget", {
+          messages,
+          fanout: fanout * messages,
+          bytes: size * fanout
+        })
       );
-      if (response.status === 429)
-        throw Object.assign(new Error("environment rate"), {
-          code: "RATE_LIMITED"
-        });
+      if (response.status === 429) return false;
       await checked(response);
+      return true;
+    }
+    /**
+     * Platform からの Broadcast: 送り手の socket が無いので self・ブロックの判定は無い。受け手ごとに今の read 認可を通し、
+     * 通らない受け手には配らない（socket は閉じない。次の heartbeat が確かめ直す）。
+     * `agent` channel だけは、AGENT_AUTHORIZATION_TTL 以内に通った認可を使い、配るたびには確かめない
+     */
+    async publish(messages) {
+      const receivers = [];
+      for (const socket of this.ctx.getWebSockets()) {
+        const connection = await this.connection(socket);
+        if (connection) receivers.push({ socket, connection });
+      }
+      const first = receivers[0];
+      if (!first) return new Response(null, { status: 204 });
+      if (!await this.spend(
+        first.connection.session.scope,
+        messages,
+        messages.length
+      ))
+        return new Response(null, { status: 429 });
+      let delivered = 0;
+      const now = Date.now();
+      for (const { socket, connection } of receivers) {
+        try {
+          const agent = connection.session.request.channel === AGENT_REALTIME_CHANNEL;
+          if (!agent || now - (connection.authorizedAt ?? 0) >= AGENT_AUTHORIZATION_TTL) {
+            await this.callbacks().authorize(
+              connection.session,
+              "broadcastReceive"
+            );
+            if (agent) {
+              connection.authorizedAt = now;
+              await this.save(socket, connection);
+            }
+          }
+          for (const message of messages)
+            this.emit(socket, "broadcast", message);
+          delivered++;
+        } catch (error51) {
+          if (isForbidden(error51))
+            console.warn("realtime_publish_delivery_denied", {
+              code: "FORBIDDEN"
+            });
+          else await this.fail(socket, void 0, error51);
+        }
+      }
+      return Response.json({ delivered });
     }
     async presence(recipient) {
-      if (recipient.session.request.channel === "changes") return {};
+      if (recipient.session.request.channel === "changes" || recipient.session.request.channel === AGENT_REALTIME_CHANNEL)
+        return {};
       try {
         await this.callbacks().authorize(recipient.session, "presenceRead");
       } catch (error51) {

@@ -1,6 +1,7 @@
 import './zod-jitless.ts';
 import { type WireSession as Session } from '@workspace/project-protocol';
 import type { SchemaDef } from '@zenstackhq/schema';
+import { type Agent } from './agent/client.ts';
 import { type Ai } from './ai/client.ts';
 import { type Connections } from './connections/client.ts';
 import type { DbClient } from './db/types.ts';
@@ -87,6 +88,11 @@ export interface ProjectClient<S extends SchemaDef = SchemaDef> {
     readonly ai: Ai;
     /** python の App のタスク（GPU の AI 処理など。費用は本人。python-backend.md §4.2） */
     readonly python: Python;
+    /**
+     * Managed Agent（`project.yaml` の `agents`。費用は本人。project-agent.md §3）。同期は `run`（SSE）、
+     * バックグラウンドは `start` + `watch`（Realtime の `agent` channel）
+     */
+    readonly agent: Agent;
     /** Gateway の URL（`./react` が ZenStack のフックの endpoint に使う） */
     readonly gateway: string;
     /** 認証付きの fetch（ZenStack の TanStack Query フックの `fetch` に渡す）。失敗は `SdkError` を投げる */
