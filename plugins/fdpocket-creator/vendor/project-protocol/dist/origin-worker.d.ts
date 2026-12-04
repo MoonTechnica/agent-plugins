@@ -10,7 +10,6 @@ import { z } from 'zod';
  * 組み立てはここだけ。Python（`static_assets_gateway.origin_worker_name`）・SQL は同じ規則をテストで照合する。
  */
 export declare function originWorkerName(label: string): string | null;
-/** Worker の中の meta（配信の判断に要る情報。DB の resolve と listing の写し） */
 export declare const ORIGIN_WORKER_META_PATH = "/_platform/meta.json";
 /** 版のファイルの Worker 内のパス。版を前に付けるので、上書き後に古い版のパスは 404 になる */
 export declare function originWorkerAssetPath(versionId: string, path: string): string;

@@ -20,8 +20,13 @@ export function originWorkerName(label) {
     const environment = parsed.environment.kind === 'main' ? '--main' : '';
     return `o-${parsed.originId}${app}${environment}`;
 }
-/** Worker の中の meta（配信の判断に要る情報。DB の resolve と listing の写し） */
-export const ORIGIN_WORKER_META_PATH = '/_platform/meta.json';
+/**
+ * Worker の中の meta（配信の判断に要る情報。DB の resolve と listing の写し）。
+ * 文字列は export の行に書かない: Edge Functions へ写したとき、Supabase CLI が export 行の引用符の中身を
+ * import のパスとみなし、拡張子付きの絶対パスを読もうとして配備が落ちる（edge-bundle.test.ts）。
+ */
+const META_PATH = '/_platform/meta.json';
+export const ORIGIN_WORKER_META_PATH = META_PATH;
 const VERSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** 版のファイルの Worker 内のパス。版を前に付けるので、上書き後に古い版のパスは 404 になる */
 export function originWorkerAssetPath(versionId, path) {
