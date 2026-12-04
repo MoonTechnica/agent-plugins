@@ -309512,6 +309512,8 @@ async function callTool(mcp2, tool2, args, timeoutMs, signal) {
   }
 }
 var BUSY_INTERVAL_MS = 5000;
+var HEARTBEAT_INTERVAL_MS = 5 * 60000;
+var HEARTBEAT_RETRY_MS = [5000, 1e4, 20000];
 async function requestConnection(mcp2, args, timeoutMs, signal, wait) {
   const now2 = wait?.now ?? Date.now;
   const sleep = wait?.sleep ?? ((ms) => new Promise((r2) => setTimeout(r2, ms)));
@@ -309537,7 +309539,6 @@ async function connectSession(options2) {
   let closed = false;
   let lost = false;
   let heartbeat;
-  let ticking = false;
   const call = async (tool2, args, signal) => {
     if (closed || lost)
       throw new DevError("Session connection is closed");
@@ -309553,7 +309554,7 @@ async function connectSession(options2) {
   };
   const stopHeartbeat = () => {
     if (heartbeat !== undefined) {
-      clearInterval(heartbeat);
+      clearTimeout(heartbeat);
       heartbeat = undefined;
     }
   };
@@ -309572,23 +309573,34 @@ async function connectSession(options2) {
     startHeartbeat(onLost) {
       if (closed || lost || heartbeat !== undefined)
         throw new DevError("Session heartbeat is unavailable");
-      heartbeat = setInterval(() => {
-        if (ticking || closed)
-          return;
-        ticking = true;
-        ensure().catch(() => {
-          if (closed || lost)
-            return;
-          lost = true;
-          console.error("[kit connect] session heartbeat failed");
-          stopHeartbeat();
-          lifetime.abort();
-          onLost();
-        }).finally(() => {
-          ticking = false;
-        });
-      }, 300000);
-      heartbeat.unref();
+      const schedule = (delay, retries) => {
+        const attempt = setTimeout(() => {
+          ensure().then(() => {
+            if (heartbeat === attempt)
+              schedule(HEARTBEAT_INTERVAL_MS, 0);
+          }, (error212) => {
+            if (heartbeat !== attempt)
+              return;
+            const refused = error212 instanceof McpAuthError || error212 instanceof McpToolError && (error212.code === "FORBIDDEN" || error212.code === "NOT_FOUND");
+            const retryAfter = HEARTBEAT_RETRY_MS[retries];
+            if (!refused && retryAfter !== undefined) {
+              console.warn("[kit connect] session heartbeat failed; retrying", {
+                retryAfterMs: retryAfter
+              });
+              schedule(retryAfter, retries + 1);
+              return;
+            }
+            console.error(refused ? "[kit connect] session renewal was refused; reconnect this session" : "[kit connect] session heartbeat failed after retries; reconnect this session");
+            lost = true;
+            stopHeartbeat();
+            lifetime.abort();
+            onLost();
+          });
+        }, delay);
+        heartbeat = attempt;
+        attempt.unref();
+      };
+      schedule(HEARTBEAT_INTERVAL_MS, 0);
       return stopHeartbeat;
     },
     async close() {
@@ -312370,11 +312382,13 @@ async function assertNoDevVarsInHistory(git, root, tip, base) {
 }
 
 // frontend/packages/miniapp-kit/src/dev/watcher.ts
+init_src();
 init_runtime2();
 import { watch as watchFiles } from "node:fs";
 import { relative as relative4, sep as sep2 } from "node:path";
 
 // frontend/packages/miniapp-kit/src/dev/watcher-build.ts
+init_src();
 init_src2();
 init_pack();
 import { createHash as createHash14 } from "node:crypto";
@@ -312627,7 +312641,7 @@ async function prepareSessionChanges(options2, changes, signal, baseline = { rev
       builds.push(pythonEvent(root, appSlug, manifest2));
       continue;
     }
-    if (app.kind !== "api" && app.kind !== "jobs" || !changes.allWorkers && !changes.apps.has(appSlug))
+    if (!isWorkerAppKind(app.kind) || !changes.allWorkers && !changes.apps.has(appSlug))
       continue;
     signal.throwIfAborted();
     builds.push(workerEvent(root, appSlug, app.kind, manifest2));
@@ -312691,6 +312705,8 @@ init_src();
 init_zod2();
 var JOB_POLL_MS = 300;
 var JOB_POLL_MAX_MS = 2000;
+var ERROR_BODY_MAX_BYTES = 4096;
+var errorEnvelope = exports_external2.object({ detail: exports_external2.object({ code: exports_external2.string() }) });
 var jobSchema = exports_external2.object({
   id: exports_external2.uuid(),
   status: exports_external2.enum(["uploading", "pending", "running", "done", "failed", "replan"]),
@@ -312712,7 +312728,7 @@ class SyncFailure extends Error {
   }
 }
 function createSessionSyncTransport(url5, key, request2, signal) {
-  const call = async (path, method = "GET", body2) => {
+  const call = async (operation, path, method = "GET", body2) => {
     let response;
     try {
       response = await request2(`${url5}${path}`, {
@@ -312729,10 +312745,9 @@ function createSessionSyncTransport(url5, key, request2, signal) {
     } catch (error212) {
       if (signal.aborted)
         throw error212;
-      console.error("Live synchronization network request failed");
-      throw new SyncFailure("Live synchronization network request failed", true);
+      throw new SyncFailure(`Live synchronization could not ${operation} (network request failed)`, true);
     }
-    await requireResponse(response);
+    await requireResponse(response, operation);
     return response;
   };
   const parseJob = async (response) => {
@@ -312744,10 +312759,10 @@ function createSessionSyncTransport(url5, key, request2, signal) {
   };
   return {
     async report(report2) {
-      await call("/failure", "POST", JSON.stringify(report2));
+      await call("report a sync diagnostic", "/failure", "POST", JSON.stringify(report2));
     },
     async context() {
-      const value2 = await (await call("/context")).json();
+      const value2 = await (await call("read the session baseline", "/context")).json();
       if (!value2 || typeof value2 !== "object" || !("revision" in value2) || value2.revision !== null && typeof value2.revision !== "string" || !("schemaSql" in value2) || typeof value2.schemaSql !== "string" || "initializationId" in value2 && value2.initializationId !== null && !exports_external2.uuid().safeParse(value2.initializationId).success)
         throw new SyncFailure("Live synchronization baseline is invalid", false);
       return {
@@ -312761,7 +312776,7 @@ function createSessionSyncTransport(url5, key, request2, signal) {
       const max2 = event.notification.kind === "worker" ? SESSION_LIVE_WORKER_MAX_BYTES : SESSION_LIVE_SOURCE_MAX_BYTES;
       if (Buffer.byteLength(body2) > SESSION_LIVE_METADATA_MAX_BYTES || (event.bundle?.byteLength ?? 0) > max2)
         throw new SyncFailure("Live synchronization exceeds the payload limit", false);
-      let job = await parseJob(await call("", "POST", body2));
+      let job = await parseJob(await call("submit changes", "", "POST", body2));
       if (job.status === "uploading") {
         const uploadUrl = job.uploadUrl;
         if (!event.bundle || typeof uploadUrl !== "string" || !URL.canParse(uploadUrl) || new URL(uploadUrl).protocol !== "https:" || new URL(uploadUrl).username || new URL(uploadUrl).password)
@@ -312785,29 +312800,60 @@ function createSessionSyncTransport(url5, key, request2, signal) {
           throw new SyncFailure("Live source upload network request failed", true);
         }
         if (response.status !== 409)
-          await requireResponse(response, true);
-        job = await parseJob(await call(`/${job.id}/uploaded`, "POST", "{}"));
+          await requireResponse(response, "upload source", true);
+        job = await parseJob(await call("verify the source upload", `/${job.id}/uploaded`, "POST", "{}"));
+      }
+      if (job.status === "failed" && !safeCode(job.errorCode)) {
+        job = await parseJob(await call("read the job status", `/${job.id}`));
       }
       for (let delay = JOB_POLL_MS;job.status === "pending" || job.status === "running"; delay = Math.min(delay * 1.5, JOB_POLL_MAX_MS)) {
         await wait(delay, signal);
-        job = await parseJob(await call(`/${job.id}`));
+        job = await parseJob(await call("read the job status", `/${job.id}`));
       }
       if (job.status === "replan" || job.status === "failed" && job.errorCode === "INITIALIZATION_CHANGED")
-        throw new SyncFailure("The session environment changed; planning the latest source again", true, false, undefined, true);
+        throw new SyncFailure(`The session environment changed (${safeCode(job.errorCode) ?? "BASE_REVISION"}); planning the latest source again`, true, false, undefined, true);
       if (job.status !== "done")
-        throw new SyncFailure(`Live synchronization failed (${safeCode(job.errorCode)})`, false);
+        throw new SyncFailure(`Live synchronization job ${job.id} failed (${safeCode(job.errorCode) ?? "EXECUTION_FAILED"})`, false);
     }
   };
 }
 function safeCode(value2) {
-  return typeof value2 === "string" && /^[A-Z0-9_]{1,80}$/.test(value2) ? value2 : "EXECUTION_FAILED";
+  return typeof value2 === "string" && /^[A-Z0-9_]{1,80}$/.test(value2) ? value2 : undefined;
 }
-async function requireResponse(response, upload = false) {
+async function platformErrorCode(response) {
+  const reader = response.body?.getReader();
+  if (!reader)
+    return;
+  const chunks = [];
+  let bytes3 = 0;
+  try {
+    for (;; ) {
+      const { done, value: value2 } = await reader.read();
+      if (done)
+        break;
+      bytes3 += value2.byteLength;
+      if (bytes3 > ERROR_BODY_MAX_BYTES) {
+        await reader.cancel();
+        return;
+      }
+      chunks.push(value2);
+    }
+    const parsed = errorEnvelope.safeParse(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+    return parsed.success ? safeCode(parsed.data.detail.code) : undefined;
+  } catch {
+    return;
+  } finally {
+    reader.releaseLock();
+  }
+}
+async function requireResponse(response, operation, upload = false) {
   if (response.ok)
     return;
+  const code = upload ? undefined : await platformErrorCode(response);
   const unauthorized = response.status === 401 || response.status === 403;
   const seconds = Number(response.headers.get("Retry-After"));
-  throw new SyncFailure(`Live synchronization request was rejected (HTTP ${response.status})`, response.status === 429 || response.status >= 500 || upload && unauthorized, unauthorized && !upload, seconds > 0 ? Math.min(seconds * 1000, 60000) : undefined);
+  const replan = response.status === 409 && code === "BASE_REVISION";
+  throw new SyncFailure(`Live synchronization could not ${operation} (HTTP ${response.status}${code ? `, ${code}` : ""})`, replan || response.status === 429 || response.status >= 500 || upload && unauthorized, unauthorized && !upload, seconds > 0 ? Math.min(seconds * 1000, 60000) : undefined, replan);
 }
 function wait(ms, signal) {
   return new Promise((resolve3, reject) => {
@@ -312898,11 +312944,11 @@ async function startSessionWatcher(options2) {
       console.error("Live failure report failed:", error212 instanceof Error ? error212.message : error212);
     }
   };
-  const retryLater = (event, delay) => {
+  const retryLater = (event, delay, detail) => {
     emit({
       ...context(event),
       status: "retrying",
-      message: "Live synchronization failed; retrying the latest changes",
+      message: `${detail}; retrying the latest changes`,
       retryAfterMs: delay
     });
     clearTimeout(retry);
@@ -312931,7 +312977,7 @@ async function startSessionWatcher(options2) {
             if (id === "schema")
               continue;
             const app = apps[id.slice(id.indexOf(":") + 1)];
-            if (!app || (id.startsWith("python:") ? app.kind !== "python" : app.kind !== "api" && app.kind !== "jobs"))
+            if (!app || (id.startsWith("python:") ? app.kind !== "python" : !isWorkerAppKind(app.kind)))
               pending.delete(id);
           }
         }
@@ -312939,6 +312985,13 @@ async function startSessionWatcher(options2) {
           pending.set(eventKey(event), event);
         await report2("prepare", "build");
       } catch (error212) {
+        if (closed)
+          return;
+        changes.schema ||= current.schema;
+        changes.samples ||= current.samples === true;
+        changes.allWorkers ||= current.allWorkers;
+        for (const app of current.apps)
+          changes.apps.add(app);
         if (error212 instanceof SyncFailure) {
           console.error("Live baseline request failed:", error212.message);
           if (error212.revoked) {
@@ -312947,12 +313000,6 @@ async function startSessionWatcher(options2) {
             return;
           }
           if (error212.retryable) {
-            changes = {
-              schema: changes.schema || current.schema,
-              samples: changes.samples || current.samples,
-              allWorkers: changes.allWorkers || current.allWorkers,
-              apps: new Set([...changes.apps, ...current.apps])
-            };
             requested = true;
             clearTimeout(retry);
             retry = setTimeout(() => {
@@ -312970,14 +313017,12 @@ async function startSessionWatcher(options2) {
         }
         const detail = preparationDiagnostic(error212, [key, options2.live.token]);
         console.error("Live source preparation failed:", detail);
-        if (!closed) {
-          emit({
-            status: "error",
-            kind: "schema",
-            message: `Live changes could not be prepared: ${detail}`
-          });
-          await report2("prepare", "build", detail);
-        }
+        emit({
+          status: "error",
+          kind: "schema",
+          message: `Live changes could not be prepared: ${detail}`
+        });
+        await report2("prepare", "build", detail);
         return;
       }
     }
@@ -313013,12 +313058,13 @@ async function startSessionWatcher(options2) {
       } catch (error212) {
         if (closed)
           return;
-        console.error("Live synchronization failed:", error212 instanceof SyncFailure ? error212.message : "Network request failed");
+        const detail = error212 instanceof SyncFailure ? error212.message : "Invalid synchronization response";
+        console.error("Live synchronization failed:", detail);
         if (error212 instanceof SyncFailure && error212.revoked) {
           emit({
             ...context(event),
             status: "stopped",
-            message: "Live synchronization authorization expired; reconnect this session"
+            message: `${detail}; reconnect this session`
           });
           stop();
           return;
@@ -313050,7 +313096,7 @@ async function startSessionWatcher(options2) {
           continue;
         }
         failures += 1;
-        retryLater(event, error212 instanceof SyncFailure && error212.delay ? error212.delay : Math.min(30000, 1000 * 2 ** Math.min(failures - 1, 5)));
+        retryLater(event, error212 instanceof SyncFailure && error212.delay ? error212.delay : Math.min(30000, 1000 * 2 ** Math.min(failures - 1, 5)), detail);
         return;
       }
     }
@@ -313079,14 +313125,15 @@ async function startSessionWatcher(options2) {
     if (closed)
       return;
     watcher?.close();
+    watcher = undefined;
     watchFailures += 1;
-    const detail = error212 instanceof Error ? error212.message : "unknown error";
+    const detail = preparationDiagnostic(error212, [key, options2.live.token]);
     console.error("Live file watching failed:", detail);
     if (watchFailures > MAX_WATCH_RESTARTS) {
       emit({
         status: "stopped",
         kind: "schema",
-        message: "Live file watching stopped; reconnect this session"
+        message: `Live file watching stopped (${detail}); reconnect this session`
       });
       report2("watch", "sync", `File watching failed ${watchFailures} times: ${detail}`).then(stop);
       return;
@@ -313095,7 +313142,7 @@ async function startSessionWatcher(options2) {
     emit({
       status: "retrying",
       kind: "schema",
-      message: "Live file watching failed; watching again",
+      message: `Live file watching failed (${detail}); watching again`,
       retryAfterMs: delay
     });
     clearTimeout(restartWatch);
@@ -313103,13 +313150,23 @@ async function startSessionWatcher(options2) {
       restartWatch = undefined;
       if (closed)
         return;
-      watcher = (options2.watch ?? watchRoot)(options2.root, changed, watchAgain);
-      changed(null);
+      if (openWatch())
+        changed(null);
     }, delay);
   };
-  watcher = (options2.watch ?? watchRoot)(options2.root, changed, watchAgain);
-  requested = true;
-  launch();
+  const openWatch = () => {
+    try {
+      watcher = (options2.watch ?? watchRoot)(options2.root, changed, watchAgain);
+      return true;
+    } catch (error212) {
+      watchAgain(error212);
+      return false;
+    }
+  };
+  if (openWatch()) {
+    requested = true;
+    launch();
+  }
   return {
     close: async () => {
       stop();
@@ -316503,6 +316560,7 @@ function agentsMd(kitRoot) {
     "## 目的と範囲",
     "",
     "- ここでの仕事はミニアプリを作ることだけ。作業ディレクトリの外のファイルは触らない。",
+    "- FDPocket 本体、配布 Kit、SDK の不具合が疑わしいときは、失敗した操作、工程、エラーコード、再現手順を報告する。本体の修正や配備はこの作業の範囲外。",
     "- ほかのホスティングへのデプロイ・ネイティブアプリ・Platform の外で動くサーバーは作らない（ミニアプリは Platform の Gateway の中だけで動く）。",
     "  `<kit>/profile/spec.md` の §0 で利用者の要望に合う機能を探し、該当する契約と Skill を読む。npm の依存は `$fdpocket-app-dependencies` の基準で調べてから足す。",
     "- main への取り込み（`adopt_branch`）と公開（`publish_project`）は MCP からできる（取り込みは編集者 = write 以上、公開はオーナーと管理者だけ）。呼ぶ前に `$fdpocket-release` の必須チェックをすべて行い、結果を報告して利用者の明示的な了承を得る（省略しない）。",

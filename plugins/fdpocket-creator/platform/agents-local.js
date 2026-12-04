@@ -63325,6 +63325,15 @@ var SDK_ERROR_CODES = [
   "CONTRACT_UNSUPPORTED"
 ];
 var sdkErrorCode = contract((o) => o.enum(SDK_ERROR_CODES));
+var RETRYABLE = /* @__PURE__ */ new Set([
+  "REALTIME_CAPACITY",
+  "CONFLICT",
+  "RATE_LIMITED",
+  "GATEWAY_UNAVAILABLE"
+]);
+function isRetryable(code) {
+  return RETRYABLE.has(code);
+}
 var errorResponse = contract(
   (o) => o.object({
     error: o.object({
@@ -70631,10 +70640,12 @@ function createAgentViewProjector(options2) {
 
 // frontend/packages/project-agent/src/mcp-tools.ts
 var AgentToolTransportError = class extends Error {
-  constructor(message, options2) {
+  constructor(message, retryable = false, options2) {
     super(message, options2);
+    this.retryable = retryable;
     this.name = "AgentToolTransportError";
   }
+  retryable;
 };
 var TOKEN_REFRESH_MARGIN_MS = 6e4;
 var MCP_URL = "https://mcp.internal/mcp";
@@ -70648,14 +70659,20 @@ function createMcpTools(options2) {
     held = await options2.access();
     return held;
   }
-  function transportError(message, cause) {
-    const error51 = new AgentToolTransportError(message, cause === void 0 ? void 0 : { cause });
+  function transportError(message, retryable = false, cause) {
+    const error51 = new AgentToolTransportError(message, retryable, { cause });
     console.error("agent mcp transport failed", { message });
     options2.onTransportError?.(error51);
     return error51;
   }
   async function rpc(method, params, signal) {
-    const access = await currentAccess();
+    let access;
+    try {
+      access = await currentAccess();
+    } catch (error51) {
+      const retryable = error51 instanceof Error && ("overloaded" in error51 && error51.overloaded === true || "retryable" in error51 && error51.retryable === true || "code" in error51 && typeof error51.code === "string" && isRetryable(error51.code));
+      throw transportError("could not obtain an MCP tool token", retryable, error51);
+    }
     const id = `agent-${++nextId}`;
     const request2 = new Request(MCP_URL, {
       method: "POST",
@@ -70669,25 +70686,31 @@ function createMcpTools(options2) {
       ...signal ? { signal } : {}
     });
     let response;
+    let text;
     try {
       response = await options2.send(access, request2);
+      text = response.ok ? await response.text() : "";
     } catch (error51) {
-      throw transportError(`mcp ${method} could not be sent`, error51);
+      signal?.throwIfAborted();
+      throw transportError(`MCP ${method} did not return a readable response`, true, error51);
     }
-    if (!response.ok) throw transportError(`mcp ${method} returned HTTP ${response.status}`);
-    const text = await response.text();
+    if (!response.ok)
+      throw transportError(
+        `MCP ${method} returned HTTP ${response.status}`,
+        response.status === 429 || response.status >= 500
+      );
     const payloads = response.headers.get("content-type")?.includes("text/event-stream") ? text.split("\n").filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()) : [text];
     for (const payload of payloads.reverse()) {
       let parsed;
       try {
         parsed = JSON.parse(payload);
       } catch (error51) {
-        throw transportError(`mcp ${method} returned a response that is not JSON`, error51);
+        throw transportError(`MCP ${method} returned a response that is not JSON`, false, error51);
       }
       if (parsed && typeof parsed === "object" && parsed.id === id)
         return parsed;
     }
-    throw transportError(`mcp ${method} returned no response to the request`);
+    throw transportError(`MCP ${method} returned no response to the request`);
   }
   function allowed(tool) {
     const { declared } = options2;
@@ -70697,10 +70720,9 @@ function createMcpTools(options2) {
   }
   async function load() {
     const response = await rpc("tools/list", {});
-    if (response.error)
-      throw transportError(`mcp tools/list failed: ${response.error.message ?? "unknown error"}`);
+    if (response.error) throw transportError("MCP tools/list returned a JSON-RPC error");
     const wire = response.result?.tools;
-    if (!Array.isArray(wire)) throw transportError("mcp tools/list returned no tools");
+    if (!Array.isArray(wire)) throw transportError("MCP tools/list returned no tools");
     return wire.filter(allowed).map((tool) => ({
       name: tool.name,
       title: tool.annotations?.title ?? tool.title ?? tool.name,
@@ -70881,6 +70903,8 @@ var PI_MODEL = agentModel("declared");
 var TOOLS_EXTENSION = "fdpocket.mcp";
 var FLUSH_CHECK_MS = 50;
 var REPORT_RETRY_MS = 3e4;
+var STARTUP_RETRY_DELAYS_MS = [250, 1e3];
+var STARTUP_STEP_TIMEOUT_MS = 3e4;
 var FINAL = ["completed", "failed", "cancelled", "expired"];
 var ended = (status, code, message = null) => ({
   status,
@@ -70889,6 +70913,22 @@ var ended = (status, code, message = null) => ({
 var expiredOf = (row2) => ended("expired", row2.status === "accepted" ? "queue_timeout" : "deadline_exceeded");
 function messageOf2(error51) {
   return error51 instanceof Error ? error51.message : String(error51);
+}
+function startupTimedOut(error51) {
+  return error51 instanceof DOMException && error51.name === "TimeoutError";
+}
+function toolSetupFailure(error51) {
+  return ended(
+    "failed",
+    "tool_unavailable",
+    error51 instanceof AgentToolTransportError ? error51.message : startupTimedOut(error51) ? "MCP tool discovery timed out" : "MCP tool registration failed"
+  );
+}
+function retryableStartError(error51) {
+  if (!(error51 instanceof Error)) return false;
+  if ("retryable" in error51 && typeof error51.retryable === "boolean") return error51.retryable;
+  if ("code" in error51 && typeof error51.code === "string") return isRetryable(error51.code);
+  return true;
 }
 var AgentSession = class extends DurableObject {
   registry = createRegistry();
@@ -70904,7 +70944,18 @@ var AgentSession = class extends DurableObject {
         })
       );
       const running = this.#rows("status = 'running'")[0];
-      if (running) await this.#loadTools(running);
+      if (running && !running.cancel_requested && Date.now() < running.deadline_at) {
+        try {
+          await this.#loadTools(running);
+        } catch (error51) {
+          console.error("agent tool setup failed on restart", {
+            runId: running.run_id,
+            environmentId: running.environment_id,
+            error: messageOf2(error51)
+          });
+          this.#resumeFailure = { runId: running.run_id, ending: toolSetupFailure(error51) };
+        }
+      }
       return Harness.open(storage, { models, registry: this.registry, onWake }, context);
     },
     // maxTurns は run ごとに Gateway（`project_ai_begin_agent`）が数えて断る。Pi は上限の値で止めるだけ
@@ -70912,6 +70963,7 @@ var AgentSession = class extends DurableObject {
   });
   lifecycle = Lifecycle.install(this).use(this.harness);
   #tools = null;
+  #resumeFailure = null;
   #live = null;
   #loop = Promise.resolve();
   #watchers = /* @__PURE__ */ new Map();
@@ -70939,7 +70991,10 @@ var AgentSession = class extends DurableObject {
   /** 受付。runId で冪等（同じ run の 2 回目は何もしない） */
   async submit(run2) {
     await this.lifecycle.start();
-    if (this.#row(run2.runId)) return;
+    if (this.#row(run2.runId)) {
+      this.#drive();
+      return;
+    }
     const deadline = Date.parse(run2.deadlineAt);
     if (!Number.isFinite(deadline)) throw new Error("invalid deadlineAt");
     this.ctx.storage.sql.exec(
@@ -71071,24 +71126,29 @@ var AgentSession = class extends DurableObject {
     if (context.job.fn === "deadline") {
       const row2 = this.#row(runId);
       if (!row2 || FINAL.includes(row2.status)) return;
+      if (Date.now() < row2.deadline_at) return { rescheduleAt: row2.deadline_at };
       if (this.#liveOf(runId)) await this.#end(runId, expiredOf(row2));
       else await this.#close(this.#liveFor(row2), expiredOf(row2), null);
       return;
     }
     if (context.job.fn === "report") {
       const row2 = this.#row(runId);
-      if (!row2 || row2.reported) return;
-      return await this.#report(row2) ? void 0 : { rescheduleAt: Date.now() + REPORT_RETRY_MS };
+      if (!row2 || row2.reported || !FINAL.includes(row2.status)) return;
+      if (await this.#report(row2) === null) return { rescheduleAt: Date.now() + REPORT_RETRY_MS };
+      return;
     }
     console.error("unknown agent session job", { fn: context.job.fn });
   }
   // ---------- run を順に回す ----------
   #drive() {
-    this.#loop = this.#loop.then(() => this.#drain());
+    this.#loop = this.#loop.catch(() => void 0).then(() => this.#drain());
+    void this.#loop.catch((error51) => {
+      console.error("agent run queue could not advance", { error: messageOf2(error51) });
+    });
   }
   async #drain() {
     for (; ; ) {
-      const row2 = this.#rows("status in ('accepted', 'running')")[0];
+      const row2 = this.#rows("status = 'running'")[0] ?? this.#rows("status = 'accepted'")[0];
       if (!row2) return;
       await this.#run(row2);
     }
@@ -71105,6 +71165,7 @@ var AgentSession = class extends DurableObject {
         runId: row2.run_id
       }),
       batcher: createAgentEventBatcher({ runId: row2.run_id, startSeq: row2.seq }),
+      startup: new AbortController(),
       ending: null,
       sending: Promise.resolve()
     };
@@ -71113,46 +71174,85 @@ var AgentSession = class extends DurableObject {
     const fresh = row2.status === "accepted";
     const live = this.#liveFor(row2);
     const { target } = live;
-    if (row2.cancel_requested) return this.#close(live, ended("cancelled", "cancelled"), null);
-    if (Date.now() >= row2.deadline_at) return this.#close(live, expiredOf(row2), null);
     this.#live = live;
     let output = null;
+    let stage = "start";
+    let submitted = !fresh;
     try {
-      if (fresh) {
-        const deadline = Date.parse((await this.env.GATEWAY.agentStarted(target)).deadlineAt);
-        if (!Number.isFinite(deadline)) throw new Error("invalid deadlineAt");
-        this.ctx.storage.sql.exec(
-          "update fdpocket_agent_runs set status = 'running', deadline_at = ? where run_id = ?",
-          deadline,
-          row2.run_id
+      const resumeFailure = this.#resumeFailure;
+      if (resumeFailure?.runId === row2.run_id) this.#resumeFailure = null;
+      if (row2.cancel_requested) live.ending = ended("cancelled", "cancelled");
+      else if (Date.now() >= row2.deadline_at) live.ending = expiredOf(row2);
+      else if (resumeFailure?.runId === row2.run_id) live.ending = resumeFailure.ending;
+      if (fresh && !live.ending) {
+        const started = await this.#retryStartup(
+          row2,
+          "start",
+          () => this.env.GATEWAY.agentStarted(target),
+          retryableStartError
         );
-        row2.status = "running";
-        row2.deadline_at = deadline;
-        await this.#armDeadline(row2.run_id, deadline);
-        this.#emit(live, { type: "status", status: "running", error: null });
+        const deadline = Date.parse(started.deadlineAt);
+        if (!Number.isFinite(deadline)) throw new Error("invalid deadlineAt");
+        if (!live.ending && Date.now() < row2.deadline_at) {
+          this.ctx.storage.sql.exec(
+            "update fdpocket_agent_runs set status = 'running', deadline_at = ? where run_id = ?",
+            deadline,
+            row2.run_id
+          );
+          row2.status = "running";
+          row2.deadline_at = deadline;
+          await this.#armDeadline(row2.run_id, deadline);
+          this.#emit(live, { type: "status", status: "running", error: null });
+        }
       }
-      await this.#loadTools(row2);
-      await this.harness.submit(row2.input, {
-        operationId: row2.run_id,
-        entry: { kind: AGENT_INPUT_ENTRY_KIND, data: { runId: row2.run_id } }
-      });
-      const history = this.#project(live, { entries: await this.harness.messages(), docs: {} });
-      if (fresh) for (const event of history) this.#emit(live, event);
-      const result = await this.#follow(live);
-      for (const event of this.#project(live, {
-        entries: await this.harness.messages(),
-        docs: {}
-      }))
-        this.#emit(live, event);
-      const ending = result.status === "done" ? null : live.ending ?? endingOf(result);
-      if (!ending) output = result.text ?? "";
-      live.ending = ending ?? { status: "completed", error: null };
+      stage = "tools";
+      if (!live.ending && Date.now() < row2.deadline_at) await this.#loadTools(row2);
+      if (Date.now() >= row2.deadline_at) live.ending ??= expiredOf(row2);
+      stage = "runtime";
+      if (live.ending) {
+        if (submitted) {
+          await this.harness.abort({ operationId: row2.run_id });
+          this.#project(live, { entries: await this.harness.messages(), docs: {} });
+        }
+      } else {
+        submitted = true;
+        await this.harness.submit(row2.input, {
+          operationId: row2.run_id,
+          entry: { kind: AGENT_INPUT_ENTRY_KIND, data: { runId: row2.run_id } }
+        });
+        if (live.ending) await this.harness.abort({ operationId: row2.run_id });
+        const history = this.#project(live, { entries: await this.harness.messages(), docs: {} });
+        if (fresh) for (const event of history) this.#emit(live, event);
+        const result = await this.#follow(live);
+        for (const event of this.#project(live, {
+          entries: await this.harness.messages(),
+          docs: {}
+        }))
+          this.#emit(live, event);
+        const ending = live.ending ?? (result.status === "done" ? null : endingOf(result));
+        if (!ending) output = result.text ?? "";
+        live.ending = ending ?? { status: "completed", error: null };
+      }
     } catch (error51) {
       console.error("agent run failed in the session", {
         runId: row2.run_id,
+        environmentId: row2.environment_id,
+        stage,
         error: messageOf2(error51)
       });
-      live.ending ??= ended("failed", "runtime_error", "the agent runtime failed");
+      if (Date.now() >= row2.deadline_at) live.ending ??= expiredOf(row2);
+      live.ending ??= stage === "tools" ? toolSetupFailure(error51) : stage === "start" ? ended(
+        "failed",
+        "run_start_failed",
+        startupTimedOut(error51) ? "The agent ledger did not acknowledge startup in time" : "Could not start the run in the agent ledger"
+      ) : ended("failed", "runtime_error", "Could not execute the run in the agent session");
+      if (submitted)
+        await this.#end(row2.run_id, live.ending).catch((cause) => {
+          console.error("agent operation cleanup failed", {
+            runId: row2.run_id,
+            error: messageOf2(cause)
+          });
+        });
     }
     await this.#close(live, live.ending, output);
   }
@@ -71183,6 +71283,17 @@ var AgentSession = class extends DurableObject {
   /** run を閉じる: 残りを吐き出し、最後の状態を残し、台帳に報告して credits と終わりの status を送る */
   async #close(live, ending, output) {
     const { row: row2 } = live;
+    await this.lifecycle.jobs.push({
+      id: `report:${row2.run_id}`,
+      fn: "report",
+      time: Date.now() + REPORT_RETRY_MS,
+      payload: { runId: row2.run_id }
+    });
+    const current = this.#row(row2.run_id);
+    if (!current || FINAL.includes(current.status)) {
+      if (this.#live === live) this.#live = null;
+      return;
+    }
     for (const event of live.projector.close(
       ending.status === "completed" ? "succeeded" : ending.status === "failed" ? "failed" : "cancelled"
     ))
@@ -71197,13 +71308,20 @@ var AgentSession = class extends DurableObject {
       row2.run_id
     );
     const credits = await this.#report({ ...row2, status: ending.status, error: errorText(ending) });
-    if (credits !== null) this.#emit(live, { type: "credits", credits });
-    this.#emit(live, { type: "status", status: ending.status, error: ending.error });
-    this.#send(live, live.batcher.flush());
+    const now = Date.now();
+    const events = credits === null ? [] : live.batcher.push({ type: "credits", credits }, now);
+    events.push(
+      ...live.batcher.push({ type: "status", status: ending.status, error: ending.error }, now)
+    );
+    this.#send(live, events);
     await live.sending;
     if (this.#live === live) this.#live = null;
-    if (this.#tools?.runId === row2.run_id) this.#tools = null;
+    if (this.#tools?.runId === row2.run_id) {
+      this.#tools = null;
+      this.registry.uninstall({ name: TOOLS_EXTENSION });
+    }
     await this.lifecycle.jobs.cancel(`deadline:${row2.run_id}`);
+    if (credits !== null) await this.lifecycle.jobs.cancel(`report:${row2.run_id}`);
   }
   /** 期限の job（同じ id の push は置き換え） */
   async #armDeadline(runId, time3) {
@@ -71233,12 +71351,6 @@ var AgentSession = class extends DurableObject {
         runId: row2.run_id,
         error: messageOf2(cause)
       });
-      await this.lifecycle.jobs.push({
-        id: `report:${row2.run_id}`,
-        fn: "report",
-        time: Date.now() + REPORT_RETRY_MS,
-        payload: { runId: row2.run_id }
-      });
       return null;
     }
   }
@@ -71247,7 +71359,8 @@ var AgentSession = class extends DurableObject {
     const live = this.#liveOf(runId);
     if (!live) return;
     live.ending ??= ending;
-    await this.harness.abort();
+    live.startup.abort();
+    await this.harness.abort({ operationId: runId });
   }
   #refused(refusal) {
     const live = this.#live;
@@ -71262,6 +71375,38 @@ var AgentSession = class extends DurableObject {
     });
   }
   // ---------- 道具 ----------
+  async #retryStartup(row2, stage, operation, retryable) {
+    const startup = this.#liveOf(row2.run_id)?.startup.signal;
+    const deadline = new AbortController();
+    const timer = setTimeout(
+      () => deadline.abort(new DOMException("Agent startup timed out", "TimeoutError")),
+      Math.min(STARTUP_STEP_TIMEOUT_MS, Math.max(0, row2.deadline_at - Date.now()))
+    );
+    const signal = startup ? AbortSignal.any([startup, deadline.signal]) : deadline.signal;
+    let onAbort;
+    const stopped = new Promise((_2, reject2) => {
+      onAbort = () => reject2(signal.reason);
+      signal.addEventListener("abort", onAbort, { once: true });
+    });
+    let attempt = 0;
+    try {
+      for (; ; ) {
+        signal.throwIfAborted();
+        try {
+          return await Promise.race([operation(), stopped]);
+        } catch (error51) {
+          const delay = STARTUP_RETRY_DELAYS_MS[attempt++];
+          if (signal.aborted || delay === void 0 || !retryable(error51) || Date.now() + delay >= row2.deadline_at)
+            throw error51;
+          console.warn("retrying agent startup step", { runId: row2.run_id, stage, attempt });
+          await Promise.race([new Promise((resolve2) => setTimeout(resolve2, delay)), stopped]);
+        }
+      }
+    } finally {
+      clearTimeout(timer);
+      if (onAbort) signal.removeEventListener("abort", onAbort);
+    }
+  }
   async #loadTools(row2) {
     if (this.#tools?.runId === row2.run_id) return;
     const spec = JSON.parse(row2.agent);
@@ -71271,23 +71416,28 @@ var AgentSession = class extends DurableObject {
       send: (_access, request2) => sendWithoutSignal(request2, (outgoing) => this.env.GATEWAY.mcpFetch(target, outgoing)),
       declared: { mcp: spec.mcp, ...spec.tools ? { tools: spec.tools } : {} },
       onTransportError: (error51) => {
-        void this.#end(
-          row2.run_id,
-          ended("failed", "tool_unavailable", "the agent could not reach its tools")
-        ).catch((cause) => {
-          console.error("agent run abort after a tool transport error failed", {
-            runId: row2.run_id,
-            error: messageOf2(cause),
-            transport: error51.message
-          });
-        });
+        if (this.#tools?.runId !== row2.run_id) return;
+        void this.#end(row2.run_id, ended("failed", "tool_unavailable", error51.message)).catch(
+          (cause) => {
+            console.error("agent run abort after a tool transport error failed", {
+              runId: row2.run_id,
+              error: messageOf2(cause),
+              transport: error51.message
+            });
+          }
+        );
       }
     });
-    const [tools, registrations] = await Promise.all([mcp.list(), mcp.registrations()]);
+    const tools = await this.#retryStartup(
+      row2,
+      "tools",
+      mcp.list,
+      (error51) => error51 instanceof AgentToolTransportError && error51.retryable
+    );
+    const registrations = await mcp.registrations();
     this.registry.install({ name: TOOLS_EXTENSION, tools: registrations });
     this.#tools = {
       runId: row2.run_id,
-      mcp,
       titles: new Map(tools.map((tool) => [tool.name, tool.title]))
     };
   }
@@ -71333,7 +71483,7 @@ var AgentSession = class extends DurableObject {
   /** モデル呼び出しの資格（今動いている run） */
   #runningTarget() {
     const row2 = this.#rows("status = 'running'")[0];
-    return row2 ? { runId: row2.run_id, environmentId: row2.environment_id } : null;
+    return row2 && !row2.cancel_requested && Date.now() < row2.deadline_at && this.#tools?.runId === row2.run_id && !this.#liveOf(row2.run_id)?.ending ? { runId: row2.run_id, environmentId: row2.environment_id } : null;
   }
 };
 function errorText(ending) {

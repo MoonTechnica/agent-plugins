@@ -1,5 +1,5 @@
 import type { PendingIntent } from './intent.ts';
-import type { NormalizedProjectManifest } from './manifest.ts';
+import type { NormalizedProjectManifest, WorkerAppKind } from './manifest.ts';
 export declare const SESSION_LIVE_METADATA_MAX_BYTES: number;
 export declare const SESSION_LIVE_WORKER_MAX_BYTES: number;
 export declare const SESSION_LIVE_SOURCE_MAX_BYTES: number;
@@ -37,7 +37,7 @@ export interface SessionWorkerPayload {
     hash: string;
     bundleHash: string;
     appSlug: string;
-    kind: 'api' | 'jobs';
+    kind: WorkerAppKind;
     sizeBytes: number;
     manifest: NormalizedProjectManifest;
 }
