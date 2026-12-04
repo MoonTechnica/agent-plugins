@@ -53,6 +53,8 @@ export interface SessionSamplePayload {
     baseRevision: string;
     /** Tells one request from the next; the declaration itself is evaluated in the Sandbox. */
     sourceHash: string;
+    /** Only from `kit dev --connect`: the live tree is on this machine, so it is uploaded. */
+    source?: SessionSourceDescriptor;
     manifest: NormalizedProjectManifest;
 }
 export interface SessionSyncJob {

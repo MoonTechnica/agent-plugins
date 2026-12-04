@@ -312487,16 +312487,18 @@ async function prepareSessionChanges(options2, changes, signal, baseline = { rev
     }
   }
   if (changes.samples && !changes.schema && baseline.revision) {
-    const payload = {
-      baseRevision: baseline.revision,
-      sourceHash: (await collectWorkingSource(root)).hash,
-      manifest: manifest2
-    };
+    const source = await collectWorkingSource(root);
+    const payload = { baseRevision: baseline.revision, sourceHash: source.hash, manifest: manifest2 };
     events.push({
       notification: {
         kind: "sample",
-        payload: { hash: digest4(JSON.stringify(payload)), ...payload }
-      }
+        payload: {
+          hash: digest4(JSON.stringify(payload)),
+          ...payload,
+          ...options2.sampleSource ? { source: { hash: source.hash, sizeBytes: source.sizeBytes } } : {}
+        }
+      },
+      ...options2.sampleSource ? { bundle: source.bytes } : {}
     });
   }
   const builds = [];
@@ -313419,7 +313421,11 @@ async function startLiveDev(options2, manifest2) {
       root: options2.root,
       kitRoot: options2.kitRoot,
       live: live2,
-      ...options2.connected ? { notifyUrl: options2.connected.notify.url, notifyKey: options2.connected.notify.key } : {},
+      ...options2.connected ? {
+        notifyUrl: options2.connected.notify.url,
+        notifyKey: options2.connected.notify.key,
+        sampleSource: true
+      } : {},
       onEvent: (event) => {
         sync.unshift(event);
         sync.splice(50);
