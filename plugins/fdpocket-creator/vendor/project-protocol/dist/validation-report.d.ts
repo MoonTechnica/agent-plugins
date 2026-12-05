@@ -360,7 +360,7 @@ export declare const reportSchema: z.ZodObject<{
             }>;
             tools: z.ZodOptional<z.ZodArray<z.ZodString>>;
             webSearch: z.ZodOptional<z.ZodBoolean>;
-            maxTurns: z.ZodNumber;
+            maxTurns: z.ZodOptional<z.ZodNumber>;
             maxDuration: z.ZodString;
         }, z.core.$strict>>>;
     }, z.core.$strict>>;

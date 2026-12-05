@@ -318,7 +318,7 @@ const agentSchema = z.strictObject({
     /** mcp App のツール名。省略で scope 内の全部 */
     tools: uniqueList(z.string().regex(MCP_TOOL_NAME_PATTERN)).optional(),
     webSearch: z.boolean().optional(),
-    maxTurns: z.number().int().min(1).max(AGENT_MAX_TURNS_LIMIT),
+    maxTurns: z.number().int().min(1).max(AGENT_MAX_TURNS_LIMIT).optional(),
     maxDuration: z.string().refine((text) => agentMaxDurationSeconds(text) !== null, {
         message: 'use <n>s, <n>m or <n>h between 1m and 24h',
     }),
@@ -935,7 +935,7 @@ function normalizeAgent(agent) {
         mcp: agent.mcp,
         ...(agent.tools ? { tools: sorted(agent.tools) } : {}),
         webSearch: agent.webSearch ?? false,
-        maxTurns: agent.maxTurns,
+        ...(agent.maxTurns === undefined ? {} : { maxTurns: agent.maxTurns }),
         maxDurationSeconds: agentMaxDurationSeconds(agent.maxDuration),
     };
 }

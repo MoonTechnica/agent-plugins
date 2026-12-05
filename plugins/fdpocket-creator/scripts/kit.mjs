@@ -16650,7 +16650,7 @@ function normalizeAgent(agent) {
     mcp: agent.mcp,
     ...agent.tools ? { tools: sorted(agent.tools) } : {},
     webSearch: agent.webSearch ?? false,
-    maxTurns: agent.maxTurns,
+    ...agent.maxTurns === undefined ? {} : { maxTurns: agent.maxTurns },
     maxDurationSeconds: agentMaxDurationSeconds(agent.maxDuration)
   };
 }
@@ -16818,7 +16818,7 @@ var init_manifest = __esm(() => {
     mcp: exports_external.enum(AGENT_MCP_SCOPES),
     tools: uniqueList(exports_external.string().regex(MCP_TOOL_NAME_PATTERN)).optional(),
     webSearch: exports_external.boolean().optional(),
-    maxTurns: exports_external.number().int().min(1).max(AGENT_MAX_TURNS_LIMIT),
+    maxTurns: exports_external.number().int().min(1).max(AGENT_MAX_TURNS_LIMIT).optional(),
     maxDuration: exports_external.string().refine((text) => agentMaxDurationSeconds(text) !== null, {
       message: "use <n>s, <n>m or <n>h between 1m and 24h"
     })
@@ -118865,7 +118865,7 @@ function createDevAgent(options2) {
       const run = active(runId);
       if (environmentId !== options2.environmentId)
         throw refuse("FORBIDDEN", "run_not_active");
-      if (run.turns >= run.agent.maxTurns)
+      if (run.agent.maxTurns !== undefined && run.turns >= run.agent.maxTurns)
         throw new GatewayError("QUOTA_EXCEEDED", "max_turns", { details: { reason: "max_turns" } });
       run.turns++;
     },

@@ -64748,7 +64748,7 @@ var agentSchema = external_exports.strictObject({
   /** mcp App のツール名。省略で scope 内の全部 */
   tools: uniqueList(external_exports.string().regex(MCP_TOOL_NAME_PATTERN)).optional(),
   webSearch: external_exports.boolean().optional(),
-  maxTurns: external_exports.number().int().min(1).max(AGENT_MAX_TURNS_LIMIT),
+  maxTurns: external_exports.number().int().min(1).max(AGENT_MAX_TURNS_LIMIT).optional(),
   maxDuration: external_exports.string().refine((text) => agentMaxDurationSeconds(text) !== null, {
     message: "use <n>s, <n>m or <n>h between 1m and 24h"
   })
@@ -70956,10 +70956,15 @@ var AgentSession = class extends DurableObject {
           this.#resumeFailure = { runId: running.run_id, ending: toolSetupFailure(error51) };
         }
       }
-      return Harness.open(storage, { models, registry: this.registry, onWake }, context);
-    },
-    // maxTurns は run ごとに Gateway（`project_ai_begin_agent`）が数えて断る。Pi は上限の値で止めるだけ
-    defaults: { model: PI_MODEL, maxTurns: AGENT_MAX_TURNS_LIMIT }
+      const pi = await Harness.open(storage, { models, registry: this.registry, onWake }, context);
+      const root = await pi.root(context, {
+        agent: { model: { provider: PI_MODEL.provider, modelId: PI_MODEL.id } }
+      });
+      if ((await root.agent(context)).maxTurns !== void 0) {
+        await root.configure({ maxTurns: null }, context);
+      }
+      return pi;
+    }
   });
   lifecycle = Lifecycle.install(this).use(this.harness);
   #tools = null;

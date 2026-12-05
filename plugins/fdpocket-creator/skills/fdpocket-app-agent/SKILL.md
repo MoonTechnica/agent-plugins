@@ -8,7 +8,7 @@ description: AI に任せて、調べる・まとめる・記録するなど複�
 `infra/project.yaml` の `agents` に宣言したエージェント（指示文・道具・上限）を **Platform が動かす**（spec §2・§3.12）。
 道具は同じ Project の `kind: mcp` の App のツール（`$fdpocket-app-mcp`）で、エージェントは**始めた本人の権限で**ツールを呼ぶ。
 ループ・再開・モデル呼び出し・費用の計算は Platform が持つので、Agent が書くのは宣言・指示文・ツール・画面だけ。
-**費用は始めた本人のクレジット**（モデル呼び出しごと。回数の制限は無く、上限はクレジットと `maxTurns`・`maxDuration`）。
+**費用は始めた本人のクレジット**（モデル呼び出しごと）。回答が出るまで、残高と `maxDuration` の範囲でツールを使って続ける。
 
 ## 1. 使うかどうか
 
@@ -39,7 +39,6 @@ agents:
     mcp: write                          # read なら readOnlyHint のツールだけ
     tools: [search_notes, create_note]  # 省略で scope 内の全部
     webSearch: false
-    maxTurns: 20
     maxDuration: 30m
 ```
 
@@ -47,7 +46,7 @@ agents:
   ツールの切り方・`scope`・説明文は `$fdpocket-app-mcp` に従う。
 - **`mcp: read | write` の選び方**: 調べてまとめるだけなら `read`（書くツールが道具に入らない）。登録・更新まで任せるときだけ
   `write`。さらに絞るなら `tools` に名前を並べる。
-- `maxTurns` は仕事に要る手数の 2 倍くらい、`maxDuration` は実際にかかる時間の 2〜3 倍。暴走の止めであって、節約の手段ではない。
+- `maxDuration` は実際にかかる時間の 2〜3 倍を目安にする。モデル呼び出し回数も制限する必要がある場合は、`maxTurns` に 1〜100 の整数を指定する。
 - `maxDuration` は run が始まってから数える。同じ `session` の run は 1 つずつ動き、前の run を `maxDuration` より長く待つと
   始まらずに `expired`（`error.code = 'queue_timeout'`）になる。続けて何件も頼む画面では、前の回答を待ってから次を送るか、
   別の `session` にする。

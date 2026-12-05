@@ -321,7 +321,7 @@ agents:
     mcp: write                               # read なら読むだけのツール（readOnlyHint）しか使わない
     tools: [searchNotes, createNote]         # 省略で mcp の scope 内の全部
     webSearch: false                         # Web 検索を道具に足す
-    maxTurns: 20                             # 1〜100
+    maxTurns: 20                             # 任意。指定する場合は 1〜100
     maxDuration: 30m                         # 1m〜24h（s / m / h）
 ```
 
@@ -1044,7 +1044,7 @@ key はモデル内で安定した名前で、data には ID を書かない。�
 | 冪等キー | 10 分 |
 | 署名 URL（ダウンロード） | 60〜300 秒 |
 | エージェント（`agents`） | 8 個まで |
-| エージェントの `maxTurns` / `maxDuration` | 1〜100 / 1m〜24h（`maxDuration` は始まりから。同じ会話で前の run を待つ時間の上限も同じ長さで、超えたら `queue_timeout`） |
+| エージェントの `maxTurns` / `maxDuration` | `maxTurns` は任意で 1〜100、未指定ならモデル呼び出し回数の上限なし。 `maxDuration` は 1m〜24h（実行開始から。同じ会話で前の run を待つ時間の上限も同じ長さで、超えたら `queue_timeout`） |
 | `client.agent.run` の `wait` | 既定 120 秒・最大 15 分（過ぎたら `running` を返す） |
 | エージェントの実行・`watch` | 回数・同時数の制限は無い（上限はクレジットと上の 2 つ。`watch` は Realtime の接続を 1 本使う） |
 

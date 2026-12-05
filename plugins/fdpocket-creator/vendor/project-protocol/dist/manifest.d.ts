@@ -351,7 +351,7 @@ declare const baseSchema: z.ZodObject<{
         }>;
         tools: z.ZodOptional<z.ZodArray<z.ZodString>>;
         webSearch: z.ZodOptional<z.ZodBoolean>;
-        maxTurns: z.ZodNumber;
+        maxTurns: z.ZodOptional<z.ZodNumber>;
         maxDuration: z.ZodString;
     }, z.core.$strict>>>;
 }, z.core.$strict>;
@@ -584,7 +584,7 @@ export declare const projectManifestSchema: z.ZodObject<{
         }>;
         tools: z.ZodOptional<z.ZodArray<z.ZodString>>;
         webSearch: z.ZodOptional<z.ZodBoolean>;
-        maxTurns: z.ZodNumber;
+        maxTurns: z.ZodOptional<z.ZodNumber>;
         maxDuration: z.ZodString;
     }, z.core.$strict>>>;
 }, z.core.$strict>;
@@ -723,7 +723,7 @@ export interface NormalizedAgent {
     /** 宣言したときだけ（名前順）。無ければ scope 内の全部 */
     tools?: string[];
     webSearch: boolean;
-    maxTurns: number;
+    maxTurns?: number;
     maxDurationSeconds: number;
 }
 export interface NormalizedProjectManifest {
