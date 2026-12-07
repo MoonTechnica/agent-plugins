@@ -19,6 +19,10 @@ references/puppet-scene.md。ここは**パペットそのものを作る**段�
 7. 確定                   put_puppet（以後は get_puppet → patch_puppet で直す）
 ```
 
+5 では、頭に**漫符の取り付け点**（`parts[].attach`）も置く: `crown`（頭の上）・`temple`
+（こめかみ。顔の向いている側の斜め上）・`cheek`（頬の外）。canvas 座標で、頭の絵の外側
+すぐの所に置く。シーンの漫符（`compositor` の references/puppet-scene.md §2.8）はこの点に付く。
+
 **6 を飛ばして 7 に行かない。** 下書きは検査（型と意味）を通っても、目が顔からずれる・
 首に隙間が開くは検査では分からない。見るのは画像だけ。
 

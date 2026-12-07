@@ -140,6 +140,34 @@ python3 <SKILL_DIR>/scripts/puppet_acting.py --cues cues.json \
 時刻はレイヤーの出からの秒（`--take-at` / `--layer-start` を渡したとき）なので、そのまま
 `keys` の `t` に書ける。`--take-at` は音声レイヤーの `start - media_start`。
 
+### 2.8 漫符（`marks`）
+
+汗・怒りマーク・はてな・びっくり・どんより線・ひらめきは、パペットのレイヤーの `marks` に書く。
+**部品の取り付け点（パペットの `attach`）に付いて、頭が傾けば一緒に傾く**。絵は組み込み（生成しない）。
+
+```json
+"marks": [
+  { "kind": "anger", "part": "head", "point": "temple", "start": 1.2, "duration": 1.5 },
+  { "kind": "question", "part": "head", "point": "crown", "start": 3.0, "duration": 1.2, "scale": 0.8 }
+]
+```
+
+| kind | 使いどころ |
+|---|---|
+| `sweat` | 焦り・気まずさ・図星 |
+| `anger` | 怒り（こめかみ） |
+| `question` | 疑問・きょとん（首かしげ H2 と一緒に） |
+| `exclaim` | 驚き・気づき（驚きのアクセント T1 に合わせる） |
+| `gloom` | 落胆（嘆きのオチ H4 の後に） |
+| `idea` | ひらめき |
+
+- 時刻はレイヤーの出からの秒。出た瞬間は小さく、0.1 秒で元の大きさになる（ポップ）。
+- `scale` 1 は 160 px（パペットの canvas の px）。顔の大きさに合わせて 0.5〜1.2 に。
+- **1 シーンに 1〜2 回**（`genre-playbook` の sketch-anime.md §4）。出しっぱなしにしない（1〜2 秒で消す）。
+- 左右反転（`mirror`）しても、はてな・びっくりは裏返らない。
+- 部品と取り付け点はパペットにあるものだけ（`get_puppet` で `parts[].attach` を見る）。無ければ
+  書き出しの前に止まる。取り付け点が無ければ art-director に足してもらう（`patch_puppet`）。
+
 ## 3. 口
 
 - 口は台詞の音声から自動で動く（文節ごとにまとめ、音節の山ごとに開く。1 コマ先行・最短 2 コマ。
