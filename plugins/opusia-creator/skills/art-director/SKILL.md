@@ -492,9 +492,9 @@ generate_material_sheet({ kind: "colorscript",
 
 ## 12. 作法のリファレンス
 
-素材を作れても、**方針が無いと 1 本に見えない**。
-
 - 色と光（カラースクリプト・時間帯のパレット・光の連続性・色で人物を見分けさせる）→ [references/visual-design.md](references/visual-design.md)
 - アニメの背景美術（美術設定・美術ボード・BOOK・アイレベル・キャラが乗る前提）→ [references/background-art.md](references/background-art.md)
 - **静止画を描いて動かすシーン**（スタイルフレーム・ラフと本番の `quality`・画面の外まで描く・
   層に分ける・差分）→ [references/motion-stills.md](references/motion-stills.md)
+- **パペット**（立ち絵を部品に分けて関節で動かす。`fit_puppet` → `render_puppet_sheet`
+  で検品 → `put_puppet`）→ [references/puppets.md](references/puppets.md)
