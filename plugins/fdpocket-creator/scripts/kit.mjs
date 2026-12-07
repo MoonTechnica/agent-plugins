@@ -293218,7 +293218,7 @@ var COMMANDS = {
   pull: { required: [], optional: ["bundles"] },
   push: { required: ["message"], optional: ["policy-revision", "request-key"], switches: ["open"] },
   doctor: { required: [], optional: [] },
-  mcp: { required: [], optional: ["mcp-url"] },
+  mcp: { required: [], optional: ["mcp-url", "tool-profile"] },
   "fetch-review": { required: ["inputs"], optional: [] },
   new: { required: ["name"], optional: ["title", "apps"] },
   generate: { required: [], optional: [] },
@@ -314658,6 +314658,43 @@ async function withLogsOnStderr(run3) {
 
 // frontend/packages/miniapp-kit/src/mcp-proxy.ts
 var PROTOCOL_VERSION2 = "2025-06-18";
+var PLUGIN_TOOLS = new Set([
+  "whoami",
+  "list_projects",
+  "resolve_project",
+  "get_project",
+  "get_project_permissions",
+  "get_contribution_policy",
+  "create_project",
+  "create_branch",
+  "get_git_bundles",
+  "ensure_session",
+  "connect_session",
+  "disconnect_session",
+  "get_credit_breakdown",
+  "generate_image",
+  "get_asset",
+  "begin_build",
+  "submit_build",
+  "get_build",
+  "cancel_build",
+  "adopt_branch",
+  "check_publication_compatibility",
+  "list_publishable_versions",
+  "publish_project",
+  "get_publication",
+  "cancel_publication",
+  "decide_migration_review",
+  "rebut_review",
+  "inspect_environment",
+  "read_environment_logs",
+  "list_issues",
+  "create_issue",
+  "list_proposals",
+  "get_proposal",
+  "open_proposal",
+  "merge_proposal"
+]);
 function createMcpProxy(deps) {
   let catalog = null;
   let loggingIn = null;
@@ -314668,7 +314705,8 @@ function createMcpProxy(deps) {
         catalog = null;
         throw new Error(`the FDPocket tool catalog is unavailable (HTTP ${response.status})`);
       }
-      return await response.json();
+      const loaded = await response.json();
+      return deps.plugin ? { ...loaded, tools: loaded.tools.filter((tool2) => PLUGIN_TOOLS.has(tool2.name)) } : loaded;
     })();
     return catalog;
   };
@@ -314733,6 +314771,11 @@ function createMcpProxy(deps) {
           return { jsonrpc: "2.0", id: message2.id, result: {} };
         case "tools/list":
           return { jsonrpc: "2.0", id: message2.id, result: { tools: (await loadCatalog()).tools } };
+        case "tools/call":
+          if (deps.plugin && !(await loadCatalog()).tools.some((tool2) => tool2.name === message2.params?.name)) {
+            return rpcError(message2, -32602, "Tool is not available in the FDPocket plugin catalog");
+          }
+          return forward(message2);
         default:
           return forward(message2);
       }
@@ -316953,10 +316996,15 @@ async function writeBuildReport(workdir, built, policyRevision) {
 }
 async function mcpServe(context, flags) {
   const mcpUrl = mcpUrlOf(flags["mcp-url"]);
+  const profile2 = flags["tool-profile"] ?? "full";
+  if (profile2 !== "full" && profile2 !== "plugin") {
+    throw new CommandError("--tool-profile must be full or plugin");
+  }
   console.log = console.error;
   console.info = console.error;
   const proxy = createMcpProxy({
     mcpUrl,
+    plugin: profile2 === "plugin",
     fetch: context.fetch,
     token: () => accessToken(mcpUrl, context),
     login: async () => {

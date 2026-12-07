@@ -2,7 +2,7 @@
   "mcpServers": {
     "fdpocket": {
       "command": "node",
-      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/kit.mjs", "mcp"],
+      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/kit.mjs", "mcp", "--tool-profile", "plugin"],
       "env": { "CREATOR_MCP_URL": "${CREATOR_MCP_URL:-https://fdpocket.dev/mcp/creator}" }
     }
   }

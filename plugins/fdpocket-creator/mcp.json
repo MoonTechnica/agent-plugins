@@ -4,7 +4,7 @@
     "fdpocket": {
       "type": "stdio",
       "command": "node",
-      "args": ["${PLUGIN_ROOT}/scripts/kit.mjs", "mcp"]
+      "args": ["${PLUGIN_ROOT}/scripts/kit.mjs", "mcp", "--tool-profile", "plugin"]
     }
   }
 }

@@ -614,6 +614,11 @@ If you do not trust it, `$fdpocket-push` still runs the checks as one of its ste
 
 Any agent that supports Skills and remote MCP servers can use the Kit.
 
+The bundled plugin exposes 35 individually named tools for app creation, building,
+publication, and common project work. For the full Creator MCP tool catalog,
+register the Kit's stdio server manually with `kit.mjs mcp` or connect directly to
+the Creator MCP endpoint below.
+
 1. **Get the Kit.**
    ```bash
    git clone https://github.com/MoonTechnica/agent-plugins ~/fdpocket-creator-kit
