@@ -62,6 +62,10 @@ references/motion-stills.md）の**絵の描かせ方**。設定資料シート�
 
 ## 5. 差分（表情・目・口）
 
+描いた差分は**キャラの衣装のパペットにまとめる**（[puppets.md](puppets.md)。`fit_puppet` → `render_puppet_sheet` →
+`put_puppet`）。シーンではパペットのレイヤーが、まばたき・口・表情を切り替える（compositor の
+references/motion-scene.md §3）。差分の画像をシーンに直に並べて切り替えない。
+
 | 決まり | 中身 |
 |---|---|
 | **同じ構図・同じ寸法で `image_edit` から作る** | 生成し直すと位置がずれ、切り替えたときに顔が跳ねる |

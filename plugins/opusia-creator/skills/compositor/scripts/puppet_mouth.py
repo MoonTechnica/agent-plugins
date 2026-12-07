@@ -1,25 +1,29 @@
-r"""まばたきと口パクの時刻を出す (compositor スキル). 標準ライブラリだけ.
+r"""声の解析が無い口を、パペットの口の束のキーにする (compositor). 標準ライブラリだけ.
 
-静止画を動かすシーン (references/motion-scene.md §3) で、差分の絵 (目を閉じた顔・
-口を開けた顔) を**時刻で 1 枚だけ見せる**ための時刻表を作る。出力は
-references/face-cues.html の `<script id="face-cues">` にそのまま貼る JSON。
+パペットの口は、台詞のテイクを `analyze_speech_take` で解析すれば
+`speaks` だけで動く (references/puppet-scene.md §3)。**解析できない声**
+—— 歌 (曲の地図の歌詞の行)・持ち込みの台詞やナレーション (文字起こし
+だけ) —— の口は、ここで時刻を出してレイヤーの `keys.switch.<口の束>` に
+書く。まばたきはパペットが自分でする (`blink`) ので出さない。
 
-  python3 face_cues.py --start 12.0 --duration 8 \
+  python3 puppet_mouth.py --start 12.0 --duration 8 \
       [--map map.json | --transcript transcript.json] \
       [--speaker aoi=speaker_0 --speaker ren=speaker_1] [--singer A] \
-      [--seed 1] [--fps 30] [--json]
+      [--open open --closed closed] [--fps 30] [--json]
 
-- `--start` / `--duration` はシーンの頭 (曲・本編の絶対秒) と尺。
-  出力はシーンの頭からの相対
+- `--start` / `--duration` は**パペットのレイヤーの出** (曲・本編の絶対秒) と長さ。
+  出力はレイヤーの出からの相対 = `keys` の `t` にそのまま書ける
 - `--map` は曲の地図 (`get_document` の audio_map.v2)。`lyric_lines[]` の行の間だけ
   口が動く (口は `--singer` の名前。既定 A)
 - `--transcript` は文字起こし (transcript.v1)。`words[]` の語の間だけ口が動く。
-  話者が複数なら `--speaker <口の名前>=<speaker_id>` を人数ぶん (無ければ全員 A)
-- `--wav` に台詞の音声 (16bit PCM の wav。mp3 なら `ffmpeg -i in.mp3 -ac 1 -ar 16000
+  話者が複数なら `--speaker <名前>=<speaker_id>` を人数ぶん (無ければ全員 A)。
+  名前ごとに別のキーが出るので、それぞれのパペットのレイヤーへ書く
+- `--wav` に声の音声 (16bit PCM の wav。mp3 なら `ffmpeg -i in.mp3 -ac 1 -ar 16000
   take.wav` で直す) を渡すと、**声の山 (音節) ごと**に口を開ける。無ければ語の頭ごと
-- まばたきは 2〜6 秒おきの不規則な間隔 (`--seed` で決まる)。閉じは 3 コマ
+- `--open` / `--closed` はパペットの口の束の値の名前 (`get_puppet` の
+  `switches.<口>.values`。既定 open / closed)
 
-口パクの規則 (コントアニメの試作で詰めた。
+口パクの規則 (コントアニメの試作で詰めた。`analyze_speech_take` と同じ規則。
 docs/_research/2026-12-05-sketch-anime-poc.md):
 - 隙間が 0.3 秒未満の語は 1 つの文節にまとめる。日本語の文字起こしは 1 文字ずつ
   時刻に隙間があり、語の間をそのまま閉じると**文節の途中で口が閉じたまま**になる
@@ -28,14 +32,14 @@ docs/_research/2026-12-05-sketch-anime-poc.md):
 - 口は音より **1 コマ先**に開く。開いた形・閉じた形とも**最低 2 コマ**保つ
   (1 コマだけの開閉はちらつく)。1 回に開けている長さは 0.12 秒まで
 
-既定の出力は数行の要約。`--json` で機械可読。
+出力の `keys.<名前>` は段のキー (`{t, value}`)。`flaps.<名前>` は開いている区間
+([開く, 閉じる]) で、確かめる用。既定の出力は数行の要約。`--json` で機械可読。
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import random
 import struct
 import sys
 import wave
@@ -60,10 +64,6 @@ PEAK_FLOOR = 0.25
 """文節の中で大きい声 (90 パーセンタイル) に対して、山とみなす最低の比."""
 RISE_S = 0.04
 """声の山から立ち上がりへ戻す長さ (秒)."""
-BLINK_FRAMES = 3
-"""まばたきで目を閉じているコマ数."""
-FIRST_BLINK_S = (0.5, 2.0)
-BLINK_GAP_S = (2.0, 6.0)
 
 Span = tuple[float, float]
 
@@ -236,22 +236,26 @@ def _shifted(envelope: Envelope | None, start: float) -> Envelope | None:
     return shifted
 
 
-def blinks(duration: float, seed: int, fps: float) -> list[list[float]]:
-    rng = random.Random(seed)  # noqa: S311 - 暗号ではない。シードで決まる間隔の揺らぎ
-    closed = BLINK_FRAMES / fps
-    out: list[list[float]] = []
-    t = round(rng.uniform(*FIRST_BLINK_S), 3)
-    while t + closed <= duration:
-        out.append([t, round(t + closed, 3)])
-        t = round(t + rng.uniform(*BLINK_GAP_S), 3)
-    return out
+def step_keys(
+    flaps: dict[str, list[list[float]]], opened: str, closed: str
+) -> dict[str, list[dict[str, Any]]]:
+    """開いている区間を、口の束の段のキーにする."""
+    return {
+        label: [
+            {"t": t, "value": value}
+            for a, b in spans
+            for t, value in ((a, opened), (b, closed))
+        ]
+        for label, spans in flaps.items()
+    }
 
 
 def _summary(cues: dict[str, Any]) -> str:
-    rows = [f"blinks: {len(cues['blinks'])}"]
-    for label, flaps in cues["mouths"].items():
-        rows.append(f"{label}: {len(flaps)} flaps {flaps[0][0]}s-{flaps[-1][1]}s")
-    return "\n".join(rows)
+    rows = [
+        f"{label}: {len(flaps)} flaps {flaps[0][0]}s-{flaps[-1][1]}s"
+        for label, flaps in cues["flaps"].items()
+    ]
+    return "\n".join(rows) or "no mouth (no --map / --transcript)"
 
 
 def _spoken(args: argparse.Namespace) -> dict[str, list[Span]]:
@@ -273,24 +277,25 @@ def main(argv: list[str] | None = None) -> int:
     source.add_argument("--transcript")
     parser.add_argument("--speaker", action="append", default=[])
     parser.add_argument("--singer", default="A")
-    parser.add_argument("--seed", type=int, default=1)
+    parser.add_argument("--open", default="open")
+    parser.add_argument("--closed", default="closed")
     parser.add_argument("--fps", type=float, default=30.0)
     parser.add_argument("--wav")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     if args.duration <= 0:
         _fail("--duration must be positive")
-    spoken = _spoken(args)
+    flaps = mouths(
+        _spoken(args),
+        args.start,
+        args.duration,
+        fps=args.fps,
+        envelope=Envelope(args.wav) if args.wav else None,
+    )
     cues = {
         "duration": args.duration,
-        "blinks": blinks(args.duration, args.seed, args.fps),
-        "mouths": mouths(
-            spoken,
-            args.start,
-            args.duration,
-            fps=args.fps,
-            envelope=Envelope(args.wav) if args.wav else None,
-        ),
+        "flaps": flaps,
+        "keys": step_keys(flaps, args.open, args.closed),
     }
     print(json.dumps(cues, ensure_ascii=False) if args.json else _summary(cues))
     return 0

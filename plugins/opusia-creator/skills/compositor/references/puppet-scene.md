@@ -174,7 +174,8 @@ python3 <SKILL_DIR>/scripts/puppet_acting.py --cues cues.json \
   ま・ば・ぱ行の頭は直前に閉じ、伸ばす音は形を保ち、句末で閉じる）。元は
   `analyze_speech_take` の解析で、`speaks` に挙げた音声レイヤーの素材ごとに読む。
   **解析の無い音声を `speaks` に挙げると書き出しが止まる**（黙って口が閉じたままにしない）。
-  解析の前に組むなら `speaks` を空にして、`keys.switch.mouth` で手で置く。
+  解析の前に組むなら `speaks` を空にして、`keys.switch.mouth` で手で置く。歌・持ち込みの声など
+  解析できない声の口は `scripts/puppet_mouth.py` で段のキーを出す（motion-scene.md §3）。
 - 1 本のテイクを行ごとに別の音声レイヤーへ分けて置いてよい（`media_start` と `duration` で
   その行だけを鳴らす）。口はレイヤーの窓の中の行だけが動き、窓の端で閉じる。
   行の区間（テイクの秒）は `analyze_speech_take` の `lines[].start` / `end`。

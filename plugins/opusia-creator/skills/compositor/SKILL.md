@@ -283,7 +283,7 @@ Studio の効果タブと**同じ効果**を入れられる（全部 **CSS ア�
 層の視差・寄り・揺れ・ピント送り（2.5D のカメラ）は [references/parallax-camera.md](references/parallax-camera.md)（検算は `scripts/parallax_plan.py`）、
 斜めの帯・図形・集中線・図形ワイプは [references/shape-motion.md](references/shape-motion.md)、持ち込みの 1 枚で文字を被写体の後ろへ回すのは [references/subject-text-layering.md](references/subject-text-layering.md)、光・粒・グロー・逆光は [references/light-particles.md](references/light-particles.md)。
 本番の前に見た目を決めるときは、組んで決めどころのコマを撮る（[references/style-frames.md](references/style-frames.md)）。
-まばたき・口パクの時刻は `scripts/face_cues.py`、型は [references/face-cues.html](references/face-cues.html)。
+まばたき・口パク・表情は**パペット**で動かす（motion-scene.md §3。歌など解析できない声の口は `scripts/puppet_mouth.py`）。
 
 ### 9.25 人が詰められる形で作る（モーションとつまみ）
 

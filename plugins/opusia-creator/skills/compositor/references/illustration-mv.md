@@ -10,7 +10,7 @@
 | AE でやること | ここで使うもの | 参照 |
 |---|---|---|
 | 絵をパーツに分けて揺らす（パペット） | **layer-rig**（キャラ 1 人につき 1 つ） | [layer-rig.md](layer-rig.md) |
-| まばたき・口パク | face cues | SKILL.md §9 |
+| まばたき・口パク・表情 | **パペット**（1 枚絵でも目・口・眉の差分だけの浅いパペットにする） | [motion-scene.md](motion-scene.md) §3 |
 | 2D のレイヤーを 3D 空間に置く（3D レイヤー） | プリビズの文書の **2D のカード**（`kind: card`）。中身は composition の 2D のまま動く | previz の references/look.md §2.1 |
 | 切り抜きの絵・写真・看板を奥行きに並べる | **画像の板**（`kind: image`。透過 PNG 可） | 同 §2 |
 | 空間に浮かぶ語（横組み・語の単位） | **文字の板**（`kind: text`） | 同 §2 |

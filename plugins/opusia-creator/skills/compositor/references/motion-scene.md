@@ -17,7 +17,8 @@
 | 中身 | モーションのシーンでの置き方（previz の `references/motion-graphics.md` §2.7） |
 |---|---|
 | 描いた絵（背景・キャラ・小物。層に分けた絵） | 画像の板 / **2D のカード**（`kind: card`、中身は `place: "card"` のレイヤー）。カメラワーク（寄り・視差）はモーションのカメラと板の奥行きで付ける |
-| 絵の揺れ・まばたき・口パク・rig | カードの中身（`place: "card"` のレイヤーの HTML）。時刻は §3 の `face_cues.py` |
+| まばたき・口パク・表情・身振り | **パペットのレイヤー**（`puppet`。カードに貼る）。§3 |
+| 絵の揺れ（髪・服）・rig | カードの中身（`place: "card"` のレイヤーの HTML）。layer-rig.md |
 | 歌詞・見出し・数字（演出として動かす） | **`text` レイヤー**（型 fade / rise / pop / type / blur / slam × 字 / 語 / 行。人が画面で選び直せる）。型に無い動きだけ `html` |
 | 光・粒・帯・グリッチ・図形 | `place: "front"` / `"back"` の 2D レイヤー |
 | 字幕・読ませるだけの歌詞の行・クリップ 1 本の寄りやフェード | タイムライン（`compositor`）のまま |
@@ -77,7 +78,7 @@ script は `window.__timelines` ではなく `tl` / `t0` / `root` を使う（pr
 | 視差（2.5D）・寄り・揺れ・ピント送り | **[parallax-camera.md](parallax-camera.md)**（層ごとの 2D の transform を 1 つの関数で書く。余白・拡大率・速さは `scripts/parallax_plan.py`） |
 | カメラの揺れ | 画面全体に掛ける（parallax-camera.md §4.3） |
 | 髪・服・リボン・旗の揺れ | **[layer-rig.md](layer-rig.md)**（PixiJS の網。実測済み） |
-| まばたき・口パク・表情 | §3 |
+| まばたき・口パク・表情（パペット） | §3 |
 | 粒子・光・発光・逆光 | **[light-particles.md](light-particles.md)**（多段グロー・リム・漂う粒の canvas）/ §9 の効果（[effects.md](effects.md)） |
 | 色ずれ・グリッチ | §9 の効果（[effects.md](effects.md)） |
 | 帯・図形・集中線 | **[shape-motion.md](shape-motion.md)** |
@@ -91,33 +92,41 @@ script は `window.__timelines` ではなく `tl` / `t0` / `root` を使う（pr
 | 3D の背景 × 2D のキャラ | `place_previz_clip` で層を置き、2D をカードか z で重ねる（SKILL.md §9.3、[illustration-mv.md](illustration-mv.md)） |
 | 生成した動画を中ほどの層 | 背景を抜く必要があり縁が崩れやすい。避けられないか先に director へ戻す |
 
-## 3. まばたき・口パク・表情（差分の切り替え）
+## 3. まばたき・口パク・表情（パペット）
 
-差分は**同じ寸法の画像を重ね、時刻で 1 枚だけ見せる**（`visibility` を切り替える。フェードさせない）。
-時刻は `scripts/face_cues.py` が出し、型は [face-cues.html](face-cues.html)。
+**顔の差分（目・口・眉）と身振りは、キャラの衣装の「パペット」（`puppet.v1`）にして動かす。**
+差分の画像を HTML に並べて時刻で切り替える手作業はしない（DB に残らず、次のシーンで使い回せない）。
+パペットは 1 回作ればどのシーン・どの話でも使え、芝居はモーションの画面のドープシートで人が直せる。
+
+| 何 | どうするか |
+|---|---|
+| パペットを作る | art-director の references/puppets.md（差分の描き方は references/motion-stills.md §5）。**1 枚絵の MV のキャラも同じ**（目・口・眉の差分だけの浅いパペット） |
+| シーンに置く | カードのノード + `place: "card"` のパペットのレイヤー（[puppet-scene.md](puppet-scene.md) §1） |
+| まばたき | パペットが自分でする（`blink: { auto: true, seed }`。2〜6 秒おき・閉じ 3 コマ・書き出すたびに同じ）。目の束を表情で差し替えている間は止まる |
+| 口（台詞のテイクがある） | テイクを `analyze_speech_take` で解析し、`speaks` に台詞の音声レイヤーを挙げる。話者ごとに別の口・聞き手は閉じたまま（puppet-scene.md §3） |
+| 口（歌・持ち込みの台詞・ナレーション = 解析できない声） | `scripts/puppet_mouth.py` で口の束の段のキーを出し、`keys.switch.<口の束>` に書く（下） |
+| 表情・身振り | `keys.expression` / `keys.pose` / `keys.rotation`。置き方の規則は puppet-scene.md §2 |
 
 ```
 1. get_document(<曲の地図>) か get_document(<文字起こし>) を JSON に保存
-2. python3 <SKILL_DIR>/scripts/face_cues.py --start <シーンの頭の秒> --duration <シーンの尺> \
+2. python3 <SKILL_DIR>/scripts/puppet_mouth.py --start <パペットのレイヤーの出の絶対秒> \
+       --duration <レイヤーの長さ> \
        --map map.json            # 歌（地図の lyric_lines[] の行の間だけ口が動く）
        # または --transcript transcript.json --speaker aoi=speaker_0 --speaker ren=speaker_1
-       # 台詞の音声があれば --wav take.wav（16bit PCM。mp3 は ffmpeg で wav に直す）
+       # 声の音声があれば --wav take.wav（16bit PCM。mp3 は ffmpeg で wav に直す）
+       --open open --closed closed   # get_puppet の switches.<口>.values の名前
        --json
-3. face-cues.html を写し、3 か所だけ書き換える（寸法と尺 / 差分の img と変数の宣言 / JSON を貼る）
+3. 出力の keys.<名前> を、そのキャラのパペットのレイヤーの keys.switch.<口の束> に貼る（patch_previz_scene）
 ```
 
 | 何 | 時刻の決め方（スクリプトがやる） |
 |---|---|
-| まばたき | 2〜6 秒おきの不規則な間隔（`--seed` で決まる。書き出すたびに同じ）。閉じは 3 コマ |
-| 口パク | 語っている間（歌詞の行、または文字起こしの語）だけ動かす。**隙間 0.3 秒未満の語は 1 つの文節**にまとめ、文節の中では閉じたままにしない（日本語の文字起こしは 1 文字ずつ時刻に隙間があり、そのまま閉じると喋っているのに口が止まる）。開く合図は語の頭、`--wav` を渡せば**声の山（音節）ごと**（こちらが音に合う。台詞の音声があれば必ず渡す）。口は音より **1 コマ先**に開き、開いた形・閉じた形とも**最低 2 コマ**保つ。**話者ごとに別の口**（`--speaker <口の名前>=<speaker_id>`。名前は img の `data-mouth` と揃える）。聞いている側の口は閉じたまま |
-| 表情 | 字コンテの「画」で決めた転換点（歌詞・台詞の転換）で、表情の差分を同じやり方で切り替える（区間を JSON に足すか、timeline に `set` を書く） |
+| 口パク | 語っている間（歌詞の行、または文字起こしの語）だけ動かす。**隙間 0.3 秒未満の語は 1 つの文節**にまとめ、文節の中では閉じたままにしない（日本語の文字起こしは 1 文字ずつ時刻に隙間があり、そのまま閉じると喋っているのに口が止まる）。開く合図は語の頭、`--wav` を渡せば**声の山（音節）ごと**（こちらが音に合う。声の音声があれば必ず渡す）。口は音より **1 コマ先**に開き、開いた形・閉じた形とも**最低 2 コマ**保つ。**話者ごとに別のキー**（`--speaker <名前>=<speaker_id>`）。聞いている側の口は閉じたまま |
 
-- 時刻は**シーンの頭からの相対**で出る。`--start` には曲・本編での絶対秒を渡す。
-- カメラや揺れと同じ composition に入れるときは、型の `addFaceCues(tl)` をその composition の
-  timeline（1 本）に掛ける。
-- 差分の位置がずれていると切り替えで顔が跳ねる。束ねる前に `get_asset_preview` で重ねて見る。
-- 2026-11-11 に手元の HyperFrames 0.9.30 で書き出し、まばたき・口の区間の中と外で差分が
-  切り替わることを確かめた（Cloud の書き出しでの確認はまだ）。
+- 時刻は**パペットのレイヤーの出からの相対**で出る。`--start` には曲・本編での絶対秒を渡す。
+- `keys.switch` の口は表情の口より強い（キーの間は最後の値を保つ）。驚いて口を開ける表情を見せたいなら、
+  その区間の口のキーを `open` にする。
+- 差分の位置がずれていると切り替えで顔が跳ねる。パペットを確定する前に `render_puppet_sheet` で見る。
 
 ## 4. 書き出す前に目で見るもの
 
