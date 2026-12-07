@@ -303,7 +303,7 @@ Studio の効果タブと**同じ効果**を入れられる（全部 **CSS ア�
 **重なり順は器の `data-previz-z`（既定 10）**: 奥の 3D → 2D のカード → 手前の 3D（`front`）をプレイヤーが積む。
 人が詰めたカメラのつまみは置き直しても消さない（previz の `references/motion-graphics.md` §5）。
 2D を 3D の奥に置くなら z-index 10 未満（`transparent: true` にして 3D の背景を抜く）、全部の手前なら 110 以上。
-器に z-index を書かない。パペットや歌詞の 2D を 3D の空間に並べる（イラスト MV・ステージの組み）のは [references/illustration-mv.md](references/illustration-mv.md)。**パペット（キャラの衣装の `puppet.v1`）で会話劇を組み、芝居を付ける**のは [references/puppet-scene.md](references/puppet-scene.md)。three.js を自分で書くのは文書で作れないときだけ
+器に z-index を書かない。パペットや歌詞の 2D を 3D の空間に並べる（イラスト MV・ステージの組み）のは [references/illustration-mv.md](references/illustration-mv.md)。**パペット（キャラの衣装の `puppet.v1`）で会話劇を組み、芝居を付ける**のは [references/puppet-scene.md](references/puppet-scene.md)（うなずき・まばたきの時刻と止めすぎの区間は `scripts/puppet_acting.py`）。three.js を自分で書くのは文書で作れないときだけ
 （[references/three-by-hand.md](references/three-by-hand.md)）。物理・粒子・ジオメトリノードはエージェントが
 Blender（bpy）で透過の動画にして重ねる（[references/blender-by-hand.md](references/blender-by-hand.md)）。
 

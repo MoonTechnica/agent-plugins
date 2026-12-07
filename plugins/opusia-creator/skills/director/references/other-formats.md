@@ -1,8 +1,8 @@
-# 物語もの以外の段取り（MV / 撮影済み / 説明もの）と、静止画・3D のシーンの関門
+# 物語もの以外の段取り（MV / 撮影済み / 説明もの / コントアニメ）と、静止画・3D のシーンの関門
 
-`director` §1 の表が指す 3 本。**④ シーンをレーンへ → ⑧ タイムライン → ⑨ 書き出し**は
+`director` §1 の表が指す 4 本。**④ シーンをレーンへ → ⑧ タイムライン → ⑨ 書き出し**は
 物語ものと共通で、違うのはその前の段だけ。作法（何が良いか）は `genre-playbook`
-（mv.md / explainer.md）と `screenwriter` の references/other-formats.md が持ち、
+（mv.md / explainer.md / sketch-anime.md）と `screenwriter` の references/other-formats.md が持ち、
 ここは**誰が・どの順で・どの tool を叩くか**だけ。
 
 ### 1.2 MV（`mv`）— 曲が先
@@ -54,6 +54,26 @@
 ②b（キャラ・舞台）⑤（絵コンテ）⑥（人物の動画生成）は無い。
 **費用は下地 1 本 + 画像数枚 + ナレーション + 書き出し**で、物語ものの 1 割に満たない。
 マスター（絵コンテ用の静止画）も描かない（`wants_master` が false）。
+
+### 1.5 コントアニメ（`sketch_anime`）— 台詞と間が先
+
+キャラ（パペット）と背景を毎話使い回す 1〜5 分の会話劇。**動画を生成しない**。笑いは台詞・声・
+間・カット割りが運ぶ。作法の正本は `genre-playbook` の references/sketch-anime.md
+（構成・間・カット割り・漫符と効果音）。作風だけを借り、**実在の作品のキャラ・絵・台詞を真似ない**。
+
+| 段 | 何をするか | 道具 | 担当 |
+|---|---|---|---|
+| K1 | **台本**（設定のずれ 1 つ・フリ → ボケ → ツッコミ → オチ。間と食い気味を `delivery` / ト書きに書く） | `put_document(series_bible.v1)` / 脚本 | screenwriter（references/other-formats.md §5） |
+| K2 | **字コンテ**。塊（テイクの単位。台詞 4〜12 行）ごとに 1 シーン、`supply` は `motion`。行ごとに衣装・立ち位置・ポーズ・表情・背景を書き、最後に**不足の一覧** | `put_document(storyboard.v1)` → `plan_scenes` → `apply_scene_proposal` | screenwriter |
+| K3 | **不足を作る**。無いパペットを作る（1 話目）/ 足りない差分だけ足す（2 話目以降）/ 無い背景を描く。**2 話目で絵の生成 0 回**が目標 | `fit_puppet` → `render_puppet_sheet` → `put_puppet` / `patch_puppet` / `generate_asset`（背景） | art-director（references/puppets.md / background-art.md） |
+| K4 | **テイク**。塊ごとに掛け合いを 1 本で生成（`seed-audio-1.5`。参照の声を `speakers` で）→ **人が聴いて採る** → 文字起こし（話者分離）→ 行に割り付け | `generate_asset(text_to_speech)` → `speech_to_text` → `analyze_speech_take` | audio-engineer（§3.5。**この形式では画面の台詞も読み上げで作る**） |
+| K5 | **シーンを組む**。背景の板・パペットのカード・行ごとの音声レイヤー（`speaks`）・カメラのカット。芝居の初稿（向き・相づち・表情の切り替え・驚き）はあなたが判断し、時刻は `scripts/puppet_acting.py` で出す | `create_previz_scene(scene_id=…)` → `patch_previz_scene` → `place_previz_clip` | compositor（references/puppet-scene.md） |
+| K6 | **検品**。音に乗せて最後まで流す（間・オチ）。`hyperframes snapshot --at` で驚き・オチのコマを見る | プレビュー / `record_check` | compositor / reviewer |
+| ⑦⑧⑨ | 効果音・BGM → タイムライン → 書き出し | 現行 | audio-engineer / compositor |
+
+②b（設定資料の大半）⑤（絵コンテ）⑥（人物の動画生成）は無い。マスターも描かない
+（`wants_master` が false）。**費用はテイクの声と書き出しが中心**で、1 話目だけパペットと背景の画像が乗る。
+シーンは `motion` なので、`place_previz_clip` で本編に置けば完了（確定動画を作らない。§2）。
 
 ## 2. 静止画を動かすシーン・3D のシーンが入るとき（形式を問わない）
 

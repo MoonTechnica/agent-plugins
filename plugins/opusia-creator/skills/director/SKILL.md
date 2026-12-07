@@ -40,6 +40,7 @@ Managed Agent はクラウドで生成する。**ACP と Opusia プラグイン*
 | **「MV を作って」「この曲で」「PV に曲を付けて」** | `set_work_format(mv)` → 曲を確定 → 曲の地図（`measure_music` → 表から自分で名付けて分割を決め `write_music_map` → 歌詞の時刻。audio-engineer §7）→ 小節の表の上でカットを割り `plan_scenes` に写す（`mv_check.py` の所見 0 まで。§1.2） | audio-engineer → screenwriter | 物語の型（三幕・ビートシート）を当てて曲と合わなくなる |
 | **「この動画を編集して」「字幕を付けて」「YouTube 用に」「撮った素材から」** | `set_work_format(footage_edit)` → `generate_asset(speech_to_text, canvas_node_id)` → `read_transcript` → `plan_footage_scenes`（§1.3） | screenwriter → compositor | 生成に走って、あるものを作り直す |
 | **「サービス紹介を作って」「製品の説明動画」「使い方の動画」「会社紹介」「この機能を紹介して」「LP から動画に」「説明資料」** | `set_work_format(explainer)` → **実物（画面収録・スクショ・ロゴ・ブランド色・数字）を人に出してもらう** → 企画書とビート表（約束 → 根拠 → CTA）→ `plan_scenes`（§1.4） | screenwriter → art-director → compositor | 物語の 9 段を当てて、要らない絵コンテと人物の動画生成に費用を使う。実物を近似で描いて信用を失う |
+| **「コントアニメ」「会話劇」「掛け合いの短いアニメ」「ボケとツッコミ」「キャラを使い回すシリーズ」** | `set_work_format(sketch_anime)` → 台本 → 字コンテ（塊ごとに `motion` のシーン）→ 不足のパペット・背景だけ作る → 掛け合いのテイク → `analyze_speech_take` → シーンを組む（§1.5） | screenwriter → art-director → audio-engineer → compositor | 物語の 9 段を当てて毎話キャラを描き直す・人物の動画を生成する。実在の作品のキャラやネタを真似る |
 | 「音を聴いて」「動画を見て確かめて」「口は合っている?」 | 音は誰も聴けない。口合わせ・音質・読み・BGM の感じは**確かめず「未確認」と書いて人に渡す**。画（構図・色・顔・カット間の繋がり）は `get_asset_preview` のコンタクトシートを自分の目で見る → `delivery.md` §5 | 全員 | 聴いたふり・口が合っていると言い切る。逆に、画で決まることまで人に投げる |
 | 「アニメを作って」「動画にして」「1 本作って」 | `list_compositions` / `list_scenes` で**既にあるものを見る** → 見積もり（§5）→ §1 の段取りを頭から | director | 確定済みの資料を無視して作り直す |
 | **「脚本を書いて」**「プロットから起こして」「続きを」 | `start_timeline`（タイムライン + 空の脚本が対でできる）→ 返ってきた `script_asset_id` に `put_document(asset_id=…, script.v1)` で**版を積む** | screenwriter | 脚本を新規に作ろうとすると断られる（脚本はタイムラインの中身で、単独では存在しない） |
@@ -115,8 +116,7 @@ Managed Agent はクラウドで生成する。**ACP と Opusia プラグイン*
 
 ## 0.1 始める前に必ず
 
-**形式を決める。** `list_projects` / `list_compositions` の `format`（`anime` / `vertical_anime` /
-`short_drama` / `drama_film` / `mv` / `footage_edit` / `explainer`）が段取りを決める。未設定なら
+**形式を決める。** `list_projects` / `list_compositions` の `format`（`anime` / `vertical_anime` / `short_drama` / `drama_film` / `mv` / `footage_edit` / `explainer` / `sketch_anime`）が段取りを決める。未設定なら
 `set_work_format` で決めてから動く（タイムラインごとに上書きできる: 連作の中の PV / MV）。
 
 **既にあるものを見る**（`list_compositions` / `list_scenes` / `list_slots` /
@@ -227,7 +227,7 @@ UNIQUE）。脚本だけ・タイムラインだけ、という状態は存在�
 
 ## 1. 段取り
 
-**段取りは形式で 4 本に分かれる。** 共通するのは「④ シーンをレーンへ → ⑧ タイムライン →
+**段取りは形式で 5 本に分かれる。** 共通するのは「④ シーンをレーンへ → ⑧ タイムライン →
 ⑨ 書き出し」だけ。**静止画を動かすシーン・3D のシーンが入るなら、どの形式でも関門 G0〜G7（字コンテと V コン・最初の山場の承認）を差し込む**（[references/other-formats.md](references/other-formats.md) §2）。
 
 | 形式 | 段取り |
@@ -236,6 +236,7 @@ UNIQUE）。脚本だけ・タイムラインだけ、という状態は存在�
 | `mv` | **§1.2 MV**（曲が先。物語の型を当てない） |
 | `footage_edit` | **§1.3 撮影済み**（素材が先。生成しない） |
 | `explainer` | **§1.4 説明もの**（約束が先。文字と図と実物の画面を下地に重ねる。人物の動画生成を前提にしない） |
+| `sketch_anime` | **§1.5 コントアニメ**（台詞と間が先。パペットと背景を使い回し、掛け合いのテイクで口を動かす。動画を生成しない） |
 
 ### 1.0 アップスケールは明示的に依頼されたときだけ
 
@@ -343,12 +344,11 @@ UNIQUE）。脚本だけ・タイムラインだけ、という状態は存在�
 
 ### 1.4 説明もの（`explainer`）— 約束が先
 
-サービス・製品・機能の紹介、使い方、会社紹介、概念の説明。**人物の動画生成を前提にしない**。
-実物（画面収録・ロゴ・数字）を人に出してもらう → 企画書とビート表（約束 → 根拠 → CTA）→
-下地の動画（ブランド色の背景 1 本を全シーンで使い回してよい）→ ナレーション →
-文字・図・実物を `graphics` トラックに重ねる → 書き出し。②b⑤⑥ は無く、マスターも描かない。
-作法は `genre-playbook` の references/explainer.md、段ごとの道具と担当は
-**[references/other-formats.md](references/other-formats.md) §1.4**。
+サービス・製品・機能の紹介、使い方、会社紹介、概念の説明。**人物の動画生成を前提にしない**。実物（画面収録・ロゴ・数字）を人に出してもらう → 企画書とビート表（約束 → 根拠 → CTA）→ 下地の動画（ブランド色の背景 1 本を使い回してよい）→ ナレーション → 文字・図・実物を `graphics` トラックに重ねる → 書き出し。②b⑤⑥ は無く、マスターも描かない。作法は `genre-playbook` の references/explainer.md、段ごとの道具と担当は **[references/other-formats.md](references/other-formats.md) §1.4**。
+
+### 1.5 コントアニメ（`sketch_anime`）— 台詞と間が先
+
+キャラ（パペット）と背景を毎話使い回す会話劇。**動画を生成しない**。台本 → 字コンテ（塊 = テイクの単位ごとに 1 シーン、`motion`）→ 不足のパペット・差分・背景だけ作る（**2 話目で絵の生成 0 回**）→ 掛け合いのテイク（`seed-audio-1.5`、人が聴いて採る）→ 解析（`analyze_speech_take`）→ シーンを組む（パペットの `speaks` で口が動く）→ 検品。作法は `genre-playbook` の references/sketch-anime.md、段ごとの道具と担当は **[references/other-formats.md](references/other-formats.md) §1.5**。作風だけを借り、実在の作品のキャラ・絵・台詞を真似ない。
 
 ### 盤面（キャンバス）で作るとき
 
