@@ -51,7 +51,7 @@ references/motion-stills.md）の**絵の描かせ方**。設定資料シート�
 
 ## 4. 層に分ける
 
-`generate_asset` の `seedream-5-layerize`（task `image_layerize`）。**分けたいものを名指しし、
+`generate_asset` の `seedream-5.5-layerize`（task `image_layerize`）。**分けたいものを名指しし、
 残りは 1 枚にまとめさせる**。プロンプトの書き方と出力の扱い（ベースは背景、index と素材名の
 対応、bounding box の寸法へ縮めて貼る）は `compositor` の references/layer-rig.md §1〜§4。
 

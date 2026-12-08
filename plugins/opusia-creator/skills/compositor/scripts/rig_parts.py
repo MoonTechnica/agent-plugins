@@ -1,7 +1,7 @@
 r"""揺らすパーツの設定を出す (compositor スキル). 標準ライブラリだけ.
 
 髪・服・リボン・マント・旗のような**二次運動**を、1 枚の絵を
-分けたレイヤーで付けるときに使う。入力は `seedream-5-layerize` の
+分けたレイヤーで付けるときに使う。入力は `seedream-5.5-layerize` の
 素材の `asset_versions[].meta.layers` (または meta 全体) を保存した
 JSON。出力は references/layer-rig.html の `<script id="rig">` に
 そのまま貼る JSON。

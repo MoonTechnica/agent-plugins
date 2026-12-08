@@ -43,7 +43,7 @@ list_model_assets(project_id, name_contains?) → [{ id, name, clips[], bones }]
 
 | # | `task` / `model` | 渡すもの | 出てくるもの |
 |---|---|---|---|
-| 1 | `multiview_to_3d` / `tripo-h3.1` | 三面図を **`[前, 左, 後, 右]` の順**で `reference_image` に（前は必須、2〜4 枚） | 素の GLB 1 つ（**リグは無い**） |
+| 1 | `multiview_to_3d` / `tripo-h3.5` | 三面図を **`[前, 左, 後, 右]` の順**で `reference_image` に（前は必須、2〜4 枚） | 素の GLB 1 つ（**リグは無い**） |
 | 2 | `rig_model_with_animations` / `meshy-rigging` | 1 の GLB を `source_model` に、`clip_ids` に芝居の id、`height_meters` に身長 | リグ済み本体 1 + **クリップごとに 1 つ**の GLB |
 
 - **先に `estimate_asset_generation` で見積もりを伝える。** 1 体あたり約 $1.3

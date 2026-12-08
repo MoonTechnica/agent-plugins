@@ -15,7 +15,7 @@ WebGL の網（PixiJS の `MeshPlane`）で曲げる。After Effects のパペ�
 
 ```
 1. 絵を用意する              # 既にある立ち絵でよい。新しく描くなら §2 のとおり描かせる
-2. レイヤーに分ける           # generate_asset: seedream-5-layerize (task image_layerize)
+2. レイヤーに分ける           # generate_asset: seedream-5.5-layerize (task image_layerize)
 3. 分かれ方を見る             # get_asset_preview で 1 枚ずつ。足りなければ prompt を変えて 2 をやり直す
 4. 位置と重なり順を写す       # get_asset(<どれか 1 枚>) の asset_versions[-1].meta.layers を layers.json へ
 5. パーツの設定を出す         # python3 <SKILL_DIR>/scripts/rig_parts.py --layers layers.json --size WxH --part ... --json

@@ -51,12 +51,12 @@ PV・説明・MV の 1 カットで、**既にある 1 枚の絵**（人・動�
   元の画素をそのまま使いたい（商品写真など）なら、**文字の無い元の絵を人にもらう**
 - 切り抜きは**編集した後の plate**から作る（plate と cutout の絵を揃える）
 
-## 4 切り抜く（`seedream-5-layerize` ではなく背景除去）
+## 4 切り抜く（`seedream-5.5-layerize` ではなく背景除去）
 
 | | 向く | 理由 |
 |---|---|---|
 | **`image_background_removal`（BiRefNet v2）** | **持ち込みの 1 枚**・写真・完成した絵 | **元の画素を保つ**。毛並み・輪郭の質感がそのまま残る |
-| `seedream-5-layerize` | これから作る絵（パーツに分けて揺らす） | 描き直すので、持ち込みの 1 枚に使うと**形が変わる**（art-director の references/motion-stills.md §4） |
+| `seedream-5.5-layerize` | これから作る絵（パーツに分けて揺らす） | 描き直すので、持ち込みの 1 枚に使うと**形が変わる**（art-director の references/motion-stills.md §4） |
 
 - `generate_asset` の task `image_background_removal`。**素材から作るタスクなので `canvas_node_id`
   が要る**（空ノードを先に置く。tool の説明のとおり）。設定（プリセット・出力の解像度・出力形式）は

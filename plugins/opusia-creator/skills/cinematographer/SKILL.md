@@ -392,8 +392,8 @@ len(cuts) == len(自分が渡した cuts)  # 合えば構成は指示どおり
 
 1. `get_asset_preview(<テイク>)` の `cuts` で直すカット（1 始まり）と秒数を決める
 2. `extract_cut` で切り出す（テイクは手元へ落とさない。サーバーがコマ単位で切る）
-3. `generate_asset(task="video_edit")` で編集。10 秒以下は `gemini-omni-flash`、
-   10〜15 秒は `kling-o3-pro`、15 秒超は `max_seconds: 10` で部品に分けて Omni
+3. `generate_asset(task="video_edit")` で編集。15 秒以下は `gemini-omni-flash-1.2`、
+   15 秒超〜30 秒は `kling-v4`、30 秒超は `max_seconds: 15` で部品に分けて Omni
    （指示は 1 つ + 「Keep everything else the same.」。解像度はテイクに揃える）
 4. `replace_cut` で差し戻す（コマ数は元と同じ、音は元のまま）→ `set_scene_confirmed`。
    タイムラインは確定の差し替えに付いてくる

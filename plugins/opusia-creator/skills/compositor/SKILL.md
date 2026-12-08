@@ -270,7 +270,7 @@ Studio の効果タブと**同じ効果**を入れられる（全部 **CSS ア�
 ### 9.1 髪・服を揺らす（レイヤーで付ける二次運動）
 
 「髪をなびかせて」「スカート / マント / リボン / 旗を揺らして」は動画生成ではなく、
-**`seedream-5-layerize` で絵をパーツに分け、パーツだけを WebGL の網で曲げる**
+**`seedream-5.5-layerize` で絵をパーツに分け、パーツだけを WebGL の網で曲げる**
 （パペットツールと同じ考え方。絵が崩れず、書き出しが決定論になる）。
 手順・パーツの種類・踏んだ罠は [references/layer-rig.md](references/layer-rig.md)、
 型は [references/layer-rig.html](references/layer-rig.html)、設定は `scripts/rig_parts.py`。

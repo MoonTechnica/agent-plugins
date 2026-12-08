@@ -43,9 +43,9 @@
 
 | カットの秒数 | モデル | `max_seconds` | 制約 |
 |---|---|---|---|
-| **10 秒以下（既定）** | `gemini-omni-flash` | `10` | 入力は 10 秒まで。**解像度を必ずテイクに揃える**（360p / 720p / 1080p / 4k）。声は編集しない。**EEA・スイス・英国では使えない** |
-| 10 秒超〜15 秒 / Omni が地域で使えない | `kling-o3-pro` | `15` | 入力は **3〜15 秒・短辺 720px 以上** |
-| 15 秒超 | `gemini-omni-flash`（部品に分けて） | `10` | §2.1 |
+| **15 秒以下（既定）** | `gemini-omni-flash-1.2` | `15` | 入力は 15 秒まで。**解像度を必ずテイクに揃える**（360p / 720p / 1080p / 4k）。声は編集しない。**EEA・スイス・英国では使えない** |
+| 15 秒超〜30 秒 / Omni が地域で使えない | `kling-v4` | `30` | 入力は **3〜30 秒・各辺 700〜4553px** |
+| 30 秒超 | `gemini-omni-flash-1.2`（部品に分けて） | `15` | §2.1 |
 
 引数は必ず `get_model_capabilities(model=…, task="video_edit")` で引いてから埋める。
 費用は `estimate_asset_generation`（編集と同じ request）で引く。
@@ -57,7 +57,7 @@
 `replace_cut` が重なりを**クロスフェードで溶かして**戻すので、部品ごとの微妙なずれが
 1 コマで跳ねない。
 
-- 分けるのは丸ごと渡せるモデルが無いときだけ（10〜15 秒は分けずに Kling で丸ごと）
+- 15 秒までは Gemini、15 秒超〜30 秒は Kling で丸ごと渡す。区間が長ければ分割する。
 - 部品の編集は**全部同じ指示・同じ解像度**で（違えると継ぎ目で中身が変わる）
 - 戻したらコンタクトシートで継ぎ目のコマを見て、形が二重に見えないか確かめる
 
@@ -74,9 +74,9 @@ extract_cut({asset_id: <テイク>, cut: 2, max_seconds: 10, canvas_id: <シー�
 
 ```
 create_canvas_nodes(...)                       # 部品ごとに空の video ノードを 1 つ
-get_model_capabilities(model="gemini-omni-flash", task="video_edit")
+get_model_capabilities(model="gemini-omni-flash-1.2", task="video_edit")
 generate_asset(
-  task="video_edit", model="gemini-omni-flash", canvas_node_id=<空ノード>,
+  task="video_edit", model="gemini-omni-flash-1.2", canvas_node_id=<空ノード>,
   media=[{slot: "source_video", asset_id: <parts[n].asset_id>}],
   fields={
     prompt: "<変えることを 1 文>. Keep everything else the same.",
@@ -124,7 +124,7 @@ set_scene_confirmed(scene_id, <直したテイク>)
 | 声・台詞そのものがだめ | カットの差し替えでは直らない（Omni は声を編集しない）。人に返す |
 | 動きの構成から違う（人物の位置・カット割り） | 差し替えの範囲を超える。人に返す |
 | 部品に分けたら継ぎ目で形が二重に見える / 部品ごとに中身が違う | 継ぎ目を動きの少ない所へ寄せる手はもう打ってある。人に返す |
-| `video_edit` が地域で断られる（EEA・スイス・英国） | `kling-o3-pro` で（`max_seconds: 15`） |
+| `video_edit` が地域で断られる（EEA・スイス・英国） | `kling-v4` で（`max_seconds: 30`） |
 | `replace_cut` が `aspect ratio differs` で止まる | 編集の解像度・向きの指定を見直して編集し直す |
 
 人に返すときは、撮り直す場合の見積（`estimate_scene_generation`）も添える。

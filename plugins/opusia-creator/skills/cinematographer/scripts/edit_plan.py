@@ -13,8 +13,8 @@
 
 - `--seconds`: カットの秒数 (`get_asset_preview` の `cuts[].seconds`)
 - `--preview`: `get_asset_preview` の戻り値。全カットの計画を出す
-- `--region eu`: EEA・スイス・英国 (gemini-omni-flash が使えない)
-- `--short-edge`: テイクの短辺 (px)。Kling は 720 以上が要る
+- `--region eu`: EEA・スイス・英国ではアップロード動画の編集に Kling を選ぶ
+- `--short-edge`: テイクの短辺 (px)。Kling は 700 以上が要る
 
 ## 出すもの
 
@@ -33,11 +33,11 @@ import sys
 from pathlib import Path
 from typing import Any
 
-OMNI, KLING = "gemini-omni-flash", "kling-o3-pro"
+OMNI, KLING = "gemini-omni-flash-1.2", "kling-v4"
 #: 入力の上限 (partial-edit.md §2)
-OMNI_MAX, KLING_MAX = 10.0, 15.0
-#: Kling の入力の下限 (3 秒) と短辺 (720px)
-KLING_MIN_SECONDS, KLING_MIN_EDGE = 3.0, 720
+OMNI_MAX, KLING_MAX = 15.0, 30.0
+#: Kling の入力の下限 (3 秒) と短辺 (700px)
+KLING_MIN_SECONDS, KLING_MIN_EDGE = 3.0, 700
 #: 継ぎ目の前後に重ねる秒 (§2.1: 0.5 秒ずつ → 1 継ぎ目で 1 秒)
 SEAM_OVERLAP = 1.0
 
@@ -50,7 +50,7 @@ def parts_for(seconds: float, limit: float) -> int:
 
 
 def _model(seconds: float, *, eu: bool) -> tuple[str, float]:
-    """EU は Kling だけ. 他は 10 秒まで Omni・15 秒まで Kling・その先は Omni の部品."""
+    """EU は Kling を使う。他は 15 秒まで Omni、30 秒まで Kling、以降は Omni で分割."""
     kling_whole = eu or OMNI_MAX < seconds <= KLING_MAX
     return (KLING, KLING_MAX) if kling_whole else (OMNI, OMNI_MAX)
 

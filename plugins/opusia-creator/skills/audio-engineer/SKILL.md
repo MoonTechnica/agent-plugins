@@ -145,7 +145,7 @@ generate_asset({
 | `seed-audio-1.0` | 使わない（1.5 の下位。参照 3 本まで・`@Audio1` 記法） |
 | `heygen-voice` | 1 人の長い語り（数分）で、参照 1 本の録音の声に寄せたいとき |
 | `qwen3-tts-1.7b` | 参照音声は渡さない。`character_voices` の `is_current` の声データを使う（声データは見本音声からクローンして作る） |
-| `elevenlabs-tts-v3` / `minimax-speech-2.8-hd` | 既製の声の名前（`voice`）。特定のキャラの声が要らないナレーション |
+| `elevenlabs-tts-v4` / `minimax-speech-2.8-hd` | 既製の声の名前（`voice`）。特定のキャラの声が要らないナレーション |
 
 モデルごとの入力・単価は `get_model_capabilities` で引く（推測しない）。
 

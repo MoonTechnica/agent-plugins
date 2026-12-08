@@ -28,7 +28,7 @@ get_render_prices()                  # render_previz_scene はこちら（文書
 
 ```
 1 パスの費用 = Σ（シーンの数量 × そのシーンで使うモデルの credits_per_unit）
-直しの見込み = 直すカットの秒数の見込み × video_edit の単価（gemini-omni-flash。解像度の段）
+直しの概算はカットの尺と Gemini Omni Flash 1.2 の解像度別の秒単価から出す。実費にはトークン料金も加わる。
 仕上げの費用 = 採用素材だけの video_upscale の見積もり（明示的な依頼がある場合だけ）
 実質の費用   = 1 パスの費用 + 直しの見込み + 仕上げの費用
 ```
