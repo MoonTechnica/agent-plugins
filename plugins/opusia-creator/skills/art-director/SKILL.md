@@ -497,4 +497,4 @@ generate_material_sheet({ kind: "colorscript",
 - **静止画を描いて動かすシーン**（スタイルフレーム・ラフと本番の `quality`・画面の外まで描く・
   層に分ける・差分）→ [references/motion-stills.md](references/motion-stills.md)
 - **パペット**（立ち絵を部品に分けて関節で動かす。`fit_puppet` → `render_puppet_sheet`
-  で検品 → `put_puppet`）→ [references/puppets.md](references/puppets.md)
+  で検品 → `put_puppet`。表情・ポーズの語彙と過不足は §5 + `scripts/puppet_coverage.py`）→ [references/puppets.md](references/puppets.md)

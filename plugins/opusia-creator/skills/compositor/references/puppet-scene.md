@@ -57,6 +57,8 @@
 }
 ```
 
+- ポーズ・表情の名前は `art-director` の references/puppets.md §5 の語彙（`smile` / `deadpan` /
+  `point` / `shrug` …）。字コンテもこの名前で書かれている。
 - ポーズ・表情・束（`switch`）・部品の名前は**そのパペットにあるもの**だけを使う（`get_puppet` で見る）。
   無い名前は層を組むときに止まる。**`base` は予約名で、何も差し替えない素の状態に戻す。**
 - `keys.pose` / `keys.expression` / `keys.switch` は段で切り替わる（補間しない）。
@@ -168,6 +170,23 @@ python3 <SKILL_DIR>/scripts/puppet_acting.py --cues cues.json \
 - 部品と取り付け点はパペットにあるものだけ（`get_puppet` で `parts[].attach` を見る）。無ければ
   書き出しの前に止まる。取り付け点が無ければ art-director に足してもらう（`patch_puppet`）。
 
+### 2.9 歩き・走り（`scripts/puppet_walk.py`）
+
+足の部品があるパペット（切り絵の全身）を歩かせるときは、足と腕の振り・体の上下のキーを
+スクリプトに出させる（数十個のキーを手で書かない）:
+
+```
+python3 <SKILL_DIR>/scripts/puppet_walk.py --start 1.0 --duration 2.0 \
+  --legs leg_l,leg_r --arms arm_l,arm_r --body body [--gait run] [--travel 400] --fps 24
+```
+
+- 出力の `keys` を、パペットのレイヤーの `keys.rotation` / `keys.offset` の同じ部品に入れる
+  （歩きの区間の外にあるその部品のキーは残す）。
+- 画面を横切るなら、板（カードのノード）をノードのキーで動かすのが既定。板が動かせない
+  （背景と一緒の板）ときだけ `--travel` で体を運ぶ。向きは `mirror` で合わせる。
+- 会話劇では**歩きは入りと退場だけ**。台詞の間に歩かせない（§0.1）。上半身だけのパペットは
+  歩かせず、カメラのカットで場所を替える。
+
 ## 3. 口
 
 - 口は台詞の音声から自動で動く（文節ごとにまとめ、音節の山ごとに開く。1 コマ先行・最短 2 コマ。
@@ -184,6 +203,9 @@ python3 <SKILL_DIR>/scripts/puppet_acting.py --cues cues.json \
   - 句末と無音（0.125 秒以上）は閉じる。0.3 秒未満の隙間は閉じない
   - ま・ば・ぱ行の直前は 2 コマ以上閉じる [判断: 英語の M/B/P の規則の当てはめ]
   - 驚いて開けたまま止まる・叫んだ後に開けたまま、は `keys.switch.mouth` で上書きする
+- **母音の口**: パペットに母音の口（`mouth.vowels`）があるキャラだけ、`analyze_speech_take` に
+  行ごとの読み（かな。漢字は読みに直す）を `readings: {<cut_line_id>: "きょうはさむいね"}` で渡すと、
+  開いた口が母音の形になる。基本は 3 段の口のままでよい（読みを渡す手間に見合うのは口元に寄るカットだけ）。
 - 口の切り替えは毎秒 10 回前後が既定（試作で好評）。カクカクした作風に寄せたいときだけ毎秒 8 回まで間引く。
 
 ## 4. 組んだら見る（自分で点検する）
