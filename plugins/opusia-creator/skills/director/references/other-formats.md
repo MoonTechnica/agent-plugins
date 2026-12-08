@@ -64,7 +64,7 @@
 | 段 | 何をするか | 道具 | 担当 |
 |---|---|---|---|
 | K1 | **台本**（設定のずれ 1 つ・フリ → ボケ → ツッコミ → オチ。間と食い気味を `delivery` / ト書きに書く） | `put_document(series_bible.v1)` / 脚本 | screenwriter（references/other-formats.md §5） |
-| K2 | **字コンテ**。塊（テイクの単位。台詞 4〜12 行）ごとに 1 シーン、`supply` は `motion`。行ごとに衣装・立ち位置・ポーズ・表情・背景を書き、最後に**不足の一覧** | `put_document(storyboard.v1)` → `plan_scenes` → `apply_scene_proposal` | screenwriter |
+| K2 | **字コンテ**。塊（テイクの単位。台詞 4〜12 行）ごとに 1 シーン、`supply` は `motion`。行ごとに衣装・立ち位置・ポーズ・表情・背景を書き、最後に**不足の一覧** | `put_document(storyboard.v1)` → `plan_scenes(supply='motion')` → `apply_scene_proposal` | screenwriter |
 | K3 | **不足を作る**。無いパペットを作る（1 話目）/ 足りない差分だけ足す（2 話目以降）/ 無い背景を描く。**2 話目で絵の生成 0 回**が目標 | `fit_puppet` → `render_puppet_sheet` → `put_puppet` / `patch_puppet` / `generate_asset`（背景） | art-director（references/puppets.md / background-art.md） |
 | K4 | **テイク**。塊ごとに掛け合いを 1 本で生成（`seed-audio-1.5`。参照の声を `speakers` で）→ **人が聴いて採る** → 文字起こし（話者分離）→ 行に割り付け | `generate_asset(text_to_speech)` → `speech_to_text` → `analyze_speech_take` | audio-engineer（§3.5。**この形式では画面の台詞も読み上げで作る**） |
 | K5 | **シーンを組む**。背景の板・パペットのカード・行ごとの音声レイヤー（`speaks`）・カメラのカット。芝居の初稿（向き・相づち・表情の切り替え・驚き）はあなたが判断し、時刻は `scripts/puppet_acting.py` で出す | `create_previz_scene(scene_id=…)` → `patch_previz_scene` → `place_previz_clip` | compositor（references/puppet-scene.md） |
@@ -82,6 +82,8 @@
 形式ごとの既定（イラストが主役の MV・説明ものは `motion`、実写調 / アニメ調の MV と物語ものは `generate`、撮影済みは素材のまま）は
 `genre-playbook` の references/motion-stills.md §1。作り方は**字コンテの `supply` 列**に書き、
 V コン（G3）で決まったら `set_scene_supply(scene_id, supply)` でシーンに記録する（`None` = 形式の既定）。
+
+**`motion` / `previz3d` のシーンは `plan_scenes` に `supply` を渡して作り、`model` は渡さない**（動画モデルを渡すと、その 1 回の生成の尺でシーンが割られ、使わないモデル名がシーンに残る）。
 
 **作り方が `motion` のシーンは、確定動画を作らない。** モーションのシーンを字コンテのシーンに結び（`create_previz_scene` の `scene_id`）、`set_scene_supply(scene_id, 'motion')` で記録し、`place_previz_clip` で本編に置けば**完了**（`set_scene_confirmed` は要らない。`resolve_scene_output` は `unrendered=false` と `motion_previz_scene_id` を返し、再生成の判定も撮り直し扱いになる）。mp4 が要るときだけ書き出して確定する。
 

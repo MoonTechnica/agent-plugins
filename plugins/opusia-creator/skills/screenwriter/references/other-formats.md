@@ -196,6 +196,8 @@ V コン（ラフと文字を音に乗せて流す確認）と、何枚描くか
   （別の文書を作らない）。
 - シーンとカットへの写し方は各形式の節のまま（MV §2、説明もの §3、物語ものは scene-writing.md）。
   **字コンテの `supply` が同じ行はなるべく同じシーンに入れる**（シーンごとに作り方を 1 つ選ぶため）。
+  `motion` / `previz3d` の行は `plan_scenes` に `supply` を渡し、`model` は渡さない —— 動画モデルの
+  1 回の尺で割られず、場所・時間帯と `starts_scene` だけで割られる。作り方が混ざるなら呼び出しを分ける。
 - 書いたら `director` に戻す。V コンを人に見せて承認を取るまで、本番の絵を描かせない。
 
 ## 5. コントアニメ（`sketch_anime`）— 台詞と間が先
@@ -208,7 +210,7 @@ references/sketch-anime.md。ここでは**台本の書き方と、塊（テイ�
 1. put_document(series_bible.v1)   # 企画: 設定のずれ 1 つ / 登場人物（ボケ・ツッコミの役）/ 尺
 2. 台本（脚本）を書く               # 柱・ト書き・台詞。下の規則で
 3. put_document(storyboard.v1)     # 字コンテ（§4 の列 + 下の「塊」「衣装・ポーズ・表情」）
-4. plan_scenes → apply_scene_proposal   # 1 塊 = 1 シーン。supply は motion
+4. plan_scenes(supply='motion') → apply_scene_proposal   # 1 塊 = 1 シーン。model は渡さない
 ```
 
 **台本の規則:**
