@@ -36,26 +36,19 @@ description: >-
 言われたときだけ** `split_board_sheet` を呼ぶ
 （design: `docs/designs/2026-09-09-board-sheets-are-split-on-request.md`）。
 
-**モデルは `gpt-image-2.5-sunburst`。** グリッド絵コンテは**1 枚に 6 コマを詰める画**で、
+**モデルは `gpt-image-2.6-sunburst`。** グリッド絵コンテは**1 枚に 6 コマを詰める画**で、
 コマ割りの線・各コマの構図・コマ間で同じ顔を保つことのすべてが細部の精度に効く。
-sunburst は細部の再現性を優先するモデルで、
-**単価は flare とまったく同じ**（払うのは生成時間だけ）。
+Sunburst は細部の再現性を優先するモデル。生成費用は入力と出力のトークン数で決まる。
 6〜8 コマまでは同一性を保てるが、それを超えると顔が破綻し始める。
 **1 枚に載せるのは最大 6 コマ**で、超えるならシーンを割る
 （`get_scene_budget` で確かめ、`move_cut` で移す。切り目の判断は `screenwriter`）。
 
-> 立ち絵・背景・小物のように**1 枚に情報を詰めない**画は `gpt-image-2.5`（flare）
-> のほうが速くて同じ値段。使い分けの軸は「1 枚あたりの情報密度」で、値段ではない。
+> 立ち絵・背景・小物のように**1 枚に情報を詰めない**画は `gpt-image-2.6`（Flare）を使う。
 
-**`quality` は渡さない（既定の `high` で作る）。** モデルと違い、**quality は金額が動く**。
-gpt-image-2.5 は `high` の上に
-`xhigh` / `max` があるが、**絵コンテは構図の参照であって最終画ではない**。
-シートは 2560x1440 の段に乗るので `high` 177 クレジットに対し `max` は 708 ——
-シーンの数だけ効く。上げるのは設定資料（`generate_material_sheet`。既定で `max`）と、
+**`quality` は渡さない（既定の `high` で作る）。** 画質を上げると出力の費用が増える。上げるのは設定資料（`generate_material_sheet`。既定で `max`）と、
 本編にそのまま出る 1 枚だけ。
 
-逆に、構図の方向性だけ見たい試し撮りなら `quality: "medium"` で回してよい
-（46 クレジット）。**モデルは変えない** —— 別モデルに逃げると絵柄が変わり、
+逆に、構図の方向性だけ見たい試し撮りなら `quality: "medium"` で回してよい。**モデルは変えない** —— 別モデルにすると絵柄が変わり、
 本番に上げたとき構図から取り直しになる。
 
 ## 1.2 静止画を動かすシーン（`motion`）は**1 カット 1 枚のラフ**
@@ -68,7 +61,7 @@ gpt-image-2.5 は `high` の上に
 1. list_cuts(scene_id)                       # 絵のあるカットだけ描く（文字・図だけのカットは描かない）
 2. create_scene_board({ scene_id })          # 盤面はシーンに 1 枚のまま
 3. create_canvas_nodes(...)                  # カットごとに image の空ノード
-4. generate_asset({ model: "gpt-image-2.5", task: "image_edit",
+4. generate_asset({ model: "gpt-image-2.6", task: "image_edit",
      fields: { prompt: <そのカットの構図だけ>, quality: "low" },  # 迷ったら "medium"
      media: [キャラの設定表・スタイルフレーム], canvas_node_id })  # board_sheet は付けない
 5. get_asset_preview → set_cut_board(cut_id, asset_id)        # プレビューがこのコマを流す
@@ -100,7 +93,7 @@ gpt-image-2.5 は `high` の上に
 1. create_scene_board({ scene_id })        # 絵コンテの盤面（材料の列が並ぶ）
 2. create_canvas_nodes(...)                # 盤面に image の空ノードを 1 つ
 3. generate_asset({                        # 引きの 1 枚。人物と背景の確定シートを参照に
-     model: "gpt-image-2.5", task: "image_edit",
+     model: "gpt-image-2.6", task: "image_edit",
      fields: { prompt: <場所・立ち位置・光を言葉で> },
      media: [ 人物シート…, 背景シート ],
      canvas_node_id: <2 のノード> })
@@ -149,7 +142,7 @@ gpt-image-2.5 は `high` の上に
                                            #   その右の空ノードをサーバが並べる。
                                            #   返る sheet_node_id へ投げる（冪等）
 4. generate_asset({                        # ★ 1 回だけ。ノード宛てに投げる
-     project_id, model: "gpt-image-2.5-sunburst", task: "image_edit",
+     project_id, model: "gpt-image-2.6-sunburst", task: "image_edit",
      fields: { prompt: <描き方の指示だけ> },   # カットの記述は書き写さない
      media: [ ...2 の素材を source_image として... ],   # マスター（§1.5）は自動で 1 枚目に添わる
      board_sheet: { scene_id, orientation: "landscape" | "portrait" | "square" },
@@ -370,7 +363,7 @@ references/background-art.md §1）。用意されていないのではなく、
 |---|---|
 | 1〜2 コマだけ落ちた / 絵が気に入らない | そのカットぶんだけ `generate_asset`（`board_sheet` 無しの 1 枚）→ `set_cut_board` |
 | 何コマも落ちた / 全体の絵柄が違う | **シートごと作り直す**（1 回分）。グリッドは部分編集できない |
-| コマの中身は良いが構図だけ直したい | `gpt-image-2.5`（flare）の `image_edit` でそのコマを編集 → `set_cut_board`（1 コマだけなので精度側は要らない） |
+| コマの中身は良いが構図だけ直したい | `gpt-image-2.6`（flare）の `image_edit` でそのコマを編集 → `set_cut_board`（1 コマだけなので精度側は要らない） |
 
 **歪んだコマや隣が写り込んだコマをそのまま構図の正本にしない。**
 1 コマ壊れているだけで、そのカットの動画が丸ごと使えなくなる。
