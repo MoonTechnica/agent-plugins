@@ -49,6 +49,9 @@ folder is only scratch space.
   asset or canvas to the intended timeline clip. Use `place_asset_clip` to insert a registered image, video, or audio
   into an empty range. Keep one `operation_id` per insertion and reuse it when retrying. Scene video slots take video.
   For a standalone asset request, stop after saving and placing the requested asset.
+- **Show what you made with `share_asset(asset_id, note, session_id)`.** Each finished image, video, audio or export
+  goes into this conversation in Opusia. Tell the person the returned `url`; it opens this conversation in Opusia.
+  Do not fetch a signed asset URL or download the file just to show it. Without `session_id`, `share_asset` is refused.
 - After each scene or meaningful edit, save it in Opusia. Save captions, titles, audio and transitions as editable
   HyperFrames layers. Read the current `head_seq` before replacing a bundle and preserve team edits. For local MP4
   outputs, upload and `register_upload` them, then place the registered asset on the canvas and its intended clip.
@@ -57,7 +60,7 @@ folder is only scratch space.
   `render_scene_motion`. If a queued export is unclaimed, ask the person to open the Opusia desktop app on the same Opusia account.
   For a local previz export, place the previz layer on a composition and export that composition through Opusia.
   Choose cloud export only when the person explicitly requests it. Track `get_render_status` and share the registered
-  output in Opusia. Treat an export awaiting team review as **review pending**. External plugin sessions cannot call `open_work`.
+  output with `share_asset`. Treat an export awaiting team review as **review pending**. External plugin sessions cannot call `open_work`.
 
 ## Local generation and credits
 
