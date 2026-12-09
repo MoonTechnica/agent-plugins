@@ -55,21 +55,25 @@
 **費用は下地 1 本 + 画像数枚 + ナレーション + 書き出し**で、物語ものの 1 割に満たない。
 マスター（絵コンテ用の静止画）も描かない（`wants_master` が false）。
 
-### 1.5 コントアニメ（`sketch_anime`）— 台詞と間が先
+### 1.5 コントアニメ / ミニアニメ（`sketch_anime`）— 台詞と間が先
 
-キャラ（パペット）と背景を毎話使い回す 1〜10 分の会話劇。**動画を生成しない**。笑いは台詞・声・
+キャラ（パペット）と背景を毎話使い回す 1〜10 分の会話劇・短編（ミニアニメ / ショートアニメ）。
+**作品全体がこれなら `set_work_format(sketch_anime)`、物語ものの中の 1 シーンだけなら形式は変えずに
+そのシーンを `supply='motion'` にして下の K2〜K7 を当てる。** テンポ・ポーズの数・BGM の作法は
+`genre-playbook` の references/mini-anime.md。**動画を生成しない**。笑いは台詞・声・
 間・カット割りが運ぶ。作法の正本は `genre-playbook` の references/sketch-anime.md
-（構成・間・カット割り・漫符と効果音）。作風だけを借り、**実在の作品のキャラ・絵・台詞を真似ない**。
+（構成・間・カット割り・漫符と効果音）、物語の場面は references/mini-anime.md。作風だけを借り、**実在の作品のキャラ・絵・台詞を真似ない**。
 
 | 段 | 何をするか | 道具 | 担当 |
 |---|---|---|---|
-| K1 | **台本**（設定のずれ 1 つ・フリ → ボケ → ツッコミ → オチ。間と食い気味を `delivery` / ト書きに書く） | `put_document(series_bible.v1)` / 脚本 | screenwriter（references/other-formats.md §5） |
-| K2 | **字コンテ**。塊（テイクの単位。台詞 4〜12 行）ごとに 1 シーン、`supply` は `motion`。行ごとに衣装・立ち位置・ポーズ・表情・背景を書き、最後に**不足の一覧** | `put_document(storyboard.v1)` → `plan_scenes(supply='motion')` → `apply_scene_proposal` | screenwriter |
-| K3 | **不足を作る**。無いパペットを作る（1 話目）/ 足りない差分だけ足す（2 話目以降）/ 無い背景を描く。**2 話目で絵の生成 0 回**が目標 | `fit_puppet` → `render_puppet_sheet` → `put_puppet` / `patch_puppet` / `generate_asset`（背景） | art-director（references/puppets.md / background-art.md） |
+| K1 | **台本**（笑いなら設定のずれ 1 つ・フリ → ボケ → ツッコミ → オチ。物語の場面なら最初の山を 15 秒以内に。間と食い気味を `delivery` / ト書きに書く） | `put_document(series_bible.v1)` / 脚本 | screenwriter（references/other-formats.md §5） |
+| K2 | **字コンテ**。塊（テイクの単位。台詞 4〜12 行）ごとに 1 シーン、`supply` は `motion`。行ごとに衣装・立ち位置・ポーズ・表情・背景・**カットの寄り**を書き、最後に**不足の一覧**。ポーズは**そのカットの画角で見える部位**を変えるものを選ぶ（顔のアップに腰の手は映らない）。台詞 2〜3 行に 1 回はどちらかの体が変わる数を用意する | `put_document(storyboard.v1)` → `plan_scenes(supply='motion')` → `apply_scene_proposal` | screenwriter |
+| K3 | **不足を作る**。無いパペットを作る（1 話目）/ 足りない差分だけ足す（2 話目以降）/ 無い背景を描く。**2 話目で絵の生成 0 回**が目標 | `fit_puppet` → `render_puppet_sheet` → `put_puppet` / `patch_puppet` / `generate_asset`（背景）。**ポーズは立ち絵を `nano-banana-3` の image_edit（`background: transparent`）1 回で描き、canvas の大きさへ戻して `patch_puppet`**（puppets.md §5.2.1）。背景に設定資料のシート（複数の面）を使うなら 1 面を切り出して板にする | art-director（references/puppets.md / background-art.md） |
 | K4 | **テイク**。塊ごとに掛け合いを 1 本で生成（`seed-audio-1.5`。参照の声を `speakers` で）→ **人が聴いて採る** → 文字起こし（話者分離）→ 行に割り付け | `generate_asset(text_to_speech)` → `speech_to_text` → `analyze_speech_take` | audio-engineer（§3.5。**この形式では画面の台詞も読み上げで作る**） |
-| K5 | **シーンを組む**。背景の板・パペットのカード・行ごとの音声レイヤー（`speaks`）・カメラのカット。芝居の初稿（向き・相づち・表情の切り替え・驚き）はあなたが判断し、時刻は `scripts/puppet_acting.py` で出す | `create_previz_scene(scene_id=…)` → `patch_previz_scene` → `place_previz_clip` | compositor（references/puppet-scene.md） |
-| K6 | **検品**。音に乗せて最後まで流す（間・オチ）。`hyperframes snapshot --at` で驚き・オチのコマを見る | プレビュー / `record_check` | compositor / reviewer |
-| ⑦⑧⑨ | 効果音・BGM → タイムライン → 書き出し | 現行 | audio-engineer / compositor |
+| K5 | **シーンを組む**。背景の板・パペットのカード・行ごとの音声レイヤー（`speaks`）・カメラのカット。芝居の初稿（向き・相づち・表情の切り替え・驚き・**ポーズは強調語の約 0.2 秒前に入れ 0.5 秒以上保つ**）はあなたが判断し、時刻は `scripts/puppet_acting.py` で出す。瞬きは `blink.auto` + `seed`（人ごとに別の seed）。カメラはカットの尺いっぱいのゆっくりした寄り / PAN | `create_previz_scene(scene_id=…)` → `patch_previz_scene` → `place_previz_clip` | compositor（references/puppet-scene.md） |
+| K6 | **検品**。`render_previz_scene` → `get_asset_frames` でポーズの切り替え・驚き・オチ・瞬きの時刻のコマを見る（**手元の `hyperframes snapshot` にパペットは映らない**）。テンポが悪ければ台詞を削る前に**行間を詰める**。音（間・声・BGM の釣り合い）は聴けないので「未確認」と書いて人に渡す | `render_previz_scene` / `get_asset_frames` | compositor / reviewer |
+| K7 | **本編に置き、BGM を付ける**。シーンの尺を変えたら本編のクリップ（`data-duration` / `data-end`）と後続のシーンを詰める（`get_composition_bundle` → `put_composition_bundle(base_seq)`）。BGM は `place_asset_clip` で**別の音声トラック**に置き、`data-volume` 0.25〜0.35 で台詞の下へ | `place_previz_clip` / `put_composition_bundle` / `place_asset_clip` | compositor / audio-engineer |
+| ⑧⑨ | 効果音 → 書き出し（本編ごと） | 現行 | audio-engineer / compositor |
 
 ②b（設定資料の大半）⑤（絵コンテ）⑥（人物の動画生成）は無い。マスターも描かない
 （`wants_master` が false）。**費用はテイクの声と書き出しが中心**で、1 話目だけパペットと背景の画像が乗る。

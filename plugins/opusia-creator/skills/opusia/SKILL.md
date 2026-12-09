@@ -35,6 +35,12 @@ folder is only scratch space.
   right-to-left order. Review the right page, left page, and full spread before saving. To adopt one image across
   both pages, call apply_comic_artwork with either page number and spread=true.
   Complete the comic deliverable in this workflow. The timeline/render instructions below apply to video.
+- For a mini-anime / short anime / puppet (cut-out) dialogue piece, follow director §1.5 and
+  director/references/other-formats.md §1.5 (K1–K7), with genre-playbook/references/mini-anime.md for tempo, poses and
+  BGM. Build each scene as a motion (previz) scene with puppets, draw new poses with one `nano-banana-3` image_edit
+  (`background: transparent`; art-director/references/puppets.md §5.2.1), place it with `place_previz_clip`, put BGM
+  on its own audio track with `place_asset_clip`, and check puppets with `render_previz_scene` + `get_asset_frames`
+  (a local `hyperframes snapshot` does not show puppets).
 - For a video request, select the target timeline or use `start_timeline`. Save scene order and timing with
   `plan_scenes` **before generating**. Place video scenes with `apply_scene_proposal`. For still-led pieces, save image
   placeholders with `put_composition_bundle` and bind the images to those variables as they are adopted. Reuse the
