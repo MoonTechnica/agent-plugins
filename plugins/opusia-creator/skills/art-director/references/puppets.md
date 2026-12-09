@@ -135,21 +135,33 @@ references/puppet-scene.md。ここは**パペットそのものを作る**段�
 **どのポーズを描くかはカットの画角で決める。** 顔のアップが多いキャラに腰から下のポーズ
 （刀の柄に手）を描いても映らない。字コンテで、そのキャラが映る寄りを見てから選ぶ。
 
-体ごと描き直すポーズ（腕の形が変わる）は次の順で作る。**顔は描き直させない**:
+体ごと描き直すポーズ（腕の形が変わる）は **nano-banana-3 の image_edit 1 回**で作る。顔は描き直させない:
 
 ```
-1. 立ち絵の本番（白地・1024x1536）を source_image に、nano-banana-3 の image_edit で
-   「腕だけ <ポーズ> に変える。頭・顔・髪・衣装・位置・大きさは同じ」
-   （aspect_ratio "2:3"。出力は 832x1248 なので canvas の大きさへ等倍率で戻す）
-   （2026-12-09 のポーズは別モデルの edit で作った。nano-banana-3 でのポーズの描き直しは未実測）
-2. 頭を元の立ち絵から差し戻す: 首から上（襟の少し上まで）を元の絵、下を編集した絵にして、
-   境目を 15〜20px ぼかして重ねる。顔の差分（目・口）の座標がそのまま使える
-3. 背景を抜く: 1 で background "transparent" を指定していればそのまま。白地なら birefnet-v2
-4. create_upload_ticket → PUT → register_upload（source_asset_id に編集の元を書く）
-5. patch_puppet で体（根の部品）の drawings に足す。canvas と同じ大きさの絵は offset [0, 0]。
+1. 立ち絵の本番（1024x1536）を source_image に、nano-banana-3 の image_edit
+   fields: background "transparent" / aspect_ratio "2:3" / resolution "1K"
+   prompt: 「腕と手だけ <ポーズ> に変える。鎖骨から上（頭・顔・眼鏡・目・口・髪・首）は
+           同じ位置・大きさのまま描き直さない。腕で顔と胸の小物を隠さない。背景は透明」
+2. 出力（832x1248）を canvas の大きさへ等倍率で戻す（Lanczos。透過は保たれる）
+3. create_upload_ticket → PUT → register_upload（source_asset_id に生成物を書く）
+4. patch_puppet で体（根の部品）の drawings に足す（offset [0, 0]）。
    poses に {"<名前>": {"drawings": {"body": "<名前>"}}}
-6. render_puppet_sheet で、目・口がポーズの顔に乗っているかを見る
+5. render_puppet_sheet で、目・口の差分がポーズの顔に乗っているかを見る
 ```
+
+[実測] 2026-12-09（蒼司の hand_chin / shrug）:
+
+| 項目 | 結果 |
+|---|---|
+| 頭の位置 | 元の立ち絵とのずれ **0px**（顔の範囲の差 4.7〜5.5%。髪の毛先が少し描き直される） |
+| 顔の差分 | 元の立ち絵から切った目（開・閉）と口（開）を**そのまま重ねて継ぎ目が出なかった** —— 頭の差し戻しは要らない |
+| 透過 | 本物のアルファ。縁の半透明 0.6〜0.75%（白 → BiRefNet は 1.7%）。背景除去の工程が要らない |
+| 胸の小物 | 「隠さない」と書けば残った |
+| 費用 | 1 枚 約 $0.051（1K）。gpt-image-2.6-sunburst の edit（$0.054）+ 背景除去と同程度で工程は 2 つ減る |
+
+以前の手順（gpt-image の edit → 首から上を元の絵に差し戻し → BiRefNet）は、nano-banana-3 が
+使えないとき、または顔の差分が乗らない（目・口の周りの線がずれる）ときの代替にする。
+差し戻すなら首から上（襟の少し上まで）を元の絵にし、境目を 15〜20px ぼかす。
 
 **部品を層に分ける**（腕を関節で回す・前の手を体の手前に出す）のも nano-banana-3 の image_edit +
 `background: "transparent"` でできる。[実測] 立ち絵 1 枚から「指さしの腕だけ」「腕を除いて体を
