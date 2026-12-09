@@ -217,9 +217,16 @@ python3 <SKILL_DIR>/scripts/puppet_walk.py --start 1.0 --duration 2.0 \
 - 聞き手が相手の句の途中で動き出していないか
 - オチの直前に全員が止まっているか
 - ポーズで変えた部位がそのカットの画角に入っているか（顔のアップで腰の手は映らない）
-- 置いたら `render_previz_scene` → `get_asset_frames` で各カットの中間点・ポーズの切り替え・驚き・オチの
-  瞬間を抜いて見る。**手元の `hyperframes snapshot` にパペットは映らない**（カードが空のまま）ので
-  パペットの確認には使わない。瞬きは `blink.seed` で時刻が決まる（最初は 0.5〜2 秒、以後 2〜6 秒ごと、
-  閉じは +0.04〜+0.14 秒）ので、その時刻を抜く
+- 置いたら各カットの中間点・ポーズの切り替え・驚き・オチの瞬間を**手元で撮って見る**（課金されない）:
+  ```bash
+  # get_composition_bundle の返り (JSON) を bundle.json に保存してから
+  python3 <SKILL_DIR>/scripts/local_bundle.py bundle.json check   # 素材の URL を宣言の default へ入れて書き出す
+  npx hyperframes snapshot check --at 31.2,33.0,36.4 --no-end -o frames   # 本編の秒（層の出 + シーン内の秒）
+  ```
+  `check/` は確認専用（署名 URL は 1 時間で切れる）。`put_composition_bundle` へは渡さない。
+  パペットが出ず `puppet: no url for drawing …` で止まったら URL が入っていない（`local_bundle.py` を
+  通していない / 切れた → 取り直す）。動き（口パクの速さ・間）を通しで見たいときだけ
+  `render_previz_scene` → `get_asset_frames`。瞬きは `blink.seed` で時刻が決まる（最初は 0.5〜2 秒、
+  以後 2〜6 秒ごと、閉じは +0.04〜+0.14 秒）ので、その時刻を撮る
 - シーンの尺を変えたら、本編のクリップ（`data-duration` / `data-end`）と後続のシーンも詰める。
   BGM はシーンに入れず本編の別トラックに置く（genre-playbook の references/mini-anime.md §5）

@@ -34,7 +34,8 @@
 ## 3. 撮り方
 
 ```bash
-# 1. get_composition_bundle で本文と素材の署名 URL を手元へ（素材は 1 時間で切れる）
+# 1. get_composition_bundle の返り (JSON) を bundle.json に保存し、素材の URL を入れた確認用フォルダを作る
+python3 <SKILL_DIR>/scripts/local_bundle.py bundle.json <dir>   # URL は 1 時間で切れる。<dir> は書き戻さない
 # 2. 撮りたい時刻を指定して撮る（--no-end で末尾のコマを足さない）
 npx hyperframes snapshot <dir> --at 12.5,48.0 --no-end -o frames
 #   → frames/frame-00-at-12.5s.png …（書き出しと同じ寸法）と contact-sheet.jpg（一覧）
@@ -62,7 +63,7 @@ npx hyperframes snapshot <dir> --at 12.5,48.0 --no-end -o frames
 
 | 症状 | 原因 | 対処 |
 |---|---|---|
-| 絵が空のまま撮れた | 素材の署名 URL が切れた / 変数が束ねていない | `get_composition_bundle` を取り直す / `list_composition_variables` で空枠を見る |
+| 絵が空のまま撮れた | `local_bundle.py` を通していない / 素材の署名 URL が切れた / 変数が束ねていない | `local_bundle.py` で書き出し直す / `get_composition_bundle` を取り直す / `list_composition_variables` で空枠を見る（`still empty` に出た id） |
 | 動いている途中の半端な形で撮れた | 撮る時刻が tween の途中 | 撮る時刻を tween の終わりの後に置く（`--at` は指定した瞬間を撮る。コマに丸めない） |
 | 本番と色が違う | スタイルフレームだけ別の値で組んだ | 値は 1 か所（CSS 変数）に置き、本番もそれを使う |
 | 文字が別の書体で撮れた | Web フォントの読み込み前に撮った | 文字は `document.fonts.ready` の後に組む（lyric-motion.md） |

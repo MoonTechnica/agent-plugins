@@ -299,7 +299,7 @@ Studio の効果タブと**同じ効果**を入れられる（全部 **CSS ア�
 （previz スキル）、本編へは **`place_previz_clip` で置く。それだけ**（`get_previz_clip` はクリップの文字列を読むだけ。字コンテのシーンの下書きの枠があれば置き換わる）。
 クリップはシーンへの**参照**（`data-previz-scene`）で、層のファイルもモデルの変数も `bind_composition_variable` も要らない
 （プレビューも書き出しも、シーンの最新から層を組む）。`start` でシーンの途中から置け、同じシーンは何本でも並べられる
-（id は重ねない）。**シーンを `patch_previz_scene` で直せば、置いたクリップはそのまま変わる**（置き直さない）。**直す前に `list_previz_scene_uses` で、同じシーンを置いた全タイムラインを確かめる**（そこ全部が変わる）。1 本だけ変えたいなら `detach_previz_clip`（複製して付け替えまで 1 回。詳しくは previz スキルの `references/motion-graphics.md` §5.1）。置いてあるモーションの一覧は `timeline_report.py` の `motion_layers`。**`get_composition_bundle` は層を展開して返す**ので、置いたら `hyperframes check` のあと各層の中間点を `hyperframes snapshot --at <秒>` で見る（展開した層のファイルは書き戻さない）。
+（id は重ねない）。**シーンを `patch_previz_scene` で直せば、置いたクリップはそのまま変わる**（置き直さない）。**直す前に `list_previz_scene_uses` で、同じシーンを置いた全タイムラインを確かめる**（そこ全部が変わる）。1 本だけ変えたいなら `detach_previz_clip`（複製して付け替えまで 1 回。詳しくは previz スキルの `references/motion-graphics.md` §5.1）。置いてあるモーションの一覧は `timeline_report.py` の `motion_layers`。**`get_composition_bundle` は層を展開して返す**ので、置いたら `hyperframes check` のあと各層の中間点を `hyperframes snapshot --at <秒>` で見る（素材の URL は `scripts/local_bundle.py` で確認用フォルダに入れる。そのフォルダも展開した層のファイルも書き戻さない）。
 **重なり順は器の `data-previz-z`（既定 10）**: 奥の 3D → 2D のカード → 手前の 3D（`front`）をプレイヤーが積む。
 人が詰めたカメラのつまみは置き直しても消さない（previz の `references/motion-graphics.md` §5）。
 2D を 3D の奥に置くなら z-index 10 未満（`transparent: true` にして 3D の背景を抜く）、全部の手前なら 110 以上。

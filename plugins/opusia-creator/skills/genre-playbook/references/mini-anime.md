@@ -90,11 +90,15 @@ Opusia のパペットは口（`speaks`）と瞬き（`blink.auto` + `seed`）�
         （speaks / blink.auto / keys.pose・offset・rotation）→ カットのカメラ（寄り・PAN）
 3. 置く  place_previz_clip で本編へ。**尺を変えたらタイムラインのクリップと後続も詰める**
 4. 音    BGM を place_asset_clip で別トラックへ（data-volume で下げる）
-5. 見る  render_previz_scene → get_asset_frames（ポーズの切り替え時刻・瞬きの時刻を抜く）
+5. 見る  get_composition_bundle → local_bundle.py → hyperframes snapshot --at（ポーズの切り替え・瞬きの時刻）
 ```
 
-**手元の `hyperframes snapshot` にパペットは映らない**（カードが空のまま）。パペットの確認は必ず
-クラウドの書き出し + コマ抜きで行う。瞬きは `seed` から時刻が決まるので、その時刻を抜いて見る。
+パペットは**手元の `hyperframes snapshot` で確かめる**（課金されない）。`get_composition_bundle` の返りを
+`bundle.json` に保存し、compositor の `python3 <SKILL_DIR>/scripts/local_bundle.py bundle.json check` で
+素材の URL を入れたフォルダを作ってから `npx hyperframes snapshot check --at <本編の秒> --no-end` で撮る
+（手順は compositor の references/puppet-scene.md §4）。`check/` は確認専用で書き戻さない。
+口パクの速さや間を通しで見たいときだけ `render_previz_scene` → `get_asset_frames`。
+瞬きは `seed` から時刻が決まるので、その時刻を撮る。
 
 ## 7. 単調・テンポが悪く見える原因と対策
 
