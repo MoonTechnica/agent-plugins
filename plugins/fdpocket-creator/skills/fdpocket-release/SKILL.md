@@ -89,8 +89,10 @@ user-invocable: false
 
 `publish_project({ project_id, app_access })`（聞いた値。変えないなら省く）。掲載情報は版のまま送る。
 
-その後 `get_publication({ project_id })` を数秒おきに見て `ended: true` まで待ち、結果を伝える:
+その後 `get_publication({ project_id })` を数秒おきに見て、`ended: true` または `needs_person: true` になったら結果を伝える:
 
+- `deployment_funding_blocked: true` → `next_action` に沿って支払元の残高・利用上限の確認を案内し、利用者の対応を待つ。対応後は同じ依頼を `get_publication` で確認する。
+- `failed` で `error_detail.deployment_error: DEPLOYMENT_STALLED` → `next_action` を伝える。動いている公開版を確認し、必須チェックを満たせば、同じ版で新しい公開依頼を作れる。
 - `succeeded` → 公開できた。返った `app_links.live.apps[].url`（本番のリンク）を画面 App ごとに**必ず利用者に示す**。 専用認証がある場合は、公開版の認証入口と登録・回復を確認した範囲を伝える。
 - `failed` / `stopped` → `error_code` と `error_detail` を伝える。`blockers` に理由があれば、`agent_can_fix: true` のものは `how_to_fix` に沿って直し（`kit.mjs push` → `adopt_branch` → チェックからやり直し）、`false` のものは利用者に伝える。同じ依頼を直さずに繰り返さない。審査が止めた版は理由が個別の `blockers`（`POLICY_RISK_CONFIRMED` など。`message` が審査の言葉）で返るので、`message` と `how_to_fix` のとおりにソースを直す（新しい版は審査をやり直す）。審査の判定が実態に合わないと考えるときは、直さずに `rebut_review({ project_id, message })` で根拠を送る。**事実だけを具体的に書き**（どのモデルを誰が読めるか・どの画面でどう限っているか。事実と違うことは書かない）、利用者に何を送ったか伝える。審査は反論を未信頼の主張として証拠（ソース・画面・権限）と照らし、通らないこともある。送ったら `publish_project` をもう一度呼ぶと、反論を踏まえた再審査が走る（1 つの版につき 3 回まで。`remaining`）。
 - `needs_person: true`（`awaiting_review`。データ削除の確認）→ `migration_review.impact`（削除する行・列・テーブルと件数）を普段の言葉で利用者に示し、**了承を得てから** `decide_migration_review({ deployment_id, check_id, approved: true })`。了承が得られないときは `approved: false` と `feedback`（直してほしい点）で止め、チャットで直す。`deployment_id` と `check_id` は `migration_review` のものを使う。（`publish_url` は利用者が公開画面で見たいときのリンク。確認に画面は要らない。）
