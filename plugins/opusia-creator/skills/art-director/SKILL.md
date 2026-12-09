@@ -409,6 +409,9 @@ generate_material_sheet({ kind: "colorscript",
 渡したときに**映像に文字が出る**（`storyboard` §3 と同じ失敗）。
 提出用の「見せるための設定表」が要るなら、確定した面から組版で作る。
 
+**切り抜きが要る絵（立ち絵・パペットの部品・重ねる素材）は透過で描く**（`background: "transparent"` + png。
+gpt-image-2.6 / sunburst / nano-banana-3）。背景除去は持ち込みの絵など、透過で描けないものだけ → references/puppets.md §2
+
 ### 既存の作品・人物を名指ししない（**全生成で**）
 
 **画風を言葉で書くとき、いちばん自然に出てくるのが作品名やスタジオ名だが、書かない。**
