@@ -41,6 +41,7 @@ Managed Agent はクラウドで生成する。**ACP と Opusia プラグイン*
 | **「この動画を編集して」「字幕を付けて」「YouTube 用に」「撮った素材から」** | `set_work_format(footage_edit)` → `generate_asset(speech_to_text, canvas_node_id)` → `read_transcript` → `plan_footage_scenes`（§1.3） | screenwriter → compositor | 生成に走って、あるものを作り直す |
 | **「サービス紹介を作って」「製品の説明動画」「使い方の動画」「会社紹介」「この機能を紹介して」「LP から動画に」「説明資料」** | `set_work_format(explainer)` → **実物（画面収録・スクショ・ロゴ・ブランド色・数字）を人に出してもらう** → 企画書とビート表（約束 → 根拠 → CTA）→ `plan_scenes`（§1.4） | screenwriter → art-director → compositor | 物語の 9 段を当てて、要らない絵コンテと人物の動画生成に費用を使う。実物を近似で描いて信用を失う |
 | **「コントアニメ」「会話劇」「掛け合いの短いアニメ」「ボケとツッコミ」「キャラを使い回すシリーズ」** | `set_work_format(sketch_anime)` → 台本 → 字コンテ（塊ごとに `motion` のシーン）→ 不足のパペット・背景だけ作る → 掛け合いのテイク → `analyze_speech_take` → シーンを組む（§1.5） | screenwriter → art-director → audio-engineer → compositor | 物語の 9 段を当てて毎話キャラを描き直す・人物の動画を生成する。実在の作品のキャラやネタを真似る |
+| **「止め絵アニメ」「静止画を動かして」「モーションコミック」で人物が喋る**（形式を問わない） | 台詞のあるカットは**パペット**で作る: 立ち絵と目・口の差分 → `fit_puppet` → `render_puppet_sheet` → `put_puppet`（art-director の references/puppets.md）→ 掛け合いのテイク → `analyze_speech_take` → モーションのシーンにパペットのレイヤー（`speaks` で口、`blink` で瞬き。compositor の references/puppet-scene.md）→ `place_previz_clip`。台詞の無いカットだけ止め絵 + カメラ | art-director → audio-engineer → compositor | 止め絵とカメラの動きだけで台詞のカットを済ませると、口も瞬きも声も無い紙芝居になる（用意された仕組みを素通りする） |
 | 「音を聴いて」「動画を見て確かめて」「口は合っている?」 | 音は誰も聴けない。口合わせ・音質・読み・BGM の感じは**確かめず「未確認」と書いて人に渡す**。画（構図・色・顔・カット間の繋がり）は `get_asset_preview` のコンタクトシートを自分の目で見る → `delivery.md` §5 | 全員 | 聴いたふり・口が合っていると言い切る。逆に、画で決まることまで人に投げる |
 | 「アニメを作って」「動画にして」「1 本作って」 | `list_compositions` / `list_scenes` で**既にあるものを見る** → 見積もり（§5）→ §1 の段取りを頭から | director | 確定済みの資料を無視して作り直す |
 | **「脚本を書いて」**「プロットから起こして」「続きを」 | `start_timeline`（タイムライン + 空の脚本が対でできる）→ 返ってきた `script_asset_id` に `put_document(asset_id=…, script.v1)` で**版を積む** | screenwriter | 脚本を新規に作ろうとすると断られる（脚本はタイムラインの中身で、単独では存在しない） |
@@ -74,8 +75,7 @@ Managed Agent はクラウドで生成する。**ACP と Opusia プラグイン*
 **シーンを作ったら、レーンへ置くまでで 1 つの作業。** `plan_scenes` はシーンとカットを
 作るだけで、**タイムラインには何も置かない**。会話の中で構成を作ったなら
 **`apply_scene_proposal`** で置く（画面の「適用」と同じ結果 —— クリップ＋変数の宣言＋
-シーンの束ね —— をサーバが書き、人は undo で戻せる）。ここを飛ばすと、シーンは
-作られたのにタイムラインが空のままで、人には「何も起きなかった」ように見える。
+シーンの束ね —— をサーバが書き、人は undo で戻せる）。ここを飛ばすと、シーンは作られたのにタイムラインが空のままで、人には「何も起きなかった」ように見える。
 
 - **「提案だけして」と頼まれたときだけ `propose_scenes`**（差し出すだけ。採否は人）
 - 置く直前に読んだ本文の後に誰かが書いていたら断られる → もう一度呼ぶ（開いているだけでは断られない）
