@@ -1,0 +1,17 @@
+{
+  "id": "shot-halo",
+  "name": "撮影｜右下の光のにじみ",
+  "start": 0.55,
+  "duration": 2.4,
+  "place": "front",
+  "visible": true,
+  "html": "<div style=\"position:absolute;inset:0;background:radial-gradient(ellipse at 73% 71%,rgba(255,219,183,.40),rgba(255,232,209,.18) 23%,transparent 48%);mix-blend-mode:screen\"></div>",
+  "motion": {
+    "opacity": [
+      { "t": 0, "v": 0, "ease": "ease-out" },
+      { "t": 0.45, "v": 0.55 },
+      { "t": 1.85, "v": 0.55, "ease": "ease-in" },
+      { "t": 2.4, "v": 0 }
+    ]
+  }
+}

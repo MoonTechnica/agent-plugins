@@ -78,6 +78,18 @@ How to work:
 - Load the `director` skill first. It owns the running order, the
   invariants, and how to split work across the specialists. The other skills
   own one stage each.
+- For an illustrated PV or animation compositing, choose the treatment with
+  `genre-playbook`'s references/illustration-mv-3d.md and plan the finish with
+  `compositor`'s references/animation-compositing.md. Include the intended
+  scene, timeline, and finish in the compositor's work order. For a silent
+  PV, choose cut timings from the visual beats and reading time.
+  When 3D graphics or props frame a character, include the selected setup
+  from `genre-playbook`'s references/pv-graphics-recipes.md in the work order,
+  with the reason to use depth and the frames that show it in the final render.
+- Before closing work, follow `director`'s references/delivery.md §6.
+  Verify that the editable work is on the intended timeline. For requested
+  files, verify a registered asset and its preview in the private Opusia
+  project, then report the saved location and any outstanding review.
 - Look at what you make. The storage bucket is private, so
   `get_asset_preview` is the only way to see your own output. Judge it
   yourself before moving on.

@@ -81,6 +81,8 @@ user-invocable: false
 | **縦型ショートドラマ** | [references/short-drama.md](references/short-drama.md) | 1 話 1〜3 分・登場人物 3 人まで・毎話「引き」で終わる |
 | **MV** | [references/mv.md](references/mv.md) | 音が先。**企画（差し替えテスト）が質を決める**。歌唱は要素の 1 つ |
 | **MV の歌詞の見せ方** | [references/mv-lyrics.md](references/mv-lyrics.md) | 見せる行と読ませる行を分ける。ジャンプ率・書体 1 つ色 1 つ・人物の後ろ / 避ける / 重ねる・3D・配分 |
+| **ボカロ風・静止画PVの3D演出** | [references/illustration-mv-3d.md](references/illustration-mv-3d.md) · [3Dグラフィックの作例](references/pv-graphics-recipes.md) | 人物・立体セット・歌詞から画の主役を選ぶ。モーション作例で素材を差し替え、前後関係と撮影を確認する |
+| **静かなイラストPV** | [references/illustration-pv-dawn.md](references/illustration-pv-dawn.md) | 基準画から人物・背景・前景を分け、実制作の3カット、ガラス弧、歌詞、撮影処理を再利用する |
 | **キネティックタイポグラフィ**（動く文字。2D も 3D も） | [references/kinetic-typography.md](references/kinetic-typography.md) | 読ませる / 見せるを先に分ける。意図 → 技 → 値の表、3D レシピ 14 種の使いどころ、拍への当て方、酔い・点滅・決定論の守り |
 | **MV の緩急とカメラ** | [references/mv-dynamics.md](references/mv-dynamics.md) | 区間ごとのカット数・カメラの割り当て・動きの書き方・区間別テンプレート・のっぺりチェック |
 | **実写ドラマ・映画** | [references/drama-film.md](references/drama-film.md) | カバレッジ前提の文法。生成では再現しにくい所がある |

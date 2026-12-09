@@ -45,7 +45,8 @@ references/puppet-scene.md。ここは**パペットそのものを作る**段�
 - 部品は**奥から手前の順**（体 → 頭 → 目 → 口 → 眉）。順がそのまま重なり順（z）になる
 - 親を書く（頭の親は体、目・口の親は頭）。根（体）だけ親を持たない
 - 差分の部品は `switch`（`mouth` / `eyes` / `brows`）。口の絵は**閉じた → 開いた**の順
-- canvas と同じ大きさの絵は `offset` を省く。切り抜いた絵は canvas 上の左上を `offset` に
+- canvas 全体の絵は `offset` を省く。**canvas と同じ比なら寸法が違ってもよい**（canvas へ
+  拡縮される。比が違えば断られる）。切り抜いた絵は canvas 上の左上を `offset` に
 
 返り値:
 
@@ -143,11 +144,12 @@ references/puppet-scene.md。ここは**パペットそのものを作る**段�
    fields: background "transparent" / aspect_ratio "2:3" / resolution "1K"
    prompt: 「腕と手だけ <ポーズ> に変える。鎖骨から上（頭・顔・眼鏡・目・口・髪・首）は
            同じ位置・大きさのまま描き直さない。腕で顔と胸の小物を隠さない。背景は透明」
-2. 出力（832x1248）を canvas の大きさへ等倍率で戻す（Lanczos。透過は保たれる）
-3. create_upload_ticket → PUT → register_upload（source_asset_id に生成物を書く）
-4. patch_puppet で体（根の部品）の drawings に足す（offset [0, 0]）。
+2. patch_puppet で、生成物の asset をそのまま体（根の部品）の drawings に足す（offset [0, 0]）。
    poses に {"<名前>": {"drawings": {"body": "<名前>"}}}
-5. render_puppet_sheet で、目・口の差分がポーズの顔に乗っているかを見る
+   出力（832x1248）は**拡大しない**。canvas と同じ比の絵は保存の前に canvas の寸法へ
+   拡縮・切り抜きされ、差し替えた所が返りの `fitted` に出る（比が違えば
+   `drawing_aspect_mismatch` で断られる。aspect_ratio を canvas に揃えて頼み直す）
+3. render_puppet_sheet で、目・口の差分がポーズの顔に乗っているかを見る
 ```
 
 [実測] 2026-12-09（蒼司の hand_chin / shrug）:
@@ -175,7 +177,8 @@ flare 6.3%、1 枚 $0.054。顔の差分が乗らない（目・口の周りの�
   抜いた側の層は「消した所を描き埋める」と書く
 - **手前の層が胸の小物・帯を覆わないか重ねて見る。** 腕の層は袖ごと切り出され、[実測] 体の前の
   お守りを隠した。腕の層は「前腕と手だけ」、袖が体に重なるなら体の層に残す
-- 出力は 832x1248（1K）。canvas と同じ比で頼み、等倍率で戻してから offset を決める
+- 出力は 832x1248（1K）。canvas と同じ比で頼み、そのまま offset [0, 0] で置く（canvas への
+  拡縮は put_puppet / patch_puppet / fit_puppet がする）
 
 ### 5.3 揺れ（`idle.sway`）
 

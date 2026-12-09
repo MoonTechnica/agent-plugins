@@ -122,7 +122,7 @@ description: >-
 
 | 参照 | いつ開くか |
 |---|---|
-| [references/staging.md](references/staging.md) | **人物と物を置くとき（必ず最初に）**。実寸・カプセルの式・標準寸法・三角形のカメラ位置 |
+| [references/staging.md](references/staging.md) | **人物と物を置くとき（必ず最初に）**。実寸・カプセルの式・標準寸法・三角形のカメラ位置。PVの舞台を組むなら [3Dセット](references/pv-set.md) |
 | [references/lens.md](references/lens.md) | カメラを置くとき。レンズ ↔ fov ↔ 距離、ショットサイズ、カメラ高さ |
 | [references/camera-moves.md](references/camera-moves.md) | **カメラを動かすとき（必ず）**。動機 → 形 → 量 → 載せ物、`ease`、pan / tilt、長回し・主観（§8.5）、Orbit と向き固定の円周移動・身体の揺れ・空撮・FPV（§8.6–8.8）、曲線の経路と進む向き（§8.9）。動く 3D 文字は kinetic-typography-3d.md |
 | [references/framing.md](references/framing.md) | **probe の返りを読むとき（必ず）**。ndc の意味、ヘッドルーム、30 度の計算 |

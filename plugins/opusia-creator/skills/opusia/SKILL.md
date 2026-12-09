@@ -10,8 +10,11 @@ folder is only scratch space.
 
 ## First steps (every session)
 
-1. **Signed in?** If no Opusia tools are visible, the person has not signed in yet. Claude Code: run `/mcp`,
-   pick `plugin:opusia-creator:opusia`, approve in the browser. Codex: `codex mcp login opusia`.
+1. **Check the connection.** If Opusia tools are missing in Codex, check `codex mcp get opusia`.
+   If the server is missing, install `opusia-creator@moon-technica`. If the server requires authorization, use
+   `codex mcp login opusia` and finish in the browser. Start a new Codex session after setup and confirm
+   `list_projects` works before beginning production. In Claude Code, check `/mcp` for
+   `plugin:opusia-creator:opusia` and approve the login if requested.
 2. **Pick the project.** `list_projects`. If the person has none, or wants a new one, ask for a name and call
    `create_project` (it also makes the first timeline; it goes to their personal organization unless they name a team).
 3. **Start a conversation.** `start_session(project_id, title, engine)` — `engine` is `claude` in Claude Code and
@@ -45,6 +48,9 @@ folder is only scratch space.
   `plan_scenes` **before generating**. Place video scenes with `apply_scene_proposal`. For still-led pieces, save image
   placeholders with `put_composition_bundle` and bind the images to those variables as they are adopted. Reuse the
   timeline if it already exists. For proposal-only requests use `propose_scenes`; a lane request has reserved placement.
+- For an illustrated or Vocaloid-style PV, read `../genre-playbook/references/illustration-mv-3d.md` to choose the
+  treatment. For animation compositing, read `../compositor/references/animation-compositing.md` before choosing
+  effects. Use `references/motion-workflow.md` to save editable Motion and place live references on the target timeline.
 - Use `create_canvas_nodes` to reserve the generation target. Keep candidates on the canvas, and bind the adopted
   asset or canvas to the intended timeline clip. Use `place_asset_clip` to insert a registered image, video, or audio
   into an empty range. Keep one `operation_id` per insertion and reuse it when retrying. Scene video slots take video.
@@ -59,8 +65,10 @@ folder is only scratch space.
   `render_composition` with `session_id` and `executor: "desktop"` in local Codex. Use the same executor for
   `render_scene_motion`. If a queued export is unclaimed, ask the person to open the Opusia desktop app on the same Opusia account.
   For a local previz export, place the previz layer on a composition and export that composition through Opusia.
-  Choose cloud export only when the person explicitly requests it. Track `get_render_status` and share the registered
-  output with `share_asset`. Treat an export awaiting team review as **review pending**. External plugin sessions cannot call `open_work`.
+  Choose cloud export only when the person explicitly requests it. Desktop export can also save to the cloud project.
+  Track `get_render_status` and use `../director/references/delivery.md` §6 to verify the saved Motion reference and
+  registered output as requested. Share the registered output with `share_asset` using the external session ID.
+  Treat an export awaiting team review as **review pending**. External plugin sessions cannot call `open_work`.
 
 ## Local generation and credits
 

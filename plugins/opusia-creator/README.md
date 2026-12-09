@@ -25,6 +25,8 @@ codex mcp login opusia
 ```
 
 Then start a new Codex session. (You can also install from `/plugins` inside Codex.)
+Use `codex mcp get opusia` to check that the installed plugin exposes its server. In the new session,
+ask Opusia to list your projects to verify access before starting a production request.
 
 ## Use it
 
