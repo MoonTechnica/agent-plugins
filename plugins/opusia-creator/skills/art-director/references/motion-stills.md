@@ -79,8 +79,9 @@ references/motion-scene.md §3）。差分の画像をシーンに直に並べ�
 
 差分の位置が揃っているかは `get_asset_preview` で重ねて見る（compositor の検査でも見る）。
 
-**透過の要る立ち絵は白の無地で描いてから切り抜く。** `background: "transparent"` は使わない ——
-試作では暗い後光が描き込まれ、全画素が半透明（不透明度 254）になり、切り抜くと髪・腕・服に穴が
+**透過の要る立ち絵は `nano-banana-3` の `background: "transparent"`（PNG）で直接出すか、白の無地で
+描いてから切り抜く**（作り方は references/puppets.md §5.2.1）。他のモデルでは `background: "transparent"` を
+使わない —— 試作では暗い後光が描き込まれ、全画素が半透明（不透明度 254）になり、切り抜くと髪・腕・服に穴が
 開いた。プロンプトに「平らな白 (#FFFFFF) の背景・後光なし・影なし」と書き、`image_background_removal`
 で切り抜く（線のはっきりした絵は BiRefNet の汎用の重いモデルがきれいに抜けた。半透明の画素は約 1.7%）。
 
@@ -103,8 +104,8 @@ references/motion-scene.md §3）。差分の画像をシーンに直に並べ�
 - **3D の背景 × 2D のキャラ**: キャラの層だけを描く（背景は 3D）。光の向きを 3D の背景の
   キーライトに揃えてプロンプトに書く。
 - **生成した動画の上に重ねる層**（文字は描かない。粒子・光の素材など）: 透過が要る素材は
-  今のところ `generate_asset` の task `image_background_removal`（BiRefNet v2）で切り抜く
-  （Opusia の画像生成カタログは `background: transparent` を公開していない）。
+  `nano-banana-3` の `background: "transparent"` で直接描くか、`generate_asset` の task
+  `image_background_removal`（BiRefNet v2）で切り抜く。
 
 ## 7. 歌詞を見せる MV のカット
 

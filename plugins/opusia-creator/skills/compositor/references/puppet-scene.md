@@ -216,4 +216,10 @@ python3 <SKILL_DIR>/scripts/puppet_walk.py --start 1.0 --duration 2.0 \
 - 身振りの決めが強調語より後に来ていないか
 - 聞き手が相手の句の途中で動き出していないか
 - オチの直前に全員が止まっているか
-- 置いたら各カットの中間点と、驚き・オチの瞬間を `hyperframes snapshot --at <秒>` で見る
+- ポーズで変えた部位がそのカットの画角に入っているか（顔のアップで腰の手は映らない）
+- 置いたら `render_previz_scene` → `get_asset_frames` で各カットの中間点・ポーズの切り替え・驚き・オチの
+  瞬間を抜いて見る。**手元の `hyperframes snapshot` にパペットは映らない**（カードが空のまま）ので
+  パペットの確認には使わない。瞬きは `blink.seed` で時刻が決まる（最初は 0.5〜2 秒、以後 2〜6 秒ごと、
+  閉じは +0.04〜+0.14 秒）ので、その時刻を抜く
+- シーンの尺を変えたら、本編のクリップ（`data-duration` / `data-end`）と後続のシーンも詰める。
+  BGM はシーンに入れず本編の別トラックに置く（genre-playbook の references/mini-anime.md §5）

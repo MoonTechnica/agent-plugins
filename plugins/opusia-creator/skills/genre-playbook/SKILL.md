@@ -85,6 +85,7 @@ user-invocable: false
 | **MV の緩急とカメラ** | [references/mv-dynamics.md](references/mv-dynamics.md) | 区間ごとのカット数・カメラの割り当て・動きの書き方・区間別テンプレート・のっぺりチェック |
 | **実写ドラマ・映画** | [references/drama-film.md](references/drama-film.md) | カバレッジ前提の文法。生成では再現しにくい所がある |
 | **説明もの**（サービス・製品・機能の紹介 / 使い方 / 会社紹介 / 概念） | [references/explainer.md](references/explainer.md) | 物語ではなく**約束**で組む。実物の画面を近似で描かない。文字と図をナレーションの語に合わせて出し、前倒しして凍らせない |
+| **ミニアニメ**（数分の短編。パペット = カットアウト / リミテッドの物語の場面） | [references/mini-anime.md](references/mini-anime.md) | 声が先・行間を 30 分アニメより詰める・最初の山は 15 秒以内。ポーズはカットの画角で見える部位を変えるものを強調語の 0.2 秒前に。BGM はタイムラインの別トラック。確認は書き出し + コマ抜き |
 | **コントアニメ**（パペットの会話劇。ボケとツッコミ・掛け合い） | [references/sketch-anime.md](references/sketch-anime.md) | 笑いは台詞・声・間が運び、画は意味を指さすだけ。間は行のクリップで作る。2 ショットが既定でツッコミで寄り、オチは引きか暗転。キャラと背景を使い回す字コンテ |
 | **静止画とモーショングラフィック**（形式を問わない） | [references/motion-stills.md](references/motion-stills.md) | シーンごとに作り方を選ぶ（静止画 + 動き / 3D / 動画生成）。人物が連続して動かない所は描いて動かす。拍はカットの中の変化で取る |
 | **ジャンル別のカメラ**（会話・アクション・ホラー・コメディ・CM・ドキュメンタリー・ダンス・3DCG） | [references/camera-by-genre.md](references/camera-by-genre.md) | カメラが何を見せる責任を持つか。ワイドでカットを減らすのは演者を信じる選択。固定と手持ちは客観と主観の切り替え |

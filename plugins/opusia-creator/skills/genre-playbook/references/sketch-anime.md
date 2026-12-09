@@ -4,6 +4,8 @@
 1〜10 分の会話劇。フラッシュ期の会話劇の作風を**作風としてだけ**借りる。**実在の作品のキャラ・絵・
 台詞・ネタを真似ない**（設定も掛け合いも新しく書く）。
 
+笑いではなく物語の 1 場面を数分で見せるなら [mini-anime.md](mini-anime.md)（テンポ・差分の数・BGM・確認の仕方はそちらにもある）。
+
 段取りは `director` の references/other-formats.md §1.5、芝居の付け方は `compositor` の
 references/puppet-scene.md、パペットの作り方は `art-director` の references/puppets.md、声は
 `audio-engineer` の SKILL.md §3.5。**ここは「何を書いて、どう割るか」の作法**。
