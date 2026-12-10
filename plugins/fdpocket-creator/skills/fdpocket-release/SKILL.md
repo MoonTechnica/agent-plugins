@@ -35,6 +35,10 @@ user-invocable: false
 
 - `merged` / `already_merged` → `version_id`（main の版）と、main の配備が始まったことを伝える。公開はまだしない。
   続けて下の「配備を見届ける」を必ず行う。
+- `BRANCH_VALIDATING` → 同じ `main_revision_id` と `head_revision_id` で検証結果を確認する。
+- `VALIDATION_FAILED` → `validation_finding` と `validation` を読み、アプリ側の問題なら利用者に作業を返さず、このチャットのブランチで直す。
+  合流時にだけ起きる問題は、対象の main を作業ブランチに取り込んで再現する。`kit.mjs build` → `kit.mjs check --dist` → commit → `kit.mjs push` で `ready` まで確認する。
+  元の依頼を続けるときは、新しい head でチェック 1〜4 をやり直す。共有基盤、権限、残高の問題は、確認できた原因と必要な対応を伝える。
 - `MERGE_CONFLICTS` → 取り込まれていない。`conflicts` のファイルをチャットのブランチで直す:
   `kit.mjs pull` → `git merge refs/remotes/fdpocket/heads/main` → 衝突を解く → `kit.mjs check` → commit → `kit.mjs push`（`ready` を待つ）→ チェック 1〜4 をやり直して呼び直す。
 - `REVISION_CONFLICT` → 確かめたあとで main か head が進んだ。`get_project` で取り直し、確かめ直す。

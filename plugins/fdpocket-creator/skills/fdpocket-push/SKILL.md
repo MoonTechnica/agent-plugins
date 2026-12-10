@@ -21,14 +21,14 @@ user-invocable: false
 4. `node <kit>/scripts/kit.mjs push --message "<利用者向けの 1 行の説明>"`（貢献のブランチは `--policy-revision <revision>`、
    この会話で最初の送信なら `--open`）。build → pack → check → begin_build → アップロード → submit_build →
    `ready` / `failed` / `cancelled` まで待つ（10 分で打ち切り）→ `ready` なら取り込み直す、までを 1 回で行う。
-   - 検査（check）で落ちたら終了コード 2 と理由が出る。直して commit し、4. をやり直す。
+   - ビルドや検査で失敗したら、診断のコード・ファイル・理由を読み、自分でアプリのソースを直す。`kit.mjs build` → `kit.mjs check --dist` → commit → 4. をやり直し、`ready` まで確認する。
    - Platform が断ったら、コード（`STALE_BASE`・`CONTRIBUTION_POLICY_CHANGED` など）と次の手順がエラーに出る。そのとおりにする（§8.4・§8.5）。
    - `SDK_UPDATED` で止まったら、build で同梱の SDK が新しい版になった。既存のアプリが新しい SDK で動くことを確かめて直し
      （`kit.mjs check`・`kit.mjs e2e`・`kit.mjs dev`。instructions.md の「新しい SDK になったとき」）、`packages/` を含めて commit してから 4. をやり直す。
 5. 結果の JSON:
    - `status: "ready"` → **`editor_url` を返事の最後に目立つ形で毎回示す**（例: 「▶ 制作画面で試す: <editor_url>」）。
      `opened` は `--open` で制作画面を開けたか。`pulled` は取り込み直した結果（次の push の base）。
-   - `status: "failed"` → `reports[].report_url` を取得して読み、直して commit し、4. をやり直す。
+   - `status: "failed"` → `reports[].report_url` があれば取得して読み、同じターンで上の修正手順を進める。権限、残高、共有基盤の問題は確認した原因と必要な対応を伝える。
    - `status: "timed_out"` → 利用者に伝え、後で `get_build({ job_id })` を見る。
    - `kit_update` があれば新しい Kit（新しい SDK）が出ている。結果を伝えたあと、Kit を更新して新しい SDK で確かめて直す
      （instructions.md の「新しい SDK になったとき」）。

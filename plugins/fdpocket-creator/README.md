@@ -673,7 +673,7 @@ node <kit>/scripts/kit.mjs <command> [--flag value]
 | `db diff` | Read-only: show what the ZModel changes compared with the committed `migrations/` and whether it is destructive. |
 | `db migrate --slug <slug>` | Turn that difference into `migrations/{UTC timestamp}_{slug}/` (migration.sql + meta.json). Commit it. |
 | `dev` | Run every app locally with the Platform's Gateway, a local database and file store, and the development host page. |
-| `check` | Run the pre-push checks locally (exit code 2 when something fails). |
+| `check` | Run the source checks locally. After a build, add `--dist` to check the actual files the platform would receive. |
 | `build` | Install with the lockfile and build every app into `source/dist/`. The only way to build. |
 | `pack` | Bundle your new commits as `outputs/source.bundle`, pack `outputs/dist.tar.gz`, and print the push arguments (used by `push`). |
 | `upload` | Upload the packed files to the signed URLs from `begin_build` (used by `push`). |
@@ -689,7 +689,7 @@ node <kit>/scripts/kit.mjs <command> [--flag value]
 | Symptom | What to do |
 |---|---|
 | "Kit is outdated" / `SDK_VERSION_DEPRECATED` when pushing | Update the Kit (see the Update sections above), then ask the agent to run `kit.mjs link` and `kit.mjs generate`. |
-| The push fails validation | Ask the agent to read the validation report and fix the problem. Running `check` locally reproduces most failures. |
+| The push fails validation | The agent reads the diagnostic, fixes the app in its working branch, runs `build` and `check --dist`, then pushes the repaired version and waits for `ready`. |
 | A Kit command stops with an environment error (`bun` not found, `mise ERROR …`) | Run `node <kit>/scripts/kit.mjs doctor` and follow each `fix`. |
 | `kit dev` does not start | It needs Node 22.12 or later. If `seed.ts` failed, the error is printed; ask the agent to fix it. |
 | "Someone changed the app first" / `STALE_BASE` | The app moved on. The agent pulls, rebases your commits, and pushes again. |

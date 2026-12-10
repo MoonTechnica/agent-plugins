@@ -119843,7 +119843,10 @@ async function collectFiles(root, options2 = {}) {
   await walk("");
   return files.sort((a2, b3) => a2.path < b3.path ? -1 : a2.path > b3.path ? 1 : 0);
 }
-function buildDistArchive(files) {
+function buildDistArchive(files, manifest2) {
+  return gzipTar(checkedDistFiles(files, manifest2));
+}
+function checkedDistFiles(files, manifest2) {
   const indexFile = files.find((file4) => file4.path === ARTIFACT_INDEX_PATH);
   if (indexFile === undefined) {
     throw new PackError(`source/dist has no ${ARTIFACT_INDEX_PATH}; run kit.mjs build first`);
@@ -119861,7 +119864,19 @@ function buildDistArchive(files) {
   if (changed.length > 0) {
     throw new PackError(`source/dist changed after kit build (${changed.join(", ")}); run kit.mjs build again`);
   }
-  return gzipTar(content);
+  if (manifest2)
+    assertDeliverable(content, manifest2);
+  return content;
+}
+function assertDeliverable(files, manifest2) {
+  const { errors: errors10 } = checkDist(files, manifest2);
+  if (errors10.length > 0) {
+    throw new PackError([
+      ...errors10.map(({ code, path, message: message2 }) => `${code} ${path ?? ""}: ${message2}`),
+      "Fix the app source and rebuild. Run kit.mjs check --dist, then retry the original operation (for an upload, commit and rerun kit.mjs push)."
+    ].join(`
+`));
+  }
 }
 function describeFile(bytes3) {
   return { size: bytes3.byteLength, sha256: createHash5("sha256").update(bytes3).digest("hex") };
@@ -119869,6 +119884,7 @@ function describeFile(bytes3) {
 var PackError;
 var init_pack = __esm(() => {
   init_src();
+  init_src2();
   init_tar2();
   PackError = class PackError extends Error {
     name = "PackError";
@@ -293237,7 +293253,7 @@ var COMMANDS = {
     required: [],
     optional: ["slug"]
   },
-  check: { required: [], optional: [] },
+  check: { required: [], optional: [], switches: ["dist"] },
   validate: {
     required: ["archive", "out", "gateway-url", "project-id"],
     optional: ["source", "base", "captures", "external-history"],
@@ -315244,7 +315260,7 @@ async function finish(steps, jobId, build, options2) {
     error_code: build.error_code ?? null,
     reports,
     ...editorUrl ? { editor_url: editorUrl } : {},
-    next: build.status === "cancelled" ? "the push was cancelled; push again when ready" : "download each failed report_url, read it, fix the problems (kit.mjs check runs the same static checks), commit, then kit.mjs push again"
+    next: build.status === "cancelled" ? "the push was cancelled; push again when ready" : "Read each failed report_url as diagnostic data. If the app can fix the cause, keep working on this branch: fix the source, run kit.mjs build and kit.mjs check --dist, commit, then run kit.mjs push again and wait for ready. For a platform, permissions, or credit failure, report the specific blocker."
   };
 }
 async function refused(call) {
@@ -316723,7 +316739,7 @@ async function runCommand(args, context) {
       case "db":
         return args.action === "migrate" ? await dbMigrate(context, flags) : await dbDiff(context);
       case "check":
-        return await check7(context);
+        return await check7(context, flags.dist === "true");
       case "validate":
         return await validate2(context, flags);
       case "pack":
@@ -316951,7 +316967,7 @@ async function push(context, flags) {
       await writeBuildReport(workdir, built, revision === undefined ? undefined : Number(revision));
       return { sdkUpdated: false };
     },
-    pack: () => quietly(context, (inner) => pack(inner)),
+    pack: () => quietly(context, (inner) => pack(inner, { validateDist: true })),
     check: async () => {
       await quietly(context, (inner) => check7(inner));
     },
@@ -317120,8 +317136,13 @@ async function dbMigrate(context, flags) {
     next: result.status === "migrated" ? "git commit migrations/ (a committed migration is never edited; the next schema change is a new migration)" : result.status === "blocked" ? "fix the findings, then run kit.mjs db migrate --slug <slug> again" : "migrations/ already matches the ZModel"
   });
 }
-async function check7(context) {
+async function check7(context, dist = false) {
   const workdir = await findWorkdir(context.cwd);
+  const root = sourceOf(workdir);
+  if (dist) {
+    const { manifest: manifest2 } = await readManifest(root);
+    checkedDistFiles(await collectFiles(join55(root, "dist")), manifest2);
+  }
   let base;
   try {
     base = (await readConfig(workdir)).base_commit_oid;
@@ -317131,7 +317152,7 @@ async function check7(context) {
     base = undefined;
   }
   const result = await checkProject({
-    root: sourceOf(workdir),
+    root,
     kitRoot: context.kitRoot,
     git: context.git,
     base
@@ -317161,7 +317182,7 @@ async function build(context, flags) {
     warnings: result.generate.warnings,
     vite_warnings: result.viteWarnings,
     sdk_updated: updated,
-    next: updated ? SDK_UPDATED_NEXT : "open the apps with kit dev or check dist/, write outputs/build-report.json, then kit.mjs pack"
+    next: updated ? SDK_UPDATED_NEXT : "run kit.mjs check --dist, write outputs/build-report.json, then pack the verified result"
   });
 }
 async function validate2(context, flags) {
@@ -317368,7 +317389,7 @@ var OUTPUT_FILES = {
   "dist.tar.gz": "application/gzip",
   "build-report.json": "application/json"
 };
-async function pack(context) {
+async function pack(context, options2 = {}) {
   const workdir = await findWorkdir(context.cwd);
   const config6 = await readConfig(workdir);
   const source = sourceOf(workdir);
@@ -317397,6 +317418,8 @@ async function pack(context) {
   const dist = join55(source, "dist");
   if (!existsSync29(dist))
     throw new CommandError("source/dist is missing; kit.mjs build first");
+  const manifest2 = options2.validateDist ? (await readManifest(source)).manifest : undefined;
+  const distArchive = buildDistArchive(await collectFiles(dist), manifest2);
   await mkdir24(outputs, { recursive: true });
   const bundlePath = join55(outputs, "source.bundle");
   await gitOk(context.git, source, [
@@ -317407,7 +317430,6 @@ async function pack(context) {
     config6.thread_ref,
     ...base === null ? [] : [`^${base}`]
   ]);
-  const distArchive = buildDistArchive(await collectFiles(dist));
   await writeFile27(join55(outputs, "dist.tar.gz"), distArchive);
   print(context, {
     files: {
