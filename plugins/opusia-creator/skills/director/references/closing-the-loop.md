@@ -23,6 +23,10 @@
 | `intent` | 依頼の狙い（**1〜3 個**） | 文で。「主人公の顔が毎カット判別できる」「夜市の色味で統一」「最初の 3 秒で状況が分かる」 |
 | `captions_aligned` | 字幕を入れる | `{tolerance_s}` |
 | `loudness` | 配信先の指定がある | `{target_lufs, tolerance}` |
+| `cut_count` | カット数が約束そのもの（「1 カットで通す」） | `{expected}` |
+
+`params` のキーは**この表の名前だけ**を受ける（`target_sec` / `width` のような別名は断られる。
+断られたら返りの `accepted keys` に合わせて書き直す）。
 
 人の追伸（「やっぱり 2 分に」）は `update_deliverable_criteria` で `source='user'` として写す。
 人の基準はエージェントの基準に勝つ。決着した納品物の基準は変えられない（新しく宣言する）。
