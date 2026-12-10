@@ -1,4 +1,4 @@
-# 物語もの以外の段取り（MV / 撮影済み / 説明もの / コントアニメ）と、静止画・3D のシーンの関門
+# 物語もの以外の段取り（MV / 撮影済み / 説明もの / コントアニメ / 静止画が主の作品）と、静止画・3D のシーンの関門
 
 `director` §1 の表が指す 4 本。**④ シーンをレーンへ → ⑧ タイムライン → ⑨ 書き出し**は
 物語ものと共通で、違うのはその前の段だけ。作法（何が良いか）は `genre-playbook`
@@ -78,6 +78,29 @@
 ②b（設定資料の大半）⑤（絵コンテ）⑥（人物の動画生成）は無い。マスターも描かない
 （`wants_master` が false）。**費用はテイクの声と書き出しが中心**で、1 話目だけパペットと背景の画像が乗る。
 シーンは `motion` なので、`place_previz_clip` で本編に置けば完了（確定動画を作らない。§2）。
+
+### 1.6 静止画が主の作品（絵本・紙芝居・モーションコミック・一枚絵の物語）— 絵と語りが先
+
+**全シーンを `motion`（静止画を描いて動かす）で作る物語・説明**。人物が連続して動く芝居が
+要らず、絵とナレーション（または台詞）で運ぶもの。形式は内容で選ぶ（物語なら `anime` /
+`vertical_anime`、説明なら `explainer`、掛け合いの会話劇なら §1.5 の `sketch_anime`）。
+**形式の既定が `generate` でも、全シーンを `motion` にすると企画で 1 行書いて**から進める
+（`genre-playbook` の references/motion-stills.md §1.1。「止め絵で見せる理由」）。
+
+| 段 | 何をするか | 道具 | 担当 |
+|---|---|---|---|
+| S1 | **脚本**（ナレーション / 台詞）と**設定資料の文書**。人物は `character_sheet.v1` を `character_id` 付きで書く（その場で人物に繋がる） | 脚本 / `put_document` | screenwriter |
+| S2 | **時刻の基準**。ナレーション・台詞の音声を先に作り、文字起こしで語の時刻を取る（絵の尺はここで決まる）。掛け合いなら `analyze_speech_take` | `generate_asset(text_to_speech)` → `speech_to_text` → `read_transcript` | audio-engineer |
+| S3 ★ | **字コンテ**。1 シーン = 1〜3 枚の絵。行ごとに絵・層の分け方・動き（寄り / PAN / 揺れ / 差分）・台詞の有無を書き、**何枚描くか**をここで確定する（費用の大半がここで決まる）。`plan_scenes(supply='motion')` は `model` を渡さず、自分で割るなら**全シーンの頭に** `starts_scene` | `put_document(storyboard.v1)` → `plan_scenes` → `apply_scene_proposal` | screenwriter |
+| S4 ★ | **キービジュアル 1 枚**で絵柄・色・光を承認してもらう（G1〜G2） | `generate_asset`（画像）/ `generate_material_sheet` | art-director |
+| S5 | **本番の絵**。承認された枚数だけ描き、動かす層に分ける。**台詞のあるカットはパペット**（口・瞬き。止め絵 + カメラだけで済ませない） | `generate_asset` / layerize / `fit_puppet` → `put_puppet` | art-director（references/motion-stills.md / puppets.md） |
+| S6 | **シーンを組む**。字コンテのシーンにモーションのシーンを結び、層・カメラ・文字を音の時刻に合わせて置く → 本編へ | `create_previz_scene(scene_id=…)` → `patch_previz_scene` → `place_previz_clip` | compositor（references/motion-scene.md / puppet-scene.md） |
+| S7 | **検品**。決めどころのコマを手元で撮って見る（課金されない）。通しが要るときだけ書き出す。音は聴けないので「未確認」と書いて人に渡す | `get_composition_bundle` → `hyperframes snapshot` / `render_previz_scene` → `get_asset_frames` | compositor / reviewer |
+| ⑧⑨ | BGM・効果音 → 書き出し | `place_asset_clip` / 現行 | audio-engineer / compositor |
+
+§1.1 の ⑤（グリッド絵コンテ）⑥（動画生成）は無い。マスターも描かない。シーンは
+`place_previz_clip` で本編に置けば完了（`set_scene_confirmed` は要らない。§2）。**費用は絵の枚数と
+声と書き出し**で、S3 の枚数が決まる前に本番の絵を描かない。
 
 ## 2. 静止画を動かすシーン・3D のシーンが入るとき（形式を問わない）
 

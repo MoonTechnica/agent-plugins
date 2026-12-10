@@ -138,7 +138,7 @@ description: >-
 1. create_character(spec)                  # キャラなら。まだ居なければ
                                            #   note に口調、height_cm も入れる
 2. put_document(...)                       # ★ 画より先に文字（§3）。全 kind で必須
-   キャラ: character_sheet.v1 + set_character_sheet(character_id, asset_id)
+   キャラ: character_sheet.v1 を put_document(character_id=…) で書く（書いた所で繋がる）
    背景・小物: 文書を書いて、その asset_id を subject.document_asset_id で渡す
 3. list_material_faces(query)              # 何面描かれて、どのキーに入るか
 4. create_canvas
@@ -243,7 +243,7 @@ generate_material_sheet({ ..., canvas_node_id })
 
 | kind | 何を書くか | どこに繋ぐか |
 |---|---|---|
-| `character` | 髪（色・長さ・分け目）／顔（目の形・眉・特徴）／体型と身長感／衣装（各パーツの形と色）／持ち物／禁則 | `set_character_sheet(character_id, asset_id)` |
+| `character` | 髪（色・長さ・分け目）／顔（目の形・眉・特徴）／体型と身長感／衣装（各パーツの形と色）／持ち物／禁則 | `put_document` の `character_id`（既にある文書なら `set_character_sheet`） |
 | `background` | 構造（間取り・開口・天井高）／素材と経年／光源と時間帯／画面に入る大きな物／禁則 | `subject.document_asset_id` |
 | `prop` | 形状・寸法感／素材と質感／可動部／使われ方／禁則 | `subject.document_asset_id` |
 | `style` | 時間帯ごとのパレット／光の向き／明度の方針／画風／**作品として描かないもの** | `subject.document_asset_id`（`style_guide.v1`） |
@@ -252,8 +252,7 @@ generate_material_sheet({ ..., canvas_node_id })
 
 ```
 put_document({ project_id, name: "ユキ 設定", doc_schema_id: "character_sheet.v1",
-               doc: { text: "…" } })
-set_character_sheet(character_id, asset_id)
+               character_id, doc: { text: "…" } })   # 書いたその場で人物に繋がる
 ```
 
 ```
