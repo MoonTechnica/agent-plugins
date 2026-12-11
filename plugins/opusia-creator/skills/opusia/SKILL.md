@@ -39,11 +39,14 @@ folder is only scratch space.
   both pages, call apply_comic_artwork with either page number and spread=true.
   Complete the comic deliverable in this workflow. The timeline/render instructions below apply to video.
 - For a mini-anime / short anime / puppet (cut-out) dialogue piece, follow director §1.5 and
-  director/references/other-formats.md §1.5 (K1–K7), with genre-playbook/references/mini-anime.md for tempo, poses and
-  BGM. Build each scene as a motion (previz) scene with puppets, draw new poses with one `nano-banana-3` image_edit
-  (`background: transparent`; art-director/references/puppets.md §5.2.1), place it with `place_previz_clip`, put BGM
-  on its own audio track with `place_asset_clip`, and check puppets with `render_previz_scene` + `get_asset_frames`
-  (a local `hyperframes snapshot` does not show puppets).
+  director/references/other-formats.md §1.5 (K1–K7), with genre-playbook/references/mini-anime.md for tempo, poses,
+  framing, sound and fights. Draw each puppet's standing art full-body, head to feet (art-director/references/puppets.md
+  §2), and give every location a full-body wide shot. Show defining actions and any skill used later as still action
+  inserts early on, and stage a fight as one decisive blow (mini-anime.md §2.1, §8). Build each scene as a motion
+  (previz) scene with puppets, draw new poses with one `nano-banana-3` image_edit (`background: transparent`;
+  puppets.md §5.2.1), place it with `place_previz_clip`, and put BGM, one ambience bed per location and a sound
+  effect for each on-screen action on their own audio tracks with `place_asset_clip`. Check puppets with
+  `render_previz_scene` + `get_asset_frames` (a local `hyperframes snapshot` does not show puppets).
 - For a video request, select the target timeline or use `start_timeline`. Save scene order and timing with
   `plan_scenes` **before generating**. Place video scenes with `apply_scene_proposal`. For still-led pieces, save image
   placeholders with `put_composition_bundle` and bind the images to those variables as they are adopted. Reuse the
