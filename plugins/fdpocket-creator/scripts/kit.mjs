@@ -308693,7 +308693,8 @@ var ASK_A_PERSON_TOOLS = [
   "delete_organization_team",
   "update_project_settings",
   "transfer_project",
-  "restore_main_version"
+  "restore_main_version",
+  "remove_app_domain"
 ];
 var AUTO_APPROVE_TOOLS = [
   "create_issue",
@@ -308744,7 +308745,9 @@ var AUTO_APPROVE_TOOLS = [
   "request_sdk_update",
   "retry_sdk_update",
   "cancel_sdk_update",
-  "update_version_listing"
+  "update_version_listing",
+  "set_app_domain",
+  "check_app_domain"
 ];
 function codexApprovalToml(pluginId, server2) {
   const table = `plugins."${pluginId}".mcp_servers.${server2}`;
