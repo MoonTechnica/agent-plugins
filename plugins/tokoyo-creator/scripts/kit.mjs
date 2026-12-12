@@ -18822,6 +18822,112 @@ function handleIntersectionResults(result, left, right) {
   result.value = merged.data;
   return result;
 }
+var $ZodTuple = /* @__PURE__ */ $constructor("$ZodTuple", (inst, def) => {
+  $ZodType.init(inst, def);
+  const items = def.items;
+  inst._zod.parse = (payload, ctx) => {
+    const input = payload.value;
+    if (!Array.isArray(input)) {
+      payload.issues.push({
+        input,
+        inst,
+        expected: "tuple",
+        code: "invalid_type"
+      });
+      return payload;
+    }
+    payload.value = [];
+    const proms = [];
+    const optinStart = getTupleOptStart(items, "optin");
+    const optoutStart = getTupleOptStart(items, "optout");
+    if (!def.rest) {
+      if (input.length < optinStart) {
+        payload.issues.push({
+          code: "too_small",
+          minimum: optinStart,
+          inclusive: true,
+          input,
+          inst,
+          origin: "array"
+        });
+        return payload;
+      }
+      if (input.length > items.length) {
+        payload.issues.push({
+          code: "too_big",
+          maximum: items.length,
+          inclusive: true,
+          input,
+          inst,
+          origin: "array"
+        });
+      }
+    }
+    const itemResults = new Array(items.length);
+    for (let i = 0;i < items.length; i++) {
+      const r = items[i]._zod.run({ value: input[i], issues: [] }, ctx);
+      if (r instanceof Promise) {
+        proms.push(r.then((rr) => {
+          itemResults[i] = rr;
+        }));
+      } else {
+        itemResults[i] = r;
+      }
+    }
+    if (def.rest) {
+      let i = items.length - 1;
+      const rest = input.slice(items.length);
+      for (const el of rest) {
+        i++;
+        const result = def.rest._zod.run({ value: el, issues: [] }, ctx);
+        if (result instanceof Promise) {
+          proms.push(result.then((r) => handleTupleResult(r, payload, i)));
+        } else {
+          handleTupleResult(result, payload, i);
+        }
+      }
+    }
+    if (proms.length) {
+      return Promise.all(proms).then(() => handleTupleResults(itemResults, payload, items, input, optoutStart));
+    }
+    return handleTupleResults(itemResults, payload, items, input, optoutStart);
+  };
+});
+function getTupleOptStart(items, key) {
+  for (let i = items.length - 1;i >= 0; i--) {
+    if (items[i]._zod[key] !== "optional")
+      return i + 1;
+  }
+  return 0;
+}
+function handleTupleResult(result, final, index) {
+  if (result.issues.length) {
+    final.issues.push(...prefixIssues(index, result.issues));
+  }
+  final.value[index] = result.value;
+}
+function handleTupleResults(itemResults, final, items, input, optoutStart) {
+  for (let i = 0;i < items.length; i++) {
+    const r = itemResults[i];
+    const isPresent = i < input.length;
+    if (r.issues.length) {
+      if (!isPresent && i >= optoutStart) {
+        final.value.length = i;
+        break;
+      }
+      final.issues.push(...prefixIssues(i, r.issues));
+    }
+    final.value[i] = r.value;
+  }
+  for (let i = final.value.length - 1;i >= input.length; i--) {
+    if (items[i]._zod.optout === "optional" && final.value[i] === undefined) {
+      final.value.length = i;
+    } else {
+      break;
+    }
+  }
+  return final;
+}
 var $ZodRecord = /* @__PURE__ */ $constructor("$ZodRecord", (inst, def) => {
   $ZodType.init(inst, def);
   inst._zod.parse = (payload, ctx) => {
@@ -21445,6 +21551,26 @@ function intersection(left, right) {
     right
   });
 }
+var ZodTuple = /* @__PURE__ */ $constructor("ZodTuple", (inst, def) => {
+  $ZodTuple.init(inst, def);
+  ZodType.init(inst, def);
+  inst._zod.processJSONSchema = (ctx, json, params) => tupleProcessor(inst, ctx, json, params);
+  inst.rest = (rest) => inst.clone({
+    ...inst._zod.def,
+    rest
+  });
+});
+function tuple(items, _paramsOrRest, _params) {
+  const hasRest = _paramsOrRest instanceof $ZodType;
+  const params = hasRest ? _params : _paramsOrRest;
+  const rest = hasRest ? _paramsOrRest : null;
+  return new ZodTuple({
+    type: "tuple",
+    items,
+    rest,
+    ...normalizeParams(params)
+  });
+}
 var ZodRecord = /* @__PURE__ */ $constructor("ZodRecord", (inst, def) => {
   $ZodRecord.init(inst, def);
   ZodType.init(inst, def);
@@ -22085,6 +22211,10 @@ var deviceManifestSchema = strictObject({
   motion: deviceFeatureSchema.optional(),
   pointerLock: deviceFeatureSchema.optional()
 });
+var voiceManifestSchema = strictObject({
+  rules: literal(true),
+  proximity: strictObject({ min: number2().finite().min(0), max: number2().finite().positive() }).refine((p) => p.min < p.max, "min must be less than max").optional()
+});
 var GODOT_VERSION = "4.5.1";
 var GODOT_ENTRYPOINT = "app.bundle.js";
 var godotManifestSchema = strictObject({
@@ -22123,8 +22253,16 @@ var manifestSchema = strictObject({
   stats: statsManifestSchema.optional(),
   achievements: achievementsManifestSchema.optional(),
   serverRules: serverRulesSchema.optional(),
+  voice: voiceManifestSchema.optional(),
   godot: godotManifestSchema
 }).superRefine((manifest, ctx) => {
+  if (manifest.voice && !manifest.space) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["voice"],
+      message: "voice requires a space (in-game voice exists only inside a match)"
+    });
+  }
   const stats = manifest.stats ?? {};
   for (const [name, achievement] of Object.entries(manifest.achievements ?? {})) {
     if (achievement.unlock === "client")
@@ -22679,6 +22817,42 @@ var DEFAULT_LIMITS = {
   maxBytes: 1024 * 1024,
   plain: false
 };
+// frontend/packages/app-protocol/src/voice.ts
+var MAX_SLOTS = 8;
+function voiceSlotIdentity(slot) {
+  return `s${slot}`;
+}
+var voiceSlotSchema = int().min(1).max(MAX_SLOTS);
+var voiceSlotKeySchema = string2().regex(/^[1-8]$/);
+var voiceRoutesWireSchema = union([
+  literal("all"),
+  literal("none"),
+  record(voiceSlotKeySchema, array(voiceSlotSchema).max(MAX_SLOTS))
+]);
+var voiceRoutesSchema = voiceRoutesWireSchema.transform((routes) => {
+  if (routes === "all" || routes === "none")
+    return routes;
+  return Object.fromEntries(Object.entries(routes).map(([speaker, listeners]) => [
+    voiceSlotIdentity(Number(speaker)),
+    listeners.map(voiceSlotIdentity)
+  ]));
+});
+var voicePositionsSchema = record(voiceSlotKeySchema, tuple([number2().finite(), number2().finite(), number2().finite()]));
+var voiceGameStateSchema = strictObject({
+  available: boolean2(),
+  joined: boolean2(),
+  selfMuted: boolean2(),
+  ruleMuted: boolean2(),
+  speaking: array(voiceSlotSchema).max(MAX_SLOTS)
+});
+var VOICE_GAME_STATE_OFF = Object.freeze({
+  available: false,
+  joined: false,
+  selfMuted: false,
+  ruleMuted: false,
+  speaking: []
+});
+
 // frontend/packages/app-protocol/src/messages.ts
 var slotSchema = int().min(1);
 var nonceSchema = string2().length(32);
@@ -22898,7 +23072,8 @@ var OP_NAMES = [
   "device.start",
   "device.stop",
   "graphics.save",
-  "lobby.command"
+  "lobby.command",
+  "voice.positions"
 ];
 var opNameSchema = _enum(OP_NAMES);
 var openInviteDocumentPayloadSchema = strictObject({
@@ -22968,6 +23143,10 @@ var lobbyMessageSchema = strictObject({
   type: literal("lobby"),
   state: lobbyStateSchema
 });
+var voiceMessageSchema = strictObject({
+  type: literal("voice"),
+  state: voiceGameStateSchema
+});
 var OP_PAYLOAD_SCHEMAS = {
   "ui.openInvite": openInviteDocumentPayloadSchema.optional(),
   "ui.openShare": openSharePayloadSchema.optional(),
@@ -22980,7 +23159,8 @@ var OP_PAYLOAD_SCHEMAS = {
   "device.start": deviceStartPayloadSchema,
   "device.stop": deviceStopPayloadSchema,
   "graphics.save": graphicsPreferenceSchema,
-  "lobby.command": lobbyCommandSchema
+  "lobby.command": lobbyCommandSchema,
+  "voice.positions": voicePositionsSchema
 };
 var opMessageSchema = strictObject({
   type: literal("op"),
@@ -23032,10 +23212,15 @@ var hostToShellMessageSchema = union([
   documentsChangedMessageSchema,
   deviceStreamMessageSchema,
   deviceStoppedMessageSchema,
-  lobbyMessageSchema
+  lobbyMessageSchema,
+  voiceMessageSchema
 ]);
 var spaceEndedMessageSchema = strictObject({
   type: literal("space_ended")
+});
+var voiceRoutesMessageSchema = strictObject({
+  type: literal("voice_routes"),
+  routes: voiceRoutesWireSchema.nullable()
 });
 var shellToHostMessageSchema = union([
   debugActionMessageSchema,
@@ -23048,7 +23233,8 @@ var shellToHostMessageSchema = union([
   opMessageSchema,
   avatarRequestMessageSchema,
   regionRequestMessageSchema,
-  spaceEndedMessageSchema
+  spaceEndedMessageSchema,
+  voiceRoutesMessageSchema
 ]);
 var OUTCOMES = ["win", "lose", "draw"];
 var outcomeSchema = _enum(OUTCOMES);
@@ -23144,7 +23330,8 @@ var spaceServerTextSchema = discriminatedUnion("t", [
   strictObject({ t: literal("players"), players: spacePlayersPayloadSchema }),
   spaceFinishedPayloadSchema.extend({ t: literal("finished") }),
   strictObject({ t: literal("msg"), type: string2().min(1), payload: unknown() }),
-  strictObject({ t: literal("error"), code: string2().min(1) })
+  strictObject({ t: literal("error"), code: string2().min(1) }),
+  strictObject({ t: literal("voice"), routes: voiceRoutesWireSchema })
 ]);
 var spaceClientTextSchema = discriminatedUnion("t", [
   strictObject({

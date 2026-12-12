@@ -114,6 +114,19 @@ func _draw_lobby(lobby: Dictionary) -> void:
 - 「もう一戦」は`leave_space()`の後に`find_match()`/`host()`をもう一度呼ぶだけ。
 - 本登録が要る操作はHostが登録画面を出し、callbackは`UNAUTHORIZED`で返る。手元実行（`TokoyoLocal`）では`RUNTIME_UNSUPPORTED`。
 
+## ゲーム内の声（声を使うゲームだけ）
+
+推理・協力・会議のように「声で遊ぶ」ゲームは、manifestで宣言してサーバーのルールが「誰が誰を聞けるか」を決める。音声の接続・ミュート・年齢層・ブロックはPlatform（Host）が持ち、ゲームは触れない。
+
+- 宣言: `manifest.voice = {"rules": true}`。距離で音量を変えるなら `"proximity": {"min": 2, "max": 12}`（ゲームの単位。min以内は最大音量、max以遠は無音）。声を使わないゲームは書かない。
+- 声は**対戦の開始から**。待機室では知らない人と話せない。匿名のプレイヤーは使えない（`state.available`がfalse）。
+- サーバー（`godot/server/rules.gd`）: `ctx.voice_set_routes({話すslot: [聞けるslot, ...]})`。書かなかったslotの声は誰にも届かない。`ctx.voice_set_routes_all()`（既定・全員）/`ctx.voice_mute_all()`（誰も話せない）。場面が変わる時（会議の開始・死亡・チーム分け）に呼ぶ。毎tick呼ばない。
+  例: 会議中は全員、死んだ人は幽霊どうしだけ → `{1: [1, 2, 3], 2: [1, 2, 3], 3: [3]}`。
+- PlatformがLiveKitの購読権限としてサーバー側で強制する。ここで許しても、年齢層・ブロック・相手ごとのミュートで聞こえないことがある（ゲームから変えられない）。
+- クライアント: `TokoyoApp.voice.state` = `{available, joined, selfMuted, ruleMuted, speaking: [slot]}`（名前・ID・音声は来ない）。`changed(state)`・`speaking_changed(slot, speaking)`で話している人のアイコンや「ミュート中」を描く。
+- proximity: `TokoyoApp.voice.set_positions({slot: Vector3 / Vector2})`を毎フレーム呼んでよい（送信は1秒10回に間引く）。音量はHostが変える。
+- マイクのオン・オフ、友達の通話との切り替えはHostの帯で利用者が行う。ゲーム内にマイクのボタンを作らない。手元実行（`TokoyoLocal`）では`RUNTIME_UNSUPPORTED`。
+
 ## 同時操作と物理
 
 サーバーに`input_fields()`（数値`f`/真偽値`b`）と`step(ctx)`を定義する。
