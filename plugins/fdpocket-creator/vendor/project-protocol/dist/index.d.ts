@@ -9,6 +9,7 @@ export * from './bridge.ts';
 export * from './connections.ts';
 export * from './contract.ts';
 export * from './csp.ts';
+export * from './custom-domain.ts';
 export * from './db-batch.ts';
 export * from './delivery.ts';
 export * from './dev-ports.ts';

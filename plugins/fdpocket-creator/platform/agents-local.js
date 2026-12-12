@@ -65831,6 +65831,47 @@ var replyMessage = contract(
   ])
 );
 
+// frontend/packages/project-protocol/src/origin.ts
+var ORIGIN_LABEL_MAX = 63;
+var PROJECT_PART = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[0-9a-f]{10}$/;
+var SESSION_PART = /^s-[0-9a-f]{12}$/;
+function parseOriginLabel(label) {
+  if (label.length === 0 || label.length > ORIGIN_LABEL_MAX) return null;
+  const [project = "", ...rest] = label.split("--");
+  if (!PROJECT_PART.test(project) || rest.length > 2) return null;
+  let app = null;
+  let environment = { kind: "prod" };
+  for (const [index, part] of rest.entries()) {
+    const session2 = SESSION_PART.test(part);
+    if (part === "main" || session2) {
+      if (index !== rest.length - 1) return null;
+      environment = session2 ? { kind: "session", generation: part.slice(2) } : { kind: "main" };
+    } else if (index === 0 && APP_SLUG_PATTERN.test(part)) {
+      app = part;
+    } else {
+      return null;
+    }
+  }
+  return { originId: project.slice(-10), app, environment };
+}
+
+// frontend/packages/project-protocol/src/custom-domain.ts
+var NORMALIZED = /^(?=.{1,253}$)(?:(?!-)[a-z0-9-]{1,63}(?<!-)\.)+(?!-)[a-z0-9-]{1,63}(?<!-)$/;
+var customOriginSchema = external_exports.string().refine(
+  (origin) => origin.startsWith("https://") && NORMALIZED.test(origin.slice("https://".length)),
+  "invalid custom origin"
+);
+var productionAppLabelSchema = external_exports.string().refine((label) => {
+  const parsed = parseOriginLabel(label);
+  return parsed !== null && parsed.app !== null && parsed.environment.kind === "prod";
+}, "not a production App label");
+var customHostRecordSchema = external_exports.strictObject({
+  label: productionAppLabelSchema,
+  projectId: external_exports.uuid(),
+  appSlug: external_exports.string().regex(/^[a-z][a-z0-9-]{1,31}$/),
+  origin: customOriginSchema
+});
+
 // frontend/packages/project-protocol/src/db-batch.ts
 var DB_BATCH_MAX = 20;
 var DB_BATCH_WRITE_OPERATIONS = [
@@ -66244,30 +66285,6 @@ var notificationSendResponse = contract(
   })
 );
 
-// frontend/packages/project-protocol/src/origin.ts
-var ORIGIN_LABEL_MAX = 63;
-var PROJECT_PART = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[0-9a-f]{10}$/;
-var SESSION_PART = /^s-[0-9a-f]{12}$/;
-function parseOriginLabel(label) {
-  if (label.length === 0 || label.length > ORIGIN_LABEL_MAX) return null;
-  const [project = "", ...rest] = label.split("--");
-  if (!PROJECT_PART.test(project) || rest.length > 2) return null;
-  let app = null;
-  let environment = { kind: "prod" };
-  for (const [index, part] of rest.entries()) {
-    const session2 = SESSION_PART.test(part);
-    if (part === "main" || session2) {
-      if (index !== rest.length - 1) return null;
-      environment = session2 ? { kind: "session", generation: part.slice(2) } : { kind: "main" };
-    } else if (index === 0 && APP_SLUG_PATTERN.test(part)) {
-      app = part;
-    } else {
-      return null;
-    }
-  }
-  return { originId: project.slice(-10), app, environment };
-}
-
 // frontend/packages/project-protocol/src/origin-listing.ts
 var originListingSchema = external_exports.strictObject({
   title: external_exports.string().min(1).max(200),
@@ -66373,7 +66390,12 @@ var activeSchema = external_exports.strictObject({
      * アプリ用ドメインは Gateway の設定が持つ（DB に焼き込まない）。App を指定しない解決（起動の App
      * 選択の一覧 `/v1/apps`）だけは、DB が入口のラベル（`{Project}[--{環境}]`）を返す。
      */
-    originHost: external_exports.string().refine((label) => parseOriginLabel(label) !== null, "invalid origin label")
+    originHost: external_exports.string().refine((label) => parseOriginLabel(label) !== null, "invalid origin label"),
+    /**
+     * この App の有効な独自ドメイン（`https://{hostname}`。custom-domains.md §4.3）。prod で `active` のときだけ値が入る。
+     * 古い DB は返さないので optional（strict スキーマのため、解析側を DB より先に配備する）
+     */
+    customOrigin: customOriginSchema.nullable().optional()
   }),
   user: external_exports.strictObject({
     bootstrap: external_exports.strictObject({

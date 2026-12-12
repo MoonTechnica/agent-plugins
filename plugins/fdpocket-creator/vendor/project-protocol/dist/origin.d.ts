@@ -44,3 +44,14 @@ export declare function resolveAppOrigin(input: {
     appsDomain: string;
     scheme?: 'https' | 'http';
 }): string;
+/**
+ * ブラウザの Origin がこの App のものか（custom-domains.md §5.4）。完全一致で、`{label}.{appsDomain}` か、
+ * 有効な独自ドメイン（`customOrigin`。Gateway は `gateway_resolve` の正本、origin Worker は KV の写しから渡す）の
+ * どちらかに当たれば true。オリジンの照合はすべてこの関数を通す（1 か所で漏れると独自ドメインだけ動かない）。
+ */
+export declare function isAppOrigin(origin: string | null | undefined, app: {
+    originHost: string;
+    appsDomain: string;
+    scheme?: 'https' | 'http';
+    customOrigin?: string | null;
+}): boolean;

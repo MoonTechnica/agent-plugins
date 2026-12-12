@@ -9,6 +9,7 @@ export * from "./bridge.js";
 export * from "./connections.js";
 export * from "./contract.js";
 export * from "./csp.js";
+export * from "./custom-domain.js";
 export * from "./db-batch.js";
 export * from "./delivery.js";
 export * from "./dev-ports.js";

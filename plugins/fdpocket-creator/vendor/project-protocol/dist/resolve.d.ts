@@ -132,6 +132,7 @@ declare const activeSchema: z.ZodObject<{
             write: z.ZodBoolean;
         }, z.core.$strict>;
         originHost: z.ZodString;
+        customOrigin: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     }, z.core.$strict>;
     user: z.ZodObject<{
         bootstrap: z.ZodObject<{
@@ -326,6 +327,7 @@ export declare const gatewayResolveResultSchema: z.ZodDiscriminatedUnion<[z.ZodO
             write: z.ZodBoolean;
         }, z.core.$strict>;
         originHost: z.ZodString;
+        customOrigin: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     }, z.core.$strict>;
     user: z.ZodObject<{
         bootstrap: z.ZodObject<{

@@ -90,3 +90,15 @@ export function resolveAppOrigin(input) {
     const scheme = input.scheme ?? (/^localhost(:\d+)?$/.test(input.appsDomain) ? 'http' : 'https');
     return `${scheme}://${input.originHost}.${input.appsDomain}`;
 }
+/**
+ * ブラウザの Origin がこの App のものか（custom-domains.md §5.4）。完全一致で、`{label}.{appsDomain}` か、
+ * 有効な独自ドメイン（`customOrigin`。Gateway は `gateway_resolve` の正本、origin Worker は KV の写しから渡す）の
+ * どちらかに当たれば true。オリジンの照合はすべてこの関数を通す（1 か所で漏れると独自ドメインだけ動かない）。
+ */
+export function isAppOrigin(origin, app) {
+    if (!origin)
+        return false;
+    if (app.customOrigin && origin === app.customOrigin)
+        return true;
+    return origin === resolveAppOrigin(app);
+}

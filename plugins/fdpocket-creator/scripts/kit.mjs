@@ -17595,6 +17595,110 @@ var init_csp = __esm(() => {
   init_network();
 });
 
+// frontend/packages/project-protocol/src/origin.ts
+function environmentSuffix(environment) {
+  if (environment.kind === "prod")
+    return "";
+  if (environment.kind === "main")
+    return "--main";
+  if (!/^[0-9a-f]{12}$/.test(environment.generation))
+    throw new Error("invalid session generation");
+  return `--s-${environment.generation}`;
+}
+function originLabel(input) {
+  if (!ORIGIN_ID.test(input.originId))
+    throw new Error("invalid origin id");
+  if (input.app !== null && !APP_SLUG_PATTERN.test(input.app))
+    throw new Error("invalid app slug");
+  const tail = `${input.originId}${input.app === null ? "" : `--${input.app}`}${environmentSuffix(input.environment)}`;
+  const room = ORIGIN_LABEL_MAX - tail.length - 1;
+  const slug = input.originSlug.slice(0, Math.max(room, 0)).replace(/-+$/, "");
+  return slug === "" ? tail : `${slug}-${tail}`;
+}
+function parseOriginLabel(label) {
+  if (label.length === 0 || label.length > ORIGIN_LABEL_MAX)
+    return null;
+  const [project = "", ...rest] = label.split("--");
+  if (!PROJECT_PART.test(project) || rest.length > 2)
+    return null;
+  let app = null;
+  let environment = { kind: "prod" };
+  for (const [index, part] of rest.entries()) {
+    const session2 = SESSION_PART.test(part);
+    if (part === "main" || session2) {
+      if (index !== rest.length - 1)
+        return null;
+      environment = session2 ? { kind: "session", generation: part.slice(2) } : { kind: "main" };
+    } else if (index === 0 && APP_SLUG_PATTERN.test(part)) {
+      app = part;
+    } else {
+      return null;
+    }
+  }
+  return { originId: project.slice(-10), app, environment };
+}
+function appLabelFromEntrance(entrance, app) {
+  const parsed = parseOriginLabel(entrance);
+  if (parsed === null || parsed.app !== null || !APP_SLUG_PATTERN.test(app))
+    return null;
+  const project = entrance.split("--")[0] ?? "";
+  return originLabel({
+    originSlug: project.slice(0, -(parsed.originId.length + 1)),
+    originId: parsed.originId,
+    app,
+    environment: parsed.environment
+  });
+}
+function sameOriginEnvironment(a, b2) {
+  const left = parseOriginLabel(a);
+  const right = parseOriginLabel(b2);
+  return left !== null && right !== null && left.originId === right.originId && JSON.stringify(left.environment) === JSON.stringify(right.environment);
+}
+function isOriginLabel(label) {
+  return parseOriginLabel(label) !== null;
+}
+function resolveAppOrigin(input) {
+  if (!isOriginLabel(input.originHost))
+    throw new Error("invalid app origin label");
+  if (!/^[a-z0-9.-]+(?::\d{1,5})?$/.test(input.appsDomain))
+    throw new Error("invalid app domain");
+  const scheme = input.scheme ?? (/^localhost(:\d+)?$/.test(input.appsDomain) ? "http" : "https");
+  return `${scheme}://${input.originHost}.${input.appsDomain}`;
+}
+function isAppOrigin(origin, app) {
+  if (!origin)
+    return false;
+  if (app.customOrigin && origin === app.customOrigin)
+    return true;
+  return origin === resolveAppOrigin(app);
+}
+var ORIGIN_LABEL_MAX = 63, ORIGIN_ID, PROJECT_PART, SESSION_PART;
+var init_origin = __esm(() => {
+  init_manifest();
+  ORIGIN_ID = /^[0-9a-f]{10}$/;
+  PROJECT_PART = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[0-9a-f]{10}$/;
+  SESSION_PART = /^s-[0-9a-f]{12}$/;
+});
+
+// frontend/packages/project-protocol/src/custom-domain.ts
+var NORMALIZED, customOriginSchema, productionAppLabelSchema, customHostRecordSchema;
+var init_custom_domain = __esm(() => {
+  init_zod();
+  init_origin();
+  NORMALIZED = /^(?=.{1,253}$)(?:(?!-)[a-z0-9-]{1,63}(?<!-)\.)+(?!-)[a-z0-9-]{1,63}(?<!-)$/;
+  customOriginSchema = exports_external.string().refine((origin) => origin.startsWith("https://") && NORMALIZED.test(origin.slice("https://".length)), "invalid custom origin");
+  productionAppLabelSchema = exports_external.string().refine((label) => {
+    const parsed = parseOriginLabel(label);
+    return parsed !== null && parsed.app !== null && parsed.environment.kind === "prod";
+  }, "not a production App label");
+  customHostRecordSchema = exports_external.strictObject({
+    label: productionAppLabelSchema,
+    projectId: exports_external.uuid(),
+    appSlug: exports_external.string().regex(/^[a-z][a-z0-9-]{1,31}$/),
+    origin: customOriginSchema
+  });
+});
+
 // frontend/packages/project-protocol/src/db-batch.ts
 var DB_BATCH_MAX = 20, DB_BATCH_DEADLINE_MS = 4000, DB_BATCH_WRITE_OPERATIONS, dbBatchRequestSchema;
 var init_db_batch = __esm(() => {
@@ -18089,84 +18193,6 @@ var init_notifications = __esm(() => {
   }));
 });
 
-// frontend/packages/project-protocol/src/origin.ts
-function environmentSuffix(environment) {
-  if (environment.kind === "prod")
-    return "";
-  if (environment.kind === "main")
-    return "--main";
-  if (!/^[0-9a-f]{12}$/.test(environment.generation))
-    throw new Error("invalid session generation");
-  return `--s-${environment.generation}`;
-}
-function originLabel(input) {
-  if (!ORIGIN_ID.test(input.originId))
-    throw new Error("invalid origin id");
-  if (input.app !== null && !APP_SLUG_PATTERN.test(input.app))
-    throw new Error("invalid app slug");
-  const tail = `${input.originId}${input.app === null ? "" : `--${input.app}`}${environmentSuffix(input.environment)}`;
-  const room = ORIGIN_LABEL_MAX - tail.length - 1;
-  const slug = input.originSlug.slice(0, Math.max(room, 0)).replace(/-+$/, "");
-  return slug === "" ? tail : `${slug}-${tail}`;
-}
-function parseOriginLabel(label) {
-  if (label.length === 0 || label.length > ORIGIN_LABEL_MAX)
-    return null;
-  const [project = "", ...rest] = label.split("--");
-  if (!PROJECT_PART.test(project) || rest.length > 2)
-    return null;
-  let app = null;
-  let environment = { kind: "prod" };
-  for (const [index, part] of rest.entries()) {
-    const session2 = SESSION_PART.test(part);
-    if (part === "main" || session2) {
-      if (index !== rest.length - 1)
-        return null;
-      environment = session2 ? { kind: "session", generation: part.slice(2) } : { kind: "main" };
-    } else if (index === 0 && APP_SLUG_PATTERN.test(part)) {
-      app = part;
-    } else {
-      return null;
-    }
-  }
-  return { originId: project.slice(-10), app, environment };
-}
-function appLabelFromEntrance(entrance, app) {
-  const parsed = parseOriginLabel(entrance);
-  if (parsed === null || parsed.app !== null || !APP_SLUG_PATTERN.test(app))
-    return null;
-  const project = entrance.split("--")[0] ?? "";
-  return originLabel({
-    originSlug: project.slice(0, -(parsed.originId.length + 1)),
-    originId: parsed.originId,
-    app,
-    environment: parsed.environment
-  });
-}
-function sameOriginEnvironment(a, b2) {
-  const left = parseOriginLabel(a);
-  const right = parseOriginLabel(b2);
-  return left !== null && right !== null && left.originId === right.originId && JSON.stringify(left.environment) === JSON.stringify(right.environment);
-}
-function isOriginLabel(label) {
-  return parseOriginLabel(label) !== null;
-}
-function resolveAppOrigin(input) {
-  if (!isOriginLabel(input.originHost))
-    throw new Error("invalid app origin label");
-  if (!/^[a-z0-9.-]+(?::\d{1,5})?$/.test(input.appsDomain))
-    throw new Error("invalid app domain");
-  const scheme = input.scheme ?? (/^localhost(:\d+)?$/.test(input.appsDomain) ? "http" : "https");
-  return `${scheme}://${input.originHost}.${input.appsDomain}`;
-}
-var ORIGIN_LABEL_MAX = 63, ORIGIN_ID, PROJECT_PART, SESSION_PART;
-var init_origin = __esm(() => {
-  init_manifest();
-  ORIGIN_ID = /^[0-9a-f]{10}$/;
-  PROJECT_PART = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?[0-9a-f]{10}$/;
-  SESSION_PART = /^s-[0-9a-f]{12}$/;
-});
-
 // frontend/packages/project-protocol/src/origin-listing.ts
 var originListingSchema;
 var init_origin_listing = __esm(() => {
@@ -18205,6 +18231,7 @@ var RESOLVE_STATUSES, capabilitiesSchema, resolvedBucketSchema, dbTargetSchema, 
 var init_resolve = __esm(() => {
   init_zod();
   init_connections();
+  init_custom_domain();
   init_manifest();
   init_notifications();
   init_origin();
@@ -18272,7 +18299,8 @@ var init_resolve = __esm(() => {
       requiredPermission: exports_external.string().regex(PERMISSION_PATTERN).nullable(),
       capabilities: capabilitiesSchema,
       anonymous: exports_external.strictObject({ allowed: exports_external.boolean(), write: exports_external.boolean() }),
-      originHost: exports_external.string().refine((label) => parseOriginLabel(label) !== null, "invalid origin label")
+      originHost: exports_external.string().refine((label) => parseOriginLabel(label) !== null, "invalid origin label"),
+      customOrigin: customOriginSchema.nullable().optional()
     }),
     user: exports_external.strictObject({
       bootstrap: exports_external.strictObject({
@@ -19214,6 +19242,7 @@ var init_src = __esm(() => {
   init_connections();
   init_contract();
   init_csp();
+  init_custom_domain();
   init_db_batch();
   init_direct_auth();
   init_errors3();
@@ -51593,13 +51622,12 @@ function assertProjectOrigin(origin2, resolved) {
     return;
   if (origin2 === resolved.liveOrigin && isSafeLiveOrigin(origin2))
     return;
-  let expected;
   try {
-    expected = projectOriginOf(resolved.originHost, resolved.appsDomain, resolved.scheme);
+    projectOriginOf(resolved.originHost, resolved.appsDomain, resolved.scheme);
   } catch (cause) {
     throw new GatewayError("FORBIDDEN", "origin not configured", { cause });
   }
-  if (origin2 !== expected) {
+  if (!isAppOrigin(origin2, resolved)) {
     throw new GatewayError("FORBIDDEN", "origin not allowed");
   }
 }
@@ -51650,7 +51678,7 @@ var init_logger2 = __esm(() => {
 });
 
 // frontend/packages/project-gateway/src/app.ts
-function createBaseApp(config3, logger, liveOriginAllowed = async () => false) {
+function createBaseApp(config3, logger, liveOriginAllowed = async () => false, customOriginAllowed = async () => false) {
   const app = new Hono3;
   app.use("*", async (c, next) => {
     c.header("Cache-Control", "private, no-store");
@@ -51682,7 +51710,11 @@ function createBaseApp(config3, logger, liveOriginAllowed = async () => false) {
   app.use("*", async (c, next) => {
     const origin2 = c.req.header("origin");
     if (origin2 && !config3.hostOrigins.includes(origin2) && !isProjectOriginShape(origin2, config3.appsDomain, config3.appsScheme) && isSafeLiveOrigin(origin2)) {
-      c.set("liveOriginAllowed", await liveOriginAllowed(origin2));
+      const live = await liveOriginAllowed(origin2);
+      c.set("liveOriginAllowed", live);
+      if (!live && !HOST_ONLY_PATHS.has(c.req.path) && customOriginSchema.safeParse(origin2).success) {
+        c.set("customOriginAllowed", await customOriginAllowed(origin2));
+      }
     }
     await next();
   });
@@ -51711,7 +51743,7 @@ function createBaseApp(config3, logger, liveOriginAllowed = async () => false) {
       await next();
       return;
     }
-    if (!isProjectOriginShape(origin2, config3.appsDomain, config3.appsScheme) && !c.get("liveOriginAllowed")) {
+    if (!isProjectOriginShape(origin2, config3.appsDomain, config3.appsScheme) && !c.get("liveOriginAllowed") && !c.get("customOriginAllowed")) {
       throw new GatewayError("FORBIDDEN", "origin not allowed");
     }
     c.header("Access-Control-Allow-Origin", origin2);
@@ -51729,7 +51761,7 @@ function createBaseApp(config3, logger, liveOriginAllowed = async () => false) {
     const origin2 = c.req.header("origin");
     if (origin2 === undefined)
       return;
-    const allowed = HOST_ONLY_PATHS.has(c.req.path) ? config3.hostOrigins.includes(origin2) || c.req.path === "/v1/token/exchange" && c.get("liveOriginAllowed") === true : isProjectOriginShape(origin2, config3.appsDomain, config3.appsScheme) || c.get("liveOriginAllowed") === true;
+    const allowed = HOST_ONLY_PATHS.has(c.req.path) ? config3.hostOrigins.includes(origin2) || c.req.path === "/v1/token/exchange" && c.get("liveOriginAllowed") === true : isProjectOriginShape(origin2, config3.appsDomain, config3.appsScheme) || c.get("liveOriginAllowed") === true || c.get("customOriginAllowed") === true;
     if (!allowed)
       return;
     c.header("Access-Control-Allow-Origin", origin2);
@@ -51757,13 +51789,12 @@ function createBaseApp(config3, logger, liveOriginAllowed = async () => false) {
   });
   return app;
 }
-function allowProjectOrigin(c, config3, originHost, liveOrigin) {
+function allowProjectOrigin(c, config3, app) {
   const origin2 = c.req.header("origin");
   assertProjectOrigin(origin2, {
-    originHost,
+    ...app,
     appsDomain: config3.appsDomain,
-    scheme: config3.appsScheme,
-    liveOrigin
+    scheme: config3.appsScheme
   });
   if (origin2 === undefined)
     return;
@@ -81895,7 +81926,11 @@ async function resolveProjectClaims(c, adapters, config4, cost, claims, options2
     }));
   }
   if (!options2.hostOrigin) {
-    allowProjectOrigin(c, config4, resolved.app.originHost, claims.env === "session" ? resolved.liveOrigin : null);
+    allowProjectOrigin(c, config4, {
+      originHost: resolved.app.originHost,
+      liveOrigin: claims.env === "session" ? resolved.liveOrigin : null,
+      customOrigin: claims.env === "prod" ? resolved.app.customOrigin ?? null : null
+    });
   }
   if (claims.authProvider !== "project" && resolved.realtime?.models.length)
     c.set("realtimeWakeScope", await realtimeScopeOf(claims, resolved));
@@ -113085,11 +113120,12 @@ function registerDirectAuthRoutes(app, adapters, config5) {
       jti: null,
       cost: 5
     }));
-    if (resolved.app.kind !== "web" || resolveAppOrigin({
+    if (resolved.app.kind !== "web" || !isAppOrigin(input2.origin, {
       originHost: resolved.app.originHost,
       appsDomain: config5.appsDomain,
-      scheme: config5.appsScheme
-    }) !== input2.origin)
+      scheme: config5.appsScheme,
+      customOrigin: resolved.app.customOrigin
+    }))
       throw new GatewayError("FORBIDDEN", "direct origin mismatch");
     const tokens = new Set;
     try {
@@ -113220,11 +113256,12 @@ function registerDirectAuthRoutes(app, adapters, config5) {
         issuedBy: "direct"
       });
       tokens.add(issued.token);
-      if (resolveAppOrigin({
+      if (!isAppOrigin(input2.origin, {
         originHost: resolved.app.originHost,
         appsDomain: config5.appsDomain,
-        scheme: config5.appsScheme
-      }) !== input2.origin)
+        scheme: config5.appsScheme,
+        customOrigin: resolved.app.customOrigin
+      }))
         throw new GatewayError("UNAUTHENTICATED", "direct auth target changed");
       return c2.json(directAuthExchangeResultSchema.parse({
         ...issued,
@@ -113263,11 +113300,12 @@ function registerDirectAuthRoutes(app, adapters, config5) {
       jti: claims.jti,
       cost: 1
     }));
-    if (resolved.app.kind !== "web" || resolved.versionId !== versionId || resolveAppOrigin({
+    if (resolved.app.kind !== "web" || resolved.versionId !== versionId || !isAppOrigin(origin2, {
       originHost: resolved.app.originHost,
       appsDomain: config5.appsDomain,
-      scheme: config5.appsScheme
-    }) !== origin2)
+      scheme: config5.appsScheme,
+      customOrigin: resolved.app.customOrigin
+    }))
       throw new GatewayError("UNAUTHENTICATED", "direct auth target changed");
   }
 }
@@ -113647,12 +113685,12 @@ function registerProjectAuthRoutes(app, adapters, config5, key) {
     const { authSessionId, policyRevision } = redemption;
     const path = directAuthPathSchema.parse(redemption.path);
     const resolved = checkedProjectAuthResolution(activeOrThrow(redemption.resolved), request);
-    const origin2 = resolveAppOrigin({
+    if (!isAppOrigin(request.origin, {
       originHost: resolved.app.originHost,
       appsDomain: config5.appsDomain,
-      scheme: config5.appsScheme
-    });
-    if (origin2 !== request.origin)
+      scheme: config5.appsScheme,
+      customOrigin: resolved.app.customOrigin
+    }))
       throw new GatewayError("FORBIDDEN", "project authentication origin mismatch");
     const globalUserId = `${PROJECT_AUTH_GID_PREFIX}${resolved.actorId}`;
     const db = await adapters.turso.connect(resolved.db);
@@ -116499,7 +116537,7 @@ var init_routes17 = __esm(() => {
 
 // frontend/packages/project-gateway/src/gateway.ts
 function createGateway(adapters, config5, logger = consoleLogger, realtimeTransport) {
-  const app = createBaseApp(config5, logger, (origin2) => adapters.registry.liveOriginAllowed(origin2));
+  const app = createBaseApp(config5, logger, (origin2) => adapters.registry.liveOriginAllowed(origin2), async (origin2) => await adapters.registry.customOriginAllowed?.(origin2) ?? false);
   const runtime = createDbRuntime(adapters);
   app.use("/v1/*", async (c2, next) => {
     if (isAgentRunContext(c2.req.header(RUN_CONTEXT_HEADER)))
@@ -308480,7 +308518,8 @@ var openedSchema = exports_external4.object({
   environment: exports_external4.enum(["main", "session", "prod"]),
   environmentId: exports_external4.uuid(),
   app: exports_external4.object({ slug: exports_external4.string(), kind: exports_external4.string(), access: exports_external4.string() }),
-  originHost: exports_external4.string().min(1)
+  originHost: exports_external4.string().min(1),
+  customOrigin: customOriginSchema.nullable().optional()
 });
 var EXCHANGE_FAILURES = {
   NOT_FOUND: "not_found",

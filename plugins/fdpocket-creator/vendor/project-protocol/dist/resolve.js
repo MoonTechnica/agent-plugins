@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { connectionCapabilitiesSchema } from "./connections.js";
+import { customOriginSchema } from "./custom-domain.js";
 import { APP_ACCESSES, APP_KINDS, APP_SLUG_PATTERN, BUCKET_OPERATIONS, localizedNameSchema, MODEL_OPERATIONS, NOTIFICATION_LIMITS, normalizedNotificationTriggerSchema, PERMISSION_PATTERN, } from "./manifest.js";
 import { notificationStatusSchema } from "./notifications.js";
 import { parseOriginLabel } from "./origin.js";
@@ -102,6 +103,11 @@ const activeSchema = z.strictObject({
         originHost: z
             .string()
             .refine((label) => parseOriginLabel(label) !== null, 'invalid origin label'),
+        /**
+         * この App の有効な独自ドメイン（`https://{hostname}`。custom-domains.md §4.3）。prod で `active` のときだけ値が入る。
+         * 古い DB は返さないので optional（strict スキーマのため、解析側を DB より先に配備する）
+         */
+        customOrigin: customOriginSchema.nullable().optional(),
     }),
     user: z.strictObject({
         bootstrap: z.strictObject({
