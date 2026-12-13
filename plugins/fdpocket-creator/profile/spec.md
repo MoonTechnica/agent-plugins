@@ -169,6 +169,10 @@ apps:
     secrets:
       - name: SLACK_WEBHOOK_URL
     servicePermissions: [notifications.send, jobs.consume, jobs.data]
+variables:                                   # 公開変数（ブラウザにも届く。秘密は入れない）。値は作者が環境ごとに画面で入れる
+  - name: MAPS_EMBED_URL
+    description: { ja: "地図の埋め込み URL", en: "Map embed URL" }
+    required: true
 notifications:
   templates:
     order_shipped:                           # キーは [a-z][a-z0-9_]
@@ -193,6 +197,7 @@ ai:                                          # ミニアプリ内 AI を使う P
 | `network.egress` | api / jobs / python / mcp だけ。ホスト名（小文字・2 ラベル以上。先頭に `*.` を 1 つ）を 50 個まで。IP 直指定・`localhost`・`.local` / `.internal` などの内部名・Platform のホスト（Supabase / Turso / R2）は書けない。実行時も http・既定以外のポート・URL の資格情報を拒否し、リダイレクトを追わない |
 | `network.browser` | web だけ。`https://host` の形（パス・ポート・末尾の `/` なし）。秘密が要る API は書かず api 経由にする |
 | `secrets` | api / jobs / python / mcp だけ。名前は `[A-Z][A-Z0-9_]{0,63}` で、App ごとに 50 個まで。`GATEWAY_URL` と `PLATFORM_` で始まる名前は予約。値はコード・manifest・`listing/` に書かない（取り込みの検証が落とす） |
+| `variables` | Project に 1 つ（App ごとではない）。100 個まで。名前の規則・予約はシークレットと同じで、同じ名前をシークレットにも宣言できない。画面は `publicEnv.<名前>`（`@workspace/sdk`。型は `kit generate` が作る `PublicEnv`）、api / jobs / python / mcp は `env.<名前>` で読む。値は環境（全環境・公開版・main・セッション）ごとに作者が画面で入れ、その環境の値が全環境の値より優先。値を変えても版は作り直さない（次の読み込みから届く）。宣言していない名前は届かない。手元の `kit dev` は `.kit/dev.vars` の値を使う |
 | `servicePermissions` | api / jobs / python / mcp だけ。`notifications.send`（通知を送る）・`jobs.schedule`（jobs へ仕事を予約する）・`jobs.consume`（予約を受ける jobs 側）・`jobs.data`（`jobs.consume` を持つ jobs App が、実行中の利用者ジョブとして DB・Storage を使う。§3.2a）・`ai.chat`（§3.8）・`python.run`（python タスクを依頼する）・`agent.run`（エージェントを始める。mcp は持てない） |
 | `ai` | AI を使う版だけ書く（書くと利用者の初回の同意に「AI の利用」が加わり、既に同意した人にも出し直す）。`instructions` / `schemas` は宣言した名前のファイルだけが版に固定される（実行時にファイルを読み直さない） |
 | `schedules` | jobs だけ。UTC の 5 フィールドの cron と handler 名。main / prod は時刻実行、本人のセッションは開発者パネルから手動実行する |
@@ -1065,7 +1070,7 @@ key はモデル内で安定した名前で、data には ID を書かない。�
 | 禁止 | 代わりに |
 |---|---|
 | ブラウザ（web App）から Gateway と `network.browser` 以外への `fetch` / `XMLHttpRequest` / `WebSocket` / `EventSource` | データは `client.db`、ファイルは `client.storage`。秘密が要る外部サービスは api / jobs から `network.egress` と `secrets` を宣言して呼ぶ（§2・`$fdpocket-app-integrations`） |
-| 秘密の値をコード・manifest・`.kit/dev.vars` 以外のファイルに書く・web に渡す | 名前を `secrets` に宣言し、api / jobs の `env.<名前>` で読む。値は作者がアプリ管理画面で入れる |
+| 秘密の値をコード・manifest・`.kit/dev.vars` 以外のファイルに書く・web に渡す（`variables` に入れるのも同じ） | 名前を `secrets` に宣言し、api / jobs の `env.<名前>` で読む。値は作者がアプリ管理画面で入れる。ブラウザに出してよい設定値（公開キー・埋め込み URL など）だけを `variables` にする |
 | サーバーの資格情報（`env.PLATFORM_SERVICE_CREDENTIAL`）をブラウザへ返す・利用者の認可を迂回して DB・Storage を使う | API リクエスト中は `asUser(request)`、利用者のジョブ中は届けられたイベントを `forJob` に渡す（§3.2a） |
 | `localStorage` / `sessionStorage` / `indexedDB` / Cookie にトークン・個人情報を置く | トークンは SDK がメモリに持つ。画面の好み（並び順など）だけは置いてよい |
 | 外部 CDN の `<script>` / フォント / 画像の URL | npm の依存か、`apps/<slug>/public/` に同梱する |

@@ -11,6 +11,7 @@ export { type Desktop, DesktopError, type DesktopErrorCode, type DesktopPermissi
 export { SdkError } from './errors.ts';
 export type { Notifications } from './notifications/client.ts';
 export type { Profile } from './profile/client.ts';
+export { publicEnv } from './public-env.ts';
 export type { Python, PythonRunHandle } from './python/client.ts';
 export type { BroadcastMessage, ChangeFilter, ChannelOptions, PresenceState, Realtime, RealtimeChange, RealtimeChannel, RealtimeSnapshot, RealtimeSocketFactory, RealtimeStatus, } from './realtime/client.ts';
 export type { Safety } from './safety/client.ts';

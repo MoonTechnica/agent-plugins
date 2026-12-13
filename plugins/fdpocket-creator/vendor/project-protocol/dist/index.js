@@ -34,6 +34,7 @@ export * from "./origin-worker.js";
 export * from "./paths.js";
 export * from "./platform-dispatch.js";
 export * from "./profile.js";
+export * from "./public-env.js";
 export * from "./python.js";
 export * from "./python-control.js";
 export * from "./realtime.js";

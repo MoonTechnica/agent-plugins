@@ -11,6 +11,8 @@ import { z } from 'zod';
  */
 export declare function originWorkerName(label: string): string | null;
 export declare const ORIGIN_WORKER_META_PATH = "/_platform/meta.json";
+export declare const ORIGIN_WORKER_PUBLIC_ENV_PATH = "/_platform/public-env.json";
+export declare const originPublicEnvSchema: z.ZodRecord<z.ZodString, z.ZodString>;
 /** 版のファイルの Worker 内のパス。版を前に付けるので、上書き後に古い版のパスは 404 になる */
 export declare function originWorkerAssetPath(versionId: string, path: string): string;
 export declare const originWorkerMetaSchema: z.ZodObject<{
@@ -35,6 +37,7 @@ export declare const originWorkerMetaSchema: z.ZodObject<{
             dedicatedOnly: z.ZodOptional<z.ZodBoolean>;
             browserOrigins: z.ZodOptional<z.ZodArray<z.ZodString>>;
         }, z.core.$strict>>;
+        publicEnv: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodString>>;
     }, z.core.$strict>, z.ZodObject<{
         status: z.ZodEnum<{
             not_found: "not_found";

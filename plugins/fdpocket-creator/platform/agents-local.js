@@ -64575,6 +64575,7 @@ var SECRET_NAME_PATTERN = /^[A-Z][A-Z0-9_]{0,63}$/;
 var RESERVED_SECRET_NAMES = ["GATEWAY_URL"];
 var RESERVED_SECRET_PREFIX = "PLATFORM_";
 var SECRETS_PER_APP_MAX = 50;
+var PUBLIC_VARIABLES_MAX = 100;
 var NETWORK_HOSTS_MAX = 50;
 var APP_ACCESSES = ["public", "restricted"];
 var MODEL_OPERATIONS = ["read", "create", "update", "delete"];
@@ -64756,6 +64757,8 @@ var agentSchema = external_exports.strictObject({
 var baseSchema = external_exports.strictObject({
   version: external_exports.literal(PROJECT_MANIFEST_VERSION),
   sdkVersion: external_exports.literal([...SUPPORTED_CONTRACTS]),
+  /** 公開変数（ブラウザにも届く値）。名前・説明・必須だけで、値は画面で入れる（environment-variables.md §2） */
+  variables: external_exports.array(secretSchema).min(1).max(PUBLIC_VARIABLES_MAX).optional(),
   apps: external_exports.record(external_exports.string(), appSchema),
   buckets: external_exports.record(external_exports.string(), bucketSchema).optional(),
   roles: external_exports.record(external_exports.string(), uniqueList(permissionSchema)).optional(),
@@ -65007,7 +65010,27 @@ function refineAgents(m2, ctx) {
   if (!Object.values(m2.apps).some((app) => app.kind !== "mcp" && runsAgents(app)))
     report2(ctx, ["agents"], "not_allowed", "no App uses agent.run");
 }
+function refineVariables(m2, ctx) {
+  const secretNames = new Set(
+    Object.values(m2.apps).flatMap((app) => (app.secrets ?? []).map((s2) => s2.name))
+  );
+  const names2 = /* @__PURE__ */ new Set();
+  for (const [i, variable] of (m2.variables ?? []).entries()) {
+    const at = ["variables", i];
+    if (!SECRET_NAME_PATTERN.test(variable.name)) {
+      report2(ctx, at, "invalid_secret_name", "variable names are [A-Z][A-Z0-9_]{0,63}");
+    } else if (RESERVED_SECRET_NAMES.includes(variable.name) || variable.name.startsWith(RESERVED_SECRET_PREFIX) || variable.name.startsWith(PYTHON_RESERVED_SECRET_PREFIX)) {
+      report2(ctx, at, "reserved_secret_name", `"${variable.name}" is reserved by the platform`);
+    } else if (secretNames.has(variable.name)) {
+      report2(ctx, at, "variable_kind_conflict", `"${variable.name}" is also declared as a secret`);
+    }
+    if (names2.has(variable.name))
+      report2(ctx, at, "duplicate", `variable "${variable.name}" is declared twice`);
+    names2.add(variable.name);
+  }
+}
 function refineManifest(m2, ctx) {
+  refineVariables(m2, ctx);
   refineAgents(m2, ctx);
   refinePythonCallers(m2, ctx);
   refinePythonFinish(m2, ctx);
@@ -66501,7 +66524,9 @@ var originResolveResultSchema = external_exports.discriminatedUnion("status", [
         dedicatedOnly: external_exports.boolean().optional(),
         browserOrigins: external_exports.array(external_exports.string()).optional()
       })
-    )
+    ),
+    /** セッションだけ: 画面に配る公開変数（main / prod はホストの Worker が持つ。environment-variables.md §3.1） */
+    publicEnv: external_exports.record(external_exports.string(), external_exports.string()).optional()
   }),
   external_exports.strictObject({ status: external_exports.enum(["not_found", "disabled"]) })
 ]);
@@ -66514,6 +66539,7 @@ function originWorkerName(label) {
   const environment = parsed.environment.kind === "main" ? "--main" : "";
   return `o-${parsed.originId}${app}${environment}`;
 }
+var originPublicEnvSchema = external_exports.record(external_exports.string(), external_exports.string());
 var originWorkerMetaSchema = external_exports.strictObject({
   /** 正しいラベル（飾りの slug が変わったら、古いラベルのホストは 404 にする） */
   label: external_exports.string().refine((label) => originWorkerName(label) !== null, "invalid origin label"),

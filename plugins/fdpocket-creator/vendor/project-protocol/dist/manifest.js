@@ -75,6 +75,8 @@ export const RESERVED_SECRET_NAMES = ['GATEWAY_URL'];
 export const RESERVED_SECRET_PREFIX = 'PLATFORM_';
 /** 1 App の secret の数 */
 export const SECRETS_PER_APP_MAX = 50;
+/** Project の公開変数の宣言の数（environment-variables.md §1。DB は各 scope 100 件） */
+export const PUBLIC_VARIABLES_MAX = 100;
 /** 1 App の network の宣言の数（egress / browser それぞれ） */
 export const NETWORK_HOSTS_MAX = 50;
 export const APP_ACCESSES = ['public', 'restricted'];
@@ -326,6 +328,8 @@ const agentSchema = z.strictObject({
 const baseSchema = z.strictObject({
     version: z.literal(PROJECT_MANIFEST_VERSION),
     sdkVersion: z.literal([...SUPPORTED_CONTRACTS]),
+    /** 公開変数（ブラウザにも届く値）。名前・説明・必須だけで、値は画面で入れる（environment-variables.md §2） */
+    variables: z.array(secretSchema).min(1).max(PUBLIC_VARIABLES_MAX).optional(),
     apps: z.record(z.string(), appSchema),
     buckets: z.record(z.string(), bucketSchema).optional(),
     roles: z.record(z.string(), uniqueList(permissionSchema)).optional(),
@@ -540,7 +544,30 @@ function refineAgents(m, ctx) {
     if (!Object.values(m.apps).some((app) => app.kind !== 'mcp' && runsAgents(app)))
         report(ctx, ['agents'], 'not_allowed', 'no App uses agent.run');
 }
+/** 名前の規則はシークレットと同じ。1 つの名前は公開変数かシークレットのどちらか一方 */
+function refineVariables(m, ctx) {
+    const secretNames = new Set(Object.values(m.apps).flatMap((app) => (app.secrets ?? []).map((s) => s.name)));
+    const names = new Set();
+    for (const [i, variable] of (m.variables ?? []).entries()) {
+        const at = ['variables', i];
+        if (!SECRET_NAME_PATTERN.test(variable.name)) {
+            report(ctx, at, 'invalid_secret_name', 'variable names are [A-Z][A-Z0-9_]{0,63}');
+        }
+        else if (RESERVED_SECRET_NAMES.includes(variable.name) ||
+            variable.name.startsWith(RESERVED_SECRET_PREFIX) ||
+            variable.name.startsWith(PYTHON_RESERVED_SECRET_PREFIX)) {
+            report(ctx, at, 'reserved_secret_name', `"${variable.name}" is reserved by the platform`);
+        }
+        else if (secretNames.has(variable.name)) {
+            report(ctx, at, 'variable_kind_conflict', `"${variable.name}" is also declared as a secret`);
+        }
+        if (names.has(variable.name))
+            report(ctx, at, 'duplicate', `variable "${variable.name}" is declared twice`);
+        names.add(variable.name);
+    }
+}
 function refineManifest(m, ctx) {
+    refineVariables(m, ctx);
     refineAgents(m, ctx);
     refinePythonCallers(m, ctx);
     refinePythonFinish(m, ctx);
@@ -778,6 +805,15 @@ function normalizePythonApp(app) {
  * 検証済みの manifest を、宣言の順序に依らない形にする（同じ宣言 → 同じ JSON）。
  * `apps` は `project_version_apps` の行（slug 順）。
  */
+function normalizeDeclarations(declarations) {
+    return [...(declarations ?? [])]
+        .sort((a, b) => byKey(a.name, b.name))
+        .map((d) => ({
+        name: d.name,
+        description: d.description ? { ja: d.description.ja, en: d.description.en } : null,
+        required: d.required ?? false,
+    }));
+}
 export function normalizeProjectManifest(manifest) {
     const apps = Object.keys(manifest.apps)
         .sort(byKey)
@@ -817,15 +853,7 @@ export function normalizeProjectManifest(manifest) {
                     : {}),
                 browser: sorted(app.network?.browser),
             },
-            secrets: [...(app.secrets ?? [])]
-                .sort((a, b) => byKey(a.name, b.name))
-                .map((secret) => ({
-                name: secret.name,
-                description: secret.description
-                    ? { ja: secret.description.ja, en: secret.description.en }
-                    : null,
-                required: secret.required ?? false,
-            })),
+            secrets: normalizeDeclarations(app.secrets),
             servicePermissions: sorted(app.servicePermissions),
             ...(app.schedules
                 ? {
@@ -842,6 +870,7 @@ export function normalizeProjectManifest(manifest) {
         manifest: {
             version: manifest.version,
             sdkVersion: manifest.sdkVersion,
+            ...(manifest.variables ? { variables: normalizeDeclarations(manifest.variables) } : {}),
             apps: Object.fromEntries(apps.map((app) => [app.slug, app])),
             buckets: sortedRecord(manifest.buckets, (b) => ({
                 public: b.public,

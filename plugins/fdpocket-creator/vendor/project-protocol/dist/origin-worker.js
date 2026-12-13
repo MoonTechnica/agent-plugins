@@ -27,6 +27,13 @@ export function originWorkerName(label) {
  */
 const META_PATH = '/_platform/meta.json';
 export const ORIGIN_WORKER_META_PATH = META_PATH;
+/**
+ * Worker が secret binding `PLATFORM_PUBLIC_ENV` から返す公開変数（environment-variables.md §3.1）。
+ * 版のファイルではないので、値を変えても版を上げ直さず binding だけ差し替える
+ */
+const PUBLIC_ENV_PATH = '/_platform/public-env.json';
+export const ORIGIN_WORKER_PUBLIC_ENV_PATH = PUBLIC_ENV_PATH;
+export const originPublicEnvSchema = z.record(z.string(), z.string());
 const VERSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** 版のファイルの Worker 内のパス。版を前に付けるので、上書き後に古い版のパスは 404 になる */
 export function originWorkerAssetPath(versionId, path) {

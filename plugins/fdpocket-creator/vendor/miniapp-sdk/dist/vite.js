@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
-import { APP_SLUG_PATTERN, DELIVERY_BUILD_BASE, KIT_BUILD_ENV, KIT_LIVE_ENV, } from '@workspace/project-protocol';
+import { APP_SLUG_PATTERN, DELIVERY_BUILD_BASE, KIT_BUILD_ENV, KIT_LIVE_ENV, PUBLIC_ENV_SCRIPT_PATH, } from '@workspace/project-protocol';
 import { liveClientScript } from "./live-client.js";
 /**
  * `@workspace/miniapp-sdk/vite`（sdk.md §5.3）。Project の `apps/<slug>/vite.config.ts` はこれを呼ぶだけ:
@@ -37,8 +37,8 @@ const VENDOR_CHUNKS = [
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /**
  * 画面のビルドに環境変数を一切入れない。Vite は既定で `VITE_` で始まる変数（`.env*` ファイルとビルドを動かした
- * プロセスの環境）を `import.meta.env` へ埋め込み、配信物から誰でも読める。画面に値が要るなら api 経由にする
- * （秘密は `secrets`）。`envPrefix` に空文字は指定できないので、誰も使わない接頭辞にして `envDir: false` と併せて塞ぐ
+ * プロセスの環境）を `import.meta.env` へ埋め込み、配信物から誰でも読める。画面に要る公開の値は `project.yaml` の
+ * `variables` に宣言して SDK の `publicEnv` で読む（実行時に配る。秘密は `secrets`）。`envPrefix` に空文字は指定できないので、誰も使わない接頭辞にして `envDir: false` と併せて塞ぐ
  */
 const NO_CLIENT_ENV_PREFIX = '__FDPOCKET_NO_CLIENT_ENV__';
 export function createAppConfig(slug, appRoot, env = process.env) {
@@ -83,9 +83,17 @@ export function createAppConfig(slug, appRoot, env = process.env) {
                 transformIndexHtml: {
                     order: 'post',
                     handler(_html, context) {
+                        // 公開変数は版に焼き込まず、配信元（origin / kit dev）が実行時に返す。App のモジュールより前に
+                        // 同期で読ませる（environment-variables.md §3.1）。パスは App のホストの根（ライブの /lp/ の外）
+                        const publicEnv = {
+                            tag: 'script',
+                            attrs: { src: PUBLIC_ENV_SCRIPT_PATH },
+                            injectTo: 'head-prepend',
+                        };
                         if (context.server)
-                            return;
+                            return [publicEnv];
                         return [
+                            publicEnv,
                             {
                                 tag: 'meta',
                                 attrs: {

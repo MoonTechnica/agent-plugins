@@ -205,6 +205,12 @@ approval_mode = "approve"
 [plugins."fdpocket-creator@moon-technica".mcp_servers.fdpocket.tools.remove_app_domain]
 approval_mode = "approve"
 
+[plugins."fdpocket-creator@moon-technica".mcp_servers.fdpocket.tools.set_live_public_variable]
+approval_mode = "approve"
+
+[plugins."fdpocket-creator@moon-technica".mcp_servers.fdpocket.tools.delete_public_variable]
+approval_mode = "approve"
+
 [plugins."fdpocket-creator@moon-technica".mcp_servers.fdpocket.tools.create_issue]
 approval_mode = "auto"
 
@@ -356,6 +362,15 @@ approval_mode = "auto"
 approval_mode = "auto"
 
 [plugins."fdpocket-creator@moon-technica".mcp_servers.fdpocket.tools.check_app_domain]
+approval_mode = "auto"
+
+[plugins."fdpocket-creator@moon-technica".mcp_servers.fdpocket.tools.set_public_variable]
+approval_mode = "auto"
+
+[plugins."fdpocket-creator@moon-technica".mcp_servers.fdpocket.tools.request_secret]
+approval_mode = "auto"
+
+[plugins."fdpocket-creator@moon-technica".mcp_servers.fdpocket.tools.generate_secret]
 approval_mode = "auto"
 ```
 
@@ -463,6 +478,12 @@ approval_mode = "approve"
 [plugins."fdpocket-creator@moon-technica".mcp_servers.fdpocket.tools.remove_app_domain]
 approval_mode = "approve"
 
+[plugins."fdpocket-creator@moon-technica".mcp_servers.fdpocket.tools.set_live_public_variable]
+approval_mode = "approve"
+
+[plugins."fdpocket-creator@moon-technica".mcp_servers.fdpocket.tools.delete_public_variable]
+approval_mode = "approve"
+
 [plugins."fdpocket-creator@moon-technica".mcp_servers.fdpocket.tools.create_issue]
 approval_mode = "auto"
 
@@ -614,6 +635,15 @@ approval_mode = "auto"
 approval_mode = "auto"
 
 [plugins."fdpocket-creator@moon-technica".mcp_servers.fdpocket.tools.check_app_domain]
+approval_mode = "auto"
+
+[plugins."fdpocket-creator@moon-technica".mcp_servers.fdpocket.tools.set_public_variable]
+approval_mode = "auto"
+
+[plugins."fdpocket-creator@moon-technica".mcp_servers.fdpocket.tools.request_secret]
+approval_mode = "auto"
+
+[plugins."fdpocket-creator@moon-technica".mcp_servers.fdpocket.tools.generate_secret]
 approval_mode = "auto"
 ```
 

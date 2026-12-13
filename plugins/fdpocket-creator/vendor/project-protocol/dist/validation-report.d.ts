@@ -136,6 +136,14 @@ export declare const reportSchema: z.ZodObject<{
     manifest: z.ZodNullable<z.ZodObject<{
         version: z.ZodLiteral<1>;
         sdkVersion: z.ZodLiteral<3>;
+        variables: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            name: z.ZodString;
+            description: z.ZodOptional<z.ZodObject<{
+                ja: z.ZodString;
+                en: z.ZodString;
+            }, z.core.$strict>>;
+            required: z.ZodOptional<z.ZodBoolean>;
+        }, z.core.$strict>>>;
         apps: z.ZodRecord<z.ZodString, z.ZodObject<{
             kind: z.ZodEnum<{
                 web: "web";

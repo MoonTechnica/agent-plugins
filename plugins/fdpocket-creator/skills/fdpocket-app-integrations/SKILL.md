@@ -49,6 +49,22 @@ Google / Microsoft・Slack・Notion・Dropbox・Box・Salesforce・HubSpot の�
 
 `infra/project.yaml` の api / jobs に `network.egress`（HTTPS のホスト名）、`secrets`（名前・説明・required）を宣言する。値は作者がアプリ管理画面で設定する。秘密をコードや manifest に書かない。ブラウザで使ってよい公開 API だけ web の `network.browser` に HTTPS オリジンを宣言する。
 
+値は 2 種類ある（`profile/spec.md` の `secrets` / `variables`）。
+
+| 種類 | 宣言 | 読み方 | 使いどころ |
+|---|---|---|---|
+| シークレット | api / jobs / python / mcp の `secrets` | サーバーの `env.<名前>` だけ | API キー・Webhook の署名鍵。ブラウザに出さない |
+| 公開変数 | Project の `variables` | 画面は `publicEnv.<名前>`（`@workspace/sdk`）、サーバーは `env.<名前>` | 公開 API のエンドポイント・機能の切り替えなど、見られてよい値 |
+
+- 値は環境（全環境・公開版・確認用・チャット）ごとに作者が「環境変数」画面で入れる。その環境の値が全環境の値より優先する。
+  ツールの scope では確認用が `main`、チャットが `session`、公開版が `prod` だが、これは内部の名前なので利用者には言わない（「確認用」「このチャット」「公開版」と言う）。
+- 公開変数は版を作り直さずに反映される。画面のビルドに値を埋め込まない（`import.meta.env` に置かない）。
+- 必要なシークレットは、利用者に貼ってもらわず `request_secret`（チャットでは入力カード、手元では入力ページのリンク）で頼む。
+  外部から持ってこない乱数の鍵（Webhook の署名など）は `generate_secret` で作る。値は AI にも会話にも渡らない。
+- シークレットはそのサービスを呼ぶためだけに使う。応答・ログ・画面に出す、本来の相手以外へ送るコードは公開前の審査で止まる
+  （`SECRET_EXPOSURE_CONFIRMED`）。値が正しいかは、実際にサービスを呼んだ成否で確かめる。ログを読む道具は値を `[secret]` に伏せる。
+- 公開変数はこのチャットと確認用なら AI が設定できる。公開版・全環境の値は利用者に頼む。
+
 api は `src/index.ts` で `export default { fetch(request, env, ctx) {} }` を公開する。Worker は `nodejs_compat` で動き、
 `node:async_hooks`・`node:crypto` などの Node の組み込みも使える。動的 import も 1 ファイルにまとまる。
 jobs は用途に応じて `queue` や `scheduled` を default export のオブジェクトに置く。定期実行の `schedules` は UTC cron と handler 名を持つ。
@@ -94,7 +110,7 @@ const response = await client.fetch(apiPath('partner-api', '/example'))
 
 手元だけの値は `.kit/dev.vars` に置く（git に入れない）。通常の `kit dev` の外部通信は、`network.mocks` に宣言した
 host / status / headers / body の固定応答を使う。未宣言の応答を 200 の成功にせず **501** にするので、試す外部 API に必要な応答を用意する。
-利用者の live は本物の環境で、権限に応じた `dev` secrets を Platform が渡す。手元の `.kit/dev.vars` は読まない。
+利用者の live は本物の環境で、その環境（main・セッション）の secrets と公開変数を Platform が渡す。手元の `.kit/dev.vars` は読まない。
 外部参加者の権限を manifest やクライアントのヘッダーで昇格させない。
 
 決済・メール・Push などの外部への副作用がある API は、E2E でも `network.mocks` で代えるのが既定。

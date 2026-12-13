@@ -234,6 +234,8 @@ export const originResolveResultSchema = z.discriminatedUnion('status', [
             dedicatedOnly: z.boolean().optional(),
             browserOrigins: z.array(z.string()).optional(),
         })),
+        /** セッションだけ: 画面に配る公開変数（main / prod はホストの Worker が持つ。environment-variables.md §3.1） */
+        publicEnv: z.record(z.string(), z.string()).optional(),
     }),
     z.strictObject({ status: z.enum(['not_found', 'disabled']) }),
 ]);

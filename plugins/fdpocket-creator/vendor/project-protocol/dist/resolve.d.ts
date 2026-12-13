@@ -440,6 +440,7 @@ export declare const originResolveResultSchema: z.ZodDiscriminatedUnion<[z.ZodOb
         dedicatedOnly: z.ZodOptional<z.ZodBoolean>;
         browserOrigins: z.ZodOptional<z.ZodArray<z.ZodString>>;
     }, z.core.$strict>>;
+    publicEnv: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodString>>;
 }, z.core.$strict>, z.ZodObject<{
     status: z.ZodEnum<{
         not_found: "not_found";

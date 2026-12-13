@@ -16321,7 +16321,25 @@ function refineAgents(m2, ctx) {
   if (!Object.values(m2.apps).some((app) => app.kind !== "mcp" && runsAgents(app)))
     report(ctx, ["agents"], "not_allowed", "no App uses agent.run");
 }
+function refineVariables(m2, ctx) {
+  const secretNames = new Set(Object.values(m2.apps).flatMap((app) => (app.secrets ?? []).map((s2) => s2.name)));
+  const names = new Set;
+  for (const [i, variable] of (m2.variables ?? []).entries()) {
+    const at = ["variables", i];
+    if (!SECRET_NAME_PATTERN.test(variable.name)) {
+      report(ctx, at, "invalid_secret_name", "variable names are [A-Z][A-Z0-9_]{0,63}");
+    } else if (RESERVED_SECRET_NAMES.includes(variable.name) || variable.name.startsWith(RESERVED_SECRET_PREFIX) || variable.name.startsWith(PYTHON_RESERVED_SECRET_PREFIX)) {
+      report(ctx, at, "reserved_secret_name", `"${variable.name}" is reserved by the platform`);
+    } else if (secretNames.has(variable.name)) {
+      report(ctx, at, "variable_kind_conflict", `"${variable.name}" is also declared as a secret`);
+    }
+    if (names.has(variable.name))
+      report(ctx, at, "duplicate", `variable "${variable.name}" is declared twice`);
+    names.add(variable.name);
+  }
+}
 function refineManifest(m2, ctx) {
+  refineVariables(m2, ctx);
   refineAgents(m2, ctx);
   refinePythonCallers(m2, ctx);
   refinePythonFinish(m2, ctx);
@@ -16521,6 +16539,13 @@ function normalizePythonApp(app) {
     } : {}
   };
 }
+function normalizeDeclarations(declarations) {
+  return [...declarations ?? []].sort((a, b2) => byKey(a.name, b2.name)).map((d) => ({
+    name: d.name,
+    description: d.description ? { ja: d.description.ja, en: d.description.en } : null,
+    required: d.required ?? false
+  }));
+}
 function normalizeProjectManifest(manifest) {
   const apps = Object.keys(manifest.apps).sort(byKey).map((slug) => {
     const app = manifest.apps[slug];
@@ -16550,11 +16575,7 @@ function normalizeProjectManifest(manifest) {
         ...app.network?.mocks ? { mocks: [...app.network.mocks].sort((a, b2) => a.host.localeCompare(b2.host)) } : {},
         browser: sorted(app.network?.browser)
       },
-      secrets: [...app.secrets ?? []].sort((a, b2) => byKey(a.name, b2.name)).map((secret) => ({
-        name: secret.name,
-        description: secret.description ? { ja: secret.description.ja, en: secret.description.en } : null,
-        required: secret.required ?? false
-      })),
+      secrets: normalizeDeclarations(app.secrets),
       servicePermissions: sorted(app.servicePermissions),
       ...app.schedules ? {
         schedules: app.schedules.map((s2) => ({
@@ -16569,6 +16590,7 @@ function normalizeProjectManifest(manifest) {
     manifest: {
       version: manifest.version,
       sdkVersion: manifest.sdkVersion,
+      ...manifest.variables ? { variables: normalizeDeclarations(manifest.variables) } : {},
       apps: Object.fromEntries(apps.map((app) => [app.slug, app])),
       buckets: sortedRecord(manifest.buckets, (b2) => ({
         public: b2.public,
@@ -16654,7 +16676,7 @@ function normalizeAgent(agent) {
     maxDurationSeconds: agentMaxDurationSeconds(agent.maxDuration)
   };
 }
-var PROJECT_MANIFEST_VERSION = 1, APP_SLUG_SHAPE = "[a-z][a-z0-9]*(?:-[a-z0-9]+)*", APP_SLUG_PATTERN, BUCKET_NAME_PATTERN, PERMISSION_PATTERN, RESERVED_PERMISSION_PREFIX = "platform.", ROLE_NAME_PATTERN, MODEL_KEY_PATTERN, CONTENT_TYPE_PATTERN, APP_KINDS, SERVER_APP_KINDS, WORKER_APP_KINDS, MCP_CAPABILITY_KEYS, SERVICE_PERMISSIONS, SECRET_NAME_PATTERN, RESERVED_SECRET_NAMES, RESERVED_SECRET_PREFIX = "PLATFORM_", SECRETS_PER_APP_MAX = 50, NETWORK_HOSTS_MAX = 50, APP_ACCESSES, MODEL_OPERATIONS, BUCKET_OPERATIONS, FORBIDDEN_MODEL_OPERATIONS, permissionSchema, localizedNameSchema, localizedDescription, secretSchema, appSchema, bucketSchema, NOTIFICATION_LIMITS, TEMPLATE_KEY_PATTERN, PARAM_NAME_PATTERN, NOTIFICATION_CATEGORY_PATTERN, PLACEHOLDER_PATTERN, localizedText = (max) => exports_external.strictObject({
+var PROJECT_MANIFEST_VERSION = 1, APP_SLUG_SHAPE = "[a-z][a-z0-9]*(?:-[a-z0-9]+)*", APP_SLUG_PATTERN, BUCKET_NAME_PATTERN, PERMISSION_PATTERN, RESERVED_PERMISSION_PREFIX = "platform.", ROLE_NAME_PATTERN, MODEL_KEY_PATTERN, CONTENT_TYPE_PATTERN, APP_KINDS, SERVER_APP_KINDS, WORKER_APP_KINDS, MCP_CAPABILITY_KEYS, SERVICE_PERMISSIONS, SECRET_NAME_PATTERN, RESERVED_SECRET_NAMES, RESERVED_SECRET_PREFIX = "PLATFORM_", SECRETS_PER_APP_MAX = 50, PUBLIC_VARIABLES_MAX = 100, NETWORK_HOSTS_MAX = 50, APP_ACCESSES, MODEL_OPERATIONS, BUCKET_OPERATIONS, FORBIDDEN_MODEL_OPERATIONS, permissionSchema, localizedNameSchema, localizedDescription, secretSchema, appSchema, bucketSchema, NOTIFICATION_LIMITS, TEMPLATE_KEY_PATTERN, PARAM_NAME_PATTERN, NOTIFICATION_CATEGORY_PATTERN, PLACEHOLDER_PATTERN, localizedText = (max) => exports_external.strictObject({
   ja: exports_external.string().trim().min(1).max(max),
   en: exports_external.string().trim().min(1).max(max)
 }), notificationTemplateSchema, NOTIFICATION_TRIGGER_OPS, TRIGGER_FIELD_PATTERN, TRIGGER_VALUE_PATTERN, triggerField, notificationTriggerSchema, notificationsSchema, SENSITIVE_NAME_PATTERN, placeholdersOf = (text) => [...(text ?? "").matchAll(PLACEHOLDER_PATTERN)].map((m2) => m2[1]), AI_INSTRUCTIONS_KEY_PATTERN, AI_SCHEMA_KEY_PATTERN, AI_PROMPTS_PER_KIND_MAX = 8, AI_PROMPT_MAX_BYTES = 8192, AI_MAX_OUTPUT_TOKENS_DEFAULT = 16384, AI_MAX_OUTPUT_TOKENS_LIMIT = 65536, aiModelSchema, aiSchema, MCP_TOOL_NAME_PATTERN, AGENT_NAME_PATTERN, AGENTS_MAX = 8, AGENT_MAX_TURNS_LIMIT = 100, AGENT_MAX_DURATION_MIN_SECONDS = 60, AGENT_MAX_DURATION_MAX_SECONDS, AGENT_MCP_SCOPES, DURATION_UNIT_SECONDS, agentSchema, baseSchema, PYTHON_ONLY_KEYS, projectManifestSchema, normalizedNotificationTriggerSchema, byKey = (a, b2) => a < b2 ? -1 : a > b2 ? 1 : 0, sorted = (list) => [...list ?? []].sort(byKey), entryOf = (slug, kind) => `dist/${appEntryOf(slug, kind)}`;
@@ -16826,6 +16848,7 @@ var init_manifest = __esm(() => {
   baseSchema = exports_external.strictObject({
     version: exports_external.literal(PROJECT_MANIFEST_VERSION),
     sdkVersion: exports_external.literal([...SUPPORTED_CONTRACTS]),
+    variables: exports_external.array(secretSchema).min(1).max(PUBLIC_VARIABLES_MAX).optional(),
     apps: exports_external.record(exports_external.string(), appSchema),
     buckets: exports_external.record(exports_external.string(), bucketSchema).optional(),
     roles: exports_external.record(exports_external.string(), uniqueList(permissionSchema)).optional(),
@@ -18367,7 +18390,8 @@ var init_resolve = __esm(() => {
         deliveryPublic: exports_external.boolean().default(false),
         dedicatedOnly: exports_external.boolean().optional(),
         browserOrigins: exports_external.array(exports_external.string()).optional()
-      }))
+      })),
+      publicEnv: exports_external.record(exports_external.string(), exports_external.string()).optional()
     }),
     exports_external.strictObject({ status: exports_external.enum(["not_found", "disabled"]) })
   ]);
@@ -18382,12 +18406,13 @@ function originWorkerName(label) {
   const environment = parsed.environment.kind === "main" ? "--main" : "";
   return `o-${parsed.originId}${app}${environment}`;
 }
-var originWorkerMetaSchema;
+var originPublicEnvSchema, originWorkerMetaSchema;
 var init_origin_worker = __esm(() => {
   init_zod();
   init_origin();
   init_origin_listing();
   init_resolve();
+  originPublicEnvSchema = exports_external.record(exports_external.string(), exports_external.string());
   originWorkerMetaSchema = exports_external.strictObject({
     label: exports_external.string().refine((label) => originWorkerName(label) !== null, "invalid origin label"),
     resolved: originResolveResultSchema,
@@ -18539,6 +18564,19 @@ var init_profile = __esm(() => {
     avatarUrl: exports_external.url().nullable()
   }));
   platformProfileResponse = contract((o) => platformProfile.in(o).nullable());
+});
+
+// frontend/packages/project-protocol/src/public-env.ts
+function scriptSafeJson(value) {
+  return JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
+}
+function renderPublicEnvScript(values) {
+  return `globalThis[${JSON.stringify(GLOBAL_NAME)}]=Object.freeze(${scriptSafeJson(values)});
+`;
+}
+var SCRIPT_PATH = "/_platform/public-env.js", GLOBAL_NAME = "__FDPOCKET_PUBLIC_ENV__", PUBLIC_ENV_SCRIPT_PATH;
+var init_public_env = __esm(() => {
+  PUBLIC_ENV_SCRIPT_PATH = SCRIPT_PATH;
 });
 // frontend/packages/project-protocol/src/sandbox-dispatch.ts
 var sandboxDispatchSchema;
@@ -19265,6 +19303,7 @@ var init_src = __esm(() => {
   init_paths();
   init_platform_dispatch();
   init_profile();
+  init_public_env();
   init_python();
   init_realtime();
   init_resolve();
@@ -119751,30 +119790,31 @@ function pascal(slug) {
 function commentOf(text4) {
   return text4.replace(/\*\//g, "* /").replace(/\s+/g, " ").trim();
 }
+function declarationLines(declarations) {
+  return (declarations ?? []).flatMap((d2) => [
+    ...d2.description ? [`  /** ${commentOf(d2.description.en)} */`] : [],
+    `  readonly ${d2.name}${d2.required ? "" : "?"}: string`
+  ]);
+}
+function block(head, body) {
+  return body.length === 0 ? [`${head} {}`] : [`${head} {`, ...body, "}"];
+}
 function renderServerEnvTypes(manifest2) {
   const lines = [
-    "// kit generate が project.yaml の secrets から作る（手で編集しない）。",
+    "// kit generate が project.yaml の variables と secrets から作る（手で編集しない）。",
     "",
     "/** Platform が全サーバー App の Worker に付ける binding（@workspace/miniapp-sdk/server が読む） */",
     "export interface PlatformBindings {",
     "  readonly GATEWAY_URL: string",
     `  readonly ${SERVICE_CREDENTIAL_BINDING}: string`,
-    "}"
+    "}",
+    "",
+    "/** 公開変数（ブラウザにも届く値。画面は @workspace/miniapp-sdk の publicEnv で読む） */",
+    ...block("export interface PublicEnv", declarationLines(manifest2.variables))
   ];
   const apps = Object.values(manifest2.apps).filter((app) => isWorkerAppKind(app.kind)).sort((a2, b3) => a2.slug < b3.slug ? -1 : 1);
   for (const app of apps) {
-    lines.push("");
-    if (app.secrets.length === 0) {
-      lines.push(`export interface ${pascal(app.slug)}Env extends PlatformBindings {}`);
-      continue;
-    }
-    lines.push(`export interface ${pascal(app.slug)}Env extends PlatformBindings {`);
-    for (const secret of app.secrets) {
-      if (secret.description)
-        lines.push(`  /** ${commentOf(secret.description.en)} */`);
-      lines.push(`  readonly ${secret.name}${secret.required ? "" : "?"}: string`);
-    }
-    lines.push("}");
+    lines.push("", ...block(`export interface ${pascal(app.slug)}Env extends PlatformBindings, PublicEnv`, declarationLines(app.secrets)));
   }
   return `${lines.join(`
 `)}
@@ -119810,23 +119850,23 @@ function gzipTar(files) {
 }
 function header2(path, size) {
   const [prefix2, name3] = splitPath2(path);
-  const block = new Uint8Array(BLOCK2);
-  field2(block, 0, name3);
-  field2(block, 100, "0000644\x00");
-  field2(block, 108, "0000000\x00");
-  field2(block, 116, "0000000\x00");
-  field2(block, 124, `${size.toString(8).padStart(11, "0")}\x00`);
-  field2(block, 136, "00000000000\x00");
-  field2(block, 148, "        ");
-  block[156] = 48;
-  field2(block, 257, "ustar\x00");
-  field2(block, 263, "00");
-  field2(block, 345, prefix2);
+  const block2 = new Uint8Array(BLOCK2);
+  field2(block2, 0, name3);
+  field2(block2, 100, "0000644\x00");
+  field2(block2, 108, "0000000\x00");
+  field2(block2, 116, "0000000\x00");
+  field2(block2, 124, `${size.toString(8).padStart(11, "0")}\x00`);
+  field2(block2, 136, "00000000000\x00");
+  field2(block2, 148, "        ");
+  block2[156] = 48;
+  field2(block2, 257, "ustar\x00");
+  field2(block2, 263, "00");
+  field2(block2, 345, prefix2);
   let sum2 = 0;
-  for (const byte of block)
+  for (const byte of block2)
     sum2 += byte;
-  field2(block, 148, `${sum2.toString(8).padStart(6, "0")}\x00 `);
-  return block;
+  field2(block2, 148, `${sum2.toString(8).padStart(6, "0")}\x00 `);
+  return block2;
 }
 function splitPath2(path) {
   if (encoder6.encode(path).byteLength <= NAME_MAX)
@@ -119840,8 +119880,8 @@ function splitPath2(path) {
   }
   throw new Error(`${path} does not fit a ustar header (100-byte name, 155-byte prefix)`);
 }
-function field2(block, offset, value2) {
-  block.set(encoder6.encode(value2), offset);
+function field2(block2, offset, value2) {
+  block2.set(encoder6.encode(value2), offset);
 }
 var BLOCK2 = 512, NAME_MAX = 100, PREFIX_MAX = 155, encoder6;
 var init_tar2 = __esm(() => {
@@ -150854,17 +150894,17 @@ ${lanes.join(`
       function updateHeritageClause(node2, types2) {
         return node2.types !== types2 ? update(createHeritageClause(node2.token, types2), node2) : node2;
       }
-      function createCatchClause(variableDeclaration, block) {
+      function createCatchClause(variableDeclaration, block2) {
         const node2 = createBaseNode(300);
         node2.variableDeclaration = asVariableDeclaration(variableDeclaration);
-        node2.block = block;
+        node2.block = block2;
         node2.transformFlags |= propagateChildFlags(node2.variableDeclaration) | propagateChildFlags(node2.block) | (!variableDeclaration ? 64 : 0);
         node2.locals = undefined;
         node2.nextContainer = undefined;
         return node2;
       }
-      function updateCatchClause(node2, variableDeclaration, block) {
-        return node2.variableDeclaration !== variableDeclaration || node2.block !== block ? update(createCatchClause(variableDeclaration, block), node2) : node2;
+      function updateCatchClause(node2, variableDeclaration, block2) {
+        return node2.variableDeclaration !== variableDeclaration || node2.block !== block2 ? update(createCatchClause(variableDeclaration, block2), node2) : node2;
       }
       function createPropertyAssignment(name3, initializer7) {
         const node2 = createBaseDeclaration(304);
@@ -158587,14 +158627,14 @@ ${lanes.join(`
         if (saveDecoratorContext) {
           setDecoratorContext(false);
         }
-        const block = parseBlock(!!(flags & 16), diagnosticMessage);
+        const block2 = parseBlock(!!(flags & 16), diagnosticMessage);
         if (saveDecoratorContext) {
           setDecoratorContext(true);
         }
         topLevel = savedTopLevel;
         setYieldContext(savedYieldContext);
         setAwaitContext(savedAwaitContext);
-        return block;
+        return block2;
       }
       function parseEmptyStatement() {
         const pos = getNodePos();
@@ -158772,8 +158812,8 @@ ${lanes.join(`
         } else {
           variableDeclaration = undefined;
         }
-        const block = parseBlock(false);
-        return finishNode(factory2.createCatchClause(variableDeclaration, block), pos);
+        const block2 = parseBlock(false);
+        return finishNode(factory2.createCatchClause(variableDeclaration, block2), pos);
       }
       function parseDebuggerStatement() {
         const pos = getNodePos();
@@ -190570,9 +190610,9 @@ ${lanes.join(`
         return isAccessExpression(invokedExpression) ? skipParentheses(invokedExpression.expression) : undefined;
       }
       function reportFlowControlError(node2) {
-        const block = findAncestor(node2, isFunctionOrModuleBlock);
+        const block2 = findAncestor(node2, isFunctionOrModuleBlock);
         const sourceFile = getSourceFileOfNode(node2);
-        const span = getSpanOfTokenAtPosition(sourceFile, block.statements.pos);
+        const span = getSpanOfTokenAtPosition(sourceFile, block2.statements.pos);
         diagnostics.add(createFileDiagnostic(sourceFile, span.start, span.length, Diagnostics.The_containing_function_or_module_body_is_too_large_for_control_flow_analysis));
       }
       function isReachableFlowNode(flow) {
@@ -208988,9 +209028,9 @@ ${lanes.join(`
         if (!updated) {
           return context.factory.createBlock(declarations);
         }
-        const block = context.factory.converters.convertToFunctionBlock(updated);
-        const statements = factory.mergeLexicalEnvironment(block.statements, declarations);
-        return context.factory.updateBlock(block, statements);
+        const block2 = context.factory.converters.convertToFunctionBlock(updated);
+        const statements = factory.mergeLexicalEnvironment(block2.statements, declarations);
+        return context.factory.updateBlock(block2, statements);
       }
       return updated;
     }
@@ -210795,9 +210835,9 @@ ${lanes.join(`
       const expression2 = factory2.createAssignment(classThis, thisExpression);
       const statement = factory2.createExpressionStatement(expression2);
       const body = factory2.createBlock([statement], false);
-      const block = factory2.createClassStaticBlockDeclaration(body);
-      getOrCreateEmitNode(block).classThis = classThis;
-      return block;
+      const block2 = factory2.createClassStaticBlockDeclaration(body);
+      getOrCreateEmitNode(block2).classThis = classThis;
+      return block2;
     }
     function isClassThisAssignmentBlock(node2) {
       var _a11;
@@ -210858,9 +210898,9 @@ ${lanes.join(`
       const expression2 = context.getEmitHelperFactory().createSetFunctionNameHelper(thisExpression, assignedName);
       const statement = factory2.createExpressionStatement(expression2);
       const body = factory2.createBlock([statement], false);
-      const block = factory2.createClassStaticBlockDeclaration(body);
-      getOrCreateEmitNode(block).assignedName = assignedName;
-      return block;
+      const block2 = factory2.createClassStaticBlockDeclaration(body);
+      getOrCreateEmitNode(block2).assignedName = assignedName;
+      return block2;
     }
     function isClassNamedEvaluationHelperBlock(node2) {
       var _a11;
@@ -211682,10 +211722,10 @@ ${lanes.join(`
           addRange(statements, visitNodes2(body.statements, visitor, isStatement, prologueStatementCount));
         }
         statements = factory2.mergeLexicalEnvironment(statements, endLexicalEnvironment());
-        const block = factory2.createBlock(setTextRange(factory2.createNodeArray(statements), body.statements), true);
-        setTextRange(block, body);
-        setOriginalNode(block, body);
-        return block;
+        const block2 = factory2.createBlock(setTextRange(factory2.createNodeArray(statements), body.statements), true);
+        setTextRange(block2, body);
+        setOriginalNode(block2, body);
+        return block2;
       }
       function transformParameterWithPropertyAssignment(node2) {
         const name3 = node2.name;
@@ -212015,12 +212055,12 @@ ${lanes.join(`
         currentNamespaceContainerName = savedCurrentNamespaceContainerName;
         currentNamespace = savedCurrentNamespace;
         currentScopeFirstDeclarationsOfName = savedCurrentScopeFirstDeclarationsOfName;
-        const block = factory2.createBlock(setTextRange(factory2.createNodeArray(statements), statementsLocation), true);
-        setTextRange(block, blockLocation);
+        const block2 = factory2.createBlock(setTextRange(factory2.createNodeArray(statements), statementsLocation), true);
+        setTextRange(block2, blockLocation);
         if (!node2.body || node2.body.kind !== 269) {
-          setEmitFlags(block, getEmitFlags(block) | 3072);
+          setEmitFlags(block2, getEmitFlags(block2) | 3072);
         }
-        return block;
+        return block2;
       }
       function getInnerMostModuleDeclarationFromDottedModule(moduleDeclaration) {
         if (moduleDeclaration.body.kind === 268) {
@@ -213297,8 +213337,8 @@ ${lanes.join(`
             prologue = factory2.createAssignment(temp, arrow);
             statement = factory2.createExpressionStatement(factory2.createCallExpression(temp, undefined, []));
           }
-          const block = factory2.createBlock([statement]);
-          syntheticStaticBlock = factory2.createClassStaticBlockDeclaration(block);
+          const block2 = factory2.createBlock([statement]);
+          syntheticStaticBlock = factory2.createClassStaticBlockDeclaration(block2);
           pendingExpressions = undefined;
         }
         if (syntheticConstructor || syntheticStaticBlock) {
@@ -216336,21 +216376,21 @@ ${lanes.join(`
           if (captureLexicalArguments) {
             insertStatementsAfterStandardPrologue(statements, [createCaptureArgumentsStatement()]);
           }
-          const block = factory2.createBlock(statements, true);
-          setTextRange(block, node2.body);
+          const block2 = factory2.createBlock(statements, true);
+          setTextRange(block2, node2.body);
           if (emitSuperHelpers && hasSuperElementAccess) {
             if (resolver.hasNodeCheckFlag(node2, 256)) {
-              addEmitHelper(block, advancedAsyncSuperHelper);
+              addEmitHelper(block2, advancedAsyncSuperHelper);
             } else if (resolver.hasNodeCheckFlag(node2, 128)) {
-              addEmitHelper(block, asyncSuperHelper);
+              addEmitHelper(block2, asyncSuperHelper);
             }
           }
-          result = block;
+          result = block2;
         } else {
           result = emitHelpers().createAwaiterHelper(hasLexicalThis, argumentsExpression, promiseConstructor, innerParameters, asyncBody);
           if (captureLexicalArguments) {
-            const block = factory2.converters.convertToFunctionBlock(result);
-            result = factory2.updateBlock(block, factory2.mergeLexicalEnvironment(block.statements, [createCaptureArgumentsStatement()]));
+            const block2 = factory2.converters.convertToFunctionBlock(result);
+            result = factory2.updateBlock(block2, factory2.mergeLexicalEnvironment(block2.statements, [createCaptureArgumentsStatement()]));
           }
         }
         enclosingFunctionParameterNames = savedEnclosingFunctionParameterNames;
@@ -216755,14 +216795,14 @@ ${lanes.join(`
           const name3 = factory2.getGeneratedNameForNode(node2.variableDeclaration.name);
           const updatedDecl = factory2.updateVariableDeclaration(node2.variableDeclaration, node2.variableDeclaration.name, undefined, undefined, name3);
           const visitedBindings = flattenDestructuringBinding(updatedDecl, visitor, context, 1);
-          let block = visitNode(node2.block, visitor, isBlock);
+          let block2 = visitNode(node2.block, visitor, isBlock);
           if (some(visitedBindings)) {
-            block = factory2.updateBlock(block, [
+            block2 = factory2.updateBlock(block2, [
               factory2.createVariableStatement(undefined, visitedBindings),
-              ...block.statements
+              ...block2.statements
             ]);
           }
-          return factory2.updateCatchClause(node2, factory2.updateVariableDeclaration(node2.variableDeclaration, name3, undefined, undefined, undefined), block);
+          return factory2.updateCatchClause(node2, factory2.updateVariableDeclaration(node2.variableDeclaration, name3, undefined, undefined, undefined), block2);
         }
         return visitEachChild(node2, visitor, context);
       }
@@ -217025,17 +217065,17 @@ ${lanes.join(`
           insertStatementsAfterStandardPrologue(outerStatements, [variableStatement]);
         }
         outerStatements.push(returnStatement);
-        const block = factory2.updateBlock(node2.body, outerStatements);
+        const block2 = factory2.updateBlock(node2.body, outerStatements);
         if (emitSuperHelpers && hasSuperElementAccess) {
           if (resolver.hasNodeCheckFlag(node2, 256)) {
-            addEmitHelper(block, advancedAsyncSuperHelper);
+            addEmitHelper(block2, advancedAsyncSuperHelper);
           } else if (resolver.hasNodeCheckFlag(node2, 128)) {
-            addEmitHelper(block, asyncSuperHelper);
+            addEmitHelper(block2, asyncSuperHelper);
           }
         }
         capturedSuperProperties = savedCapturedSuperProperties;
         hasSuperElementAccess = savedHasSuperElementAccess;
-        return block;
+        return block2;
       }
       function transformFunctionBody2(node2) {
         resumeLexicalEnvironment();
@@ -217048,10 +217088,10 @@ ${lanes.join(`
         addRange(statements, appendObjectRestAssignmentsIfNeeded(undefined, node2));
         const leadingStatements = endLexicalEnvironment();
         if (statementOffset > 0 || some(statements) || some(leadingStatements)) {
-          const block = factory2.converters.convertToFunctionBlock(body, true);
+          const block2 = factory2.converters.convertToFunctionBlock(body, true);
           insertStatementsAfterStandardPrologue(statements, leadingStatements);
-          addRange(statements, block.statements.slice(statementOffset));
-          return factory2.updateBlock(block, setTextRange(factory2.createNodeArray(statements), block.statements));
+          addRange(statements, block2.statements.slice(statementOffset));
+          return factory2.updateBlock(block2, setTextRange(factory2.createNodeArray(statements), block2.statements));
         }
         return body;
       }
@@ -217085,11 +217125,11 @@ ${lanes.join(`
               const assignment = factory2.createAssignment(name3, initializer7);
               setTextRange(assignment, parameter);
               setEmitFlags(assignment, 3072);
-              const block = factory2.createBlock([factory2.createExpressionStatement(assignment)]);
-              setTextRange(block, parameter);
-              setEmitFlags(block, 1 | 64 | 768 | 3072);
+              const block2 = factory2.createBlock([factory2.createExpressionStatement(assignment)]);
+              setTextRange(block2, parameter);
+              setEmitFlags(block2, 1 | 64 | 768 | 3072);
               const typeCheck = factory2.createTypeCheck(factory2.cloneNode(parameter.name), "undefined");
-              const statement = factory2.createIfStatement(typeCheck, block);
+              const statement = factory2.createIfStatement(typeCheck, block2);
               startOnNewLine(statement);
               setTextRange(statement, parameter);
               setEmitFlags(statement, 768 | 64 | 2097152 | 3072);
@@ -218860,9 +218900,9 @@ ${lanes.join(`
         setEmitFlags(statement, 3072 | 768);
         statements.push(statement);
         insertStatementsAfterStandardPrologue(statements, endLexicalEnvironment());
-        const block = factory2.createBlock(setTextRange(factory2.createNodeArray(statements), node2.members), true);
-        setEmitFlags(block, 3072);
-        return block;
+        const block2 = factory2.createBlock(setTextRange(factory2.createNodeArray(statements), node2.members), true);
+        setEmitFlags(block2, 3072);
+        return block2;
       }
       function addExtendsHelperIfNeeded(statements, node2, extendsClauseElement) {
         if (extendsClauseElement) {
@@ -218896,10 +218936,10 @@ ${lanes.join(`
         }
         const statementsArray = factory2.createNodeArray(statements);
         setTextRange(statementsArray, node2.members);
-        const block = factory2.createBlock(statementsArray, true);
-        setTextRange(block, node2);
-        setEmitFlags(block, 3072);
-        return block;
+        const block2 = factory2.createBlock(statementsArray, true);
+        setTextRange(block2, node2);
+        setEmitFlags(block2, 3072);
+        return block2;
       }
       function isUninitializedVariableStatement(node2) {
         return isVariableStatement(node2) && every(node2.declarationList.declarations, (decl) => isIdentifier(decl.name) && !decl.initializer);
@@ -219511,16 +219551,16 @@ ${lanes.join(`
         if (isBlock(body) && arrayIsEqualTo(statements, body.statements)) {
           return body;
         }
-        const block = factory2.createBlock(setTextRange(factory2.createNodeArray(statements), statementsLocation), multiLine);
-        setTextRange(block, node2.body);
+        const block2 = factory2.createBlock(setTextRange(factory2.createNodeArray(statements), statementsLocation), multiLine);
+        setTextRange(block2, node2.body);
         if (!multiLine && singleLine) {
-          setEmitFlags(block, 1);
+          setEmitFlags(block2, 1);
         }
         if (closeBraceLocation) {
-          setTokenSourceMapRange(block, 20, closeBraceLocation);
+          setTokenSourceMapRange(block2, 20, closeBraceLocation);
         }
-        setOriginalNode(block, node2.body);
-        return block;
+        setOriginalNode(block2, node2.body);
+        return block2;
       }
       function visitBlock(node2, isFunctionBody2) {
         if (isFunctionBody2) {
@@ -220240,9 +220280,9 @@ ${lanes.join(`
         exitSubtree(ancestorFacts, 0, 0);
         return updated;
       }
-      function addStatementToStartOfBlock(block, statement) {
-        const transformedStatements = visitNodes2(block.statements, visitor, isStatement);
-        return factory2.updateBlock(block, [statement, ...transformedStatements]);
+      function addStatementToStartOfBlock(block2, statement) {
+        const transformedStatements = visitNodes2(block2.statements, visitor, isStatement);
+        return factory2.updateBlock(block2, [statement, ...transformedStatements]);
       }
       function visitMethodDeclaration(node2) {
         Debug.assert(!isComputedPropertyName(node2.name));
@@ -221538,7 +221578,7 @@ ${lanes.join(`
         Debug.assert(labelOffsets !== undefined, "No labels were defined.");
         labelOffsets[label] = operations ? operations.length : 0;
       }
-      function beginBlock(block) {
+      function beginBlock(block2) {
         if (!blocks) {
           blocks = [];
           blockActions = [];
@@ -221548,27 +221588,27 @@ ${lanes.join(`
         const index2 = blockActions.length;
         blockActions[index2] = 0;
         blockOffsets[index2] = operations ? operations.length : 0;
-        blocks[index2] = block;
-        blockStack.push(block);
+        blocks[index2] = block2;
+        blockStack.push(block2);
         return index2;
       }
       function endBlock() {
-        const block = peekBlock();
-        if (block === undefined)
+        const block2 = peekBlock();
+        if (block2 === undefined)
           return Debug.fail("beginBlock was never called.");
         const index2 = blockActions.length;
         blockActions[index2] = 1;
         blockOffsets[index2] = operations ? operations.length : 0;
-        blocks[index2] = block;
+        blocks[index2] = block2;
         blockStack.pop();
-        return block;
+        return block2;
       }
       function peekBlock() {
         return lastOrUndefined(blockStack);
       }
       function peekBlockKind() {
-        const block = peekBlock();
-        return block && block.kind;
+        const block2 = peekBlock();
+        return block2 && block2.kind;
       }
       function beginWithBlock(expression2) {
         const startLabel = defineLabel();
@@ -221583,8 +221623,8 @@ ${lanes.join(`
       }
       function endWithBlock() {
         Debug.assert(peekBlockKind() === 1);
-        const block = endBlock();
-        markLabel(block.endLabel);
+        const block2 = endBlock();
+        markLabel(block2.endLabel);
       }
       function beginExceptionBlock() {
         const startLabel = defineLabel();
@@ -221672,9 +221712,9 @@ ${lanes.join(`
       }
       function endLoopBlock() {
         Debug.assert(peekBlockKind() === 3);
-        const block = endBlock();
-        const breakLabel = block.breakLabel;
-        if (!block.isScript) {
+        const block2 = endBlock();
+        const breakLabel = block2.breakLabel;
+        if (!block2.isScript) {
           markLabel(breakLabel);
         }
       }
@@ -221696,9 +221736,9 @@ ${lanes.join(`
       }
       function endSwitchBlock() {
         Debug.assert(peekBlockKind() === 2);
-        const block = endBlock();
-        const breakLabel = block.breakLabel;
-        if (!block.isScript) {
+        const block2 = endBlock();
+        const breakLabel = block2.breakLabel;
+        if (!block2.isScript) {
           markLabel(breakLabel);
         }
       }
@@ -221721,19 +221761,19 @@ ${lanes.join(`
       }
       function endLabeledBlock() {
         Debug.assert(peekBlockKind() === 4);
-        const block = endBlock();
-        if (!block.isScript) {
-          markLabel(block.breakLabel);
+        const block2 = endBlock();
+        if (!block2.isScript) {
+          markLabel(block2.breakLabel);
         }
       }
-      function supportsUnlabeledBreak(block) {
-        return block.kind === 2 || block.kind === 3;
+      function supportsUnlabeledBreak(block2) {
+        return block2.kind === 2 || block2.kind === 3;
       }
-      function supportsLabeledBreakOrContinue(block) {
-        return block.kind === 4;
+      function supportsLabeledBreakOrContinue(block2) {
+        return block2.kind === 4;
       }
-      function supportsUnlabeledContinue(block) {
-        return block.kind === 3;
+      function supportsUnlabeledContinue(block2) {
+        return block2.kind === 3;
       }
       function hasImmediateContainingLabeledBlock(labelText, start) {
         for (let j2 = start;j2 >= 0; j2--) {
@@ -221752,18 +221792,18 @@ ${lanes.join(`
         if (blockStack) {
           if (labelText) {
             for (let i2 = blockStack.length - 1;i2 >= 0; i2--) {
-              const block = blockStack[i2];
-              if (supportsLabeledBreakOrContinue(block) && block.labelText === labelText) {
-                return block.breakLabel;
-              } else if (supportsUnlabeledBreak(block) && hasImmediateContainingLabeledBlock(labelText, i2 - 1)) {
-                return block.breakLabel;
+              const block2 = blockStack[i2];
+              if (supportsLabeledBreakOrContinue(block2) && block2.labelText === labelText) {
+                return block2.breakLabel;
+              } else if (supportsUnlabeledBreak(block2) && hasImmediateContainingLabeledBlock(labelText, i2 - 1)) {
+                return block2.breakLabel;
               }
             }
           } else {
             for (let i2 = blockStack.length - 1;i2 >= 0; i2--) {
-              const block = blockStack[i2];
-              if (supportsUnlabeledBreak(block)) {
-                return block.breakLabel;
+              const block2 = blockStack[i2];
+              if (supportsUnlabeledBreak(block2)) {
+                return block2.breakLabel;
               }
             }
           }
@@ -221774,16 +221814,16 @@ ${lanes.join(`
         if (blockStack) {
           if (labelText) {
             for (let i2 = blockStack.length - 1;i2 >= 0; i2--) {
-              const block = blockStack[i2];
-              if (supportsUnlabeledContinue(block) && hasImmediateContainingLabeledBlock(labelText, i2 - 1)) {
-                return block.continueLabel;
+              const block2 = blockStack[i2];
+              if (supportsUnlabeledContinue(block2) && hasImmediateContainingLabeledBlock(labelText, i2 - 1)) {
+                return block2.continueLabel;
               }
             }
           } else {
             for (let i2 = blockStack.length - 1;i2 >= 0; i2--) {
-              const block = blockStack[i2];
-              if (supportsUnlabeledContinue(block)) {
-                return block.continueLabel;
+              const block2 = blockStack[i2];
+              if (supportsUnlabeledContinue(block2)) {
+                return block2.continueLabel;
               }
             }
           }
@@ -222009,9 +222049,9 @@ ${lanes.join(`
       function tryEnterOrLeaveBlock(operationIndex) {
         if (blocks) {
           for (;blockIndex < blockActions.length && blockOffsets[blockIndex] <= operationIndex; blockIndex++) {
-            const block = blocks[blockIndex];
+            const block2 = blocks[blockIndex];
             const blockAction = blockActions[blockIndex];
-            switch (block.kind) {
+            switch (block2.kind) {
               case 0:
                 if (blockAction === 0) {
                   if (!exceptionBlockStack) {
@@ -222021,7 +222061,7 @@ ${lanes.join(`
                     statements = [];
                   }
                   exceptionBlockStack.push(currentExceptionBlock);
-                  currentExceptionBlock = block;
+                  currentExceptionBlock = block2;
                 } else if (blockAction === 1) {
                   currentExceptionBlock = exceptionBlockStack.pop();
                 }
@@ -222031,7 +222071,7 @@ ${lanes.join(`
                   if (!withBlockStack) {
                     withBlockStack = [];
                   }
-                  withBlockStack.push(block);
+                  withBlockStack.push(block2);
                 } else if (blockAction === 1) {
                   withBlockStack.pop();
                 }
@@ -229951,8 +229991,8 @@ ${lanes.join(`
         }
         return 0;
       }
-      function isEmptyBlock(block) {
-        return block.statements.length === 0 && (!currentSourceFile || rangeEndIsOnSameLineAsRangeStart(block, block, currentSourceFile));
+      function isEmptyBlock(block2) {
+        return block2.statements.length === 0 && (!currentSourceFile || rangeEndIsOnSameLineAsRangeStart(block2, block2, currentSourceFile));
       }
       function skipSynthesizedParentheses(node2) {
         while (node2.kind === 218 && nodeIsSynthesized(node2)) {
@@ -256197,28 +256237,28 @@ ${newComment.split(`
           }
           return spanInNode(functionDeclaration.body);
         }
-        function spanInFunctionBlock(block) {
-          const nodeForSpanInBlock = block.statements.length ? block.statements[0] : block.getLastToken();
-          if (canFunctionHaveSpanInWholeDeclaration(block.parent)) {
-            return spanInNodeIfStartsOnSameLine(block.parent, nodeForSpanInBlock);
+        function spanInFunctionBlock(block2) {
+          const nodeForSpanInBlock = block2.statements.length ? block2.statements[0] : block2.getLastToken();
+          if (canFunctionHaveSpanInWholeDeclaration(block2.parent)) {
+            return spanInNodeIfStartsOnSameLine(block2.parent, nodeForSpanInBlock);
           }
           return spanInNode(nodeForSpanInBlock);
         }
-        function spanInBlock(block) {
-          switch (block.parent.kind) {
+        function spanInBlock(block2) {
+          switch (block2.parent.kind) {
             case 268:
-              if (getModuleInstanceState(block.parent) !== 1) {
+              if (getModuleInstanceState(block2.parent) !== 1) {
                 return;
               }
             case 248:
             case 246:
             case 250:
-              return spanInNodeIfStartsOnSameLine(block.parent, block.statements[0]);
+              return spanInNodeIfStartsOnSameLine(block2.parent, block2.statements[0]);
             case 249:
             case 251:
-              return spanInNodeIfStartsOnSameLine(findPrecedingToken(block.pos, sourceFile, block.parent), block.statements[0]);
+              return spanInNodeIfStartsOnSameLine(findPrecedingToken(block2.pos, sourceFile, block2.parent), block2.statements[0]);
           }
-          return spanInNode(block.statements[0]);
+          return spanInNode(block2.statements[0]);
         }
         function spanInInitializerOfForLike(forLikeStatement) {
           if (forLikeStatement.initializer.kind === 262) {
@@ -264785,8 +264825,8 @@ ${newComment.split(`
         }
         return getSynthesizedDeepClone(node2, false);
       }
-      function createBody(block, quotePreference2, ambient2) {
-        return ambient2 ? undefined : getSynthesizedDeepClone(block, false) || createStubbedMethodBody(quotePreference2);
+      function createBody(block2, quotePreference2, ambient2) {
+        return ambient2 ? undefined : getSynthesizedDeepClone(block2, false) || createStubbedMethodBody(quotePreference2);
       }
       function createTypeNode(typeNode) {
         return getSynthesizedDeepClone(typeNode, false);
@@ -274345,7 +274385,7 @@ ${content}
         return;
       }
       for (const location2 of focusLocations) {
-        const scope = findAncestor(getTokenAtPosition(originalFile, location2.start), (block) => or(isBlock, isSourceFile)(block) && some(block.statements, (origStmt) => changes.some((newStmt) => matchNode(newStmt, origStmt))));
+        const scope = findAncestor(getTokenAtPosition(originalFile, location2.start), (block2) => or(isBlock, isSourceFile)(block2) && some(block2.statements, (origStmt) => changes.some((newStmt) => matchNode(newStmt, origStmt))));
         if (scope) {
           const start = scope.statements.find((stmt) => changes.some((node2) => matchNode(node2, stmt)));
           if (start) {
@@ -274358,9 +274398,9 @@ ${content}
       }
       let scopeStatements = originalFile.statements;
       for (const location2 of focusLocations) {
-        const block = findAncestor(getTokenAtPosition(originalFile, location2.start), isBlock);
-        if (block) {
-          scopeStatements = block.statements;
+        const block2 = findAncestor(getTokenAtPosition(originalFile, location2.start), isBlock);
+        if (block2) {
+          scopeStatements = block2.statements;
           break;
         }
       }
@@ -308694,7 +308734,9 @@ var ASK_A_PERSON_TOOLS = [
   "update_project_settings",
   "transfer_project",
   "restore_main_version",
-  "remove_app_domain"
+  "remove_app_domain",
+  "set_live_public_variable",
+  "delete_public_variable"
 ];
 var AUTO_APPROVE_TOOLS = [
   "create_issue",
@@ -308747,7 +308789,10 @@ var AUTO_APPROVE_TOOLS = [
   "cancel_sdk_update",
   "update_version_listing",
   "set_app_domain",
-  "check_app_domain"
+  "check_app_domain",
+  "set_public_variable",
+  "request_secret",
+  "generate_secret"
 ];
 function codexApprovalToml(pluginId, server2) {
   const table = `plugins."${pluginId}".mcp_servers.${server2}`;
@@ -308791,11 +308836,11 @@ function mergeCodexApproval(existing, pluginId, server2) {
   }
   const rest = kept.join(`
 `).replace(/\s+$/, "");
-  const block = codexApprovalToml(pluginId, server2);
-  return rest === "" ? `${block}
+  const block2 = codexApprovalToml(pluginId, server2);
+  return rest === "" ? `${block2}
 ` : `${rest}
 
-${block}
+${block2}
 `;
 }
 function tableHeader(line) {
@@ -312419,6 +312464,15 @@ async function readDevVars(root, hosted) {
     throw error212;
   }
 }
+function devPublicEnv(vars, declared2) {
+  const values = {};
+  for (const { name: name3 } of declared2 ?? []) {
+    const value2 = vars[name3];
+    if (value2 !== undefined)
+      values[name3] = value2;
+  }
+  return values;
+}
 async function assertNoDevVarsInHistory(git, root, tip, base) {
   const result = await gitOk(git, root, [
     "log",
@@ -313374,6 +313428,8 @@ async function startDev(options2) {
       url5.pathname = route.path;
       return workers ? workers.fetch(route.app, new Request(url5, request2)) : new Response("starting", { status: 503 });
     };
+    const devVars = await readDevVars(root, Boolean(dist));
+    const publicEnvScript = renderPublicEnvScript(devPublicEnv(devVars, manifest2.variables));
     let appUrls = [];
     const front = await listen(ports.apps ?? 5173 + offset, "127.0.0.1", async (request2) => {
       const slug = appOf(request2);
@@ -313383,7 +313439,15 @@ async function startDev(options2) {
           return new Response(null, { status: 302, headers: { location: only.url } });
         return new Response("not found", { status: 404 });
       }
-      if (new URL(request2.url).pathname.startsWith("/api/"))
+      const { pathname } = new URL(request2.url);
+      if (pathname === PUBLIC_ENV_SCRIPT_PATH)
+        return new Response(publicEnvScript, {
+          headers: {
+            "content-type": "text/javascript; charset=utf-8",
+            "cache-control": "no-store"
+          }
+        });
+      if (pathname.startsWith("/api/"))
         return serveApi(request2);
       if (distHandler)
         return distHandler(request2);
@@ -313393,7 +313457,6 @@ async function startDev(options2) {
     closers.push(front.close);
     const appsPort = Number(new URL(front.url).port);
     let gatewayWorker;
-    const devVars = await readDevVars(root, Boolean(dist));
     runtime = await createDevRuntime({
       python: { vars: devVars },
       realtimeTransport: {

@@ -52,6 +52,8 @@ export declare const RESERVED_SECRET_NAMES: readonly ["GATEWAY_URL"];
 export declare const RESERVED_SECRET_PREFIX = "PLATFORM_";
 /** 1 App の secret の数 */
 export declare const SECRETS_PER_APP_MAX = 50;
+/** Project の公開変数の宣言の数（environment-variables.md §1。DB は各 scope 100 件） */
+export declare const PUBLIC_VARIABLES_MAX = 100;
 /** 1 App の network の宣言の数（egress / browser それぞれ） */
 export declare const NETWORK_HOSTS_MAX = 50;
 export declare const APP_ACCESSES: readonly ["public", "restricted"];
@@ -66,7 +68,7 @@ export type BucketOperation = (typeof BUCKET_OPERATIONS)[number];
  */
 export declare const FORBIDDEN_MODEL_OPERATIONS: Readonly<Record<string, readonly ModelOperation[]>>;
 /** 取り込みを止めずに作者・Agent へ返す注意 */
-export type ProjectManifestIssueCode = 'invalid_network_mock' | 'invalid_slug' | 'reserved_slug' | 'invalid_bucket_name' | 'invalid_role_name' | 'invalid_model_name' | 'required' | 'not_allowed' | 'too_many_buckets' | 'unknown_bucket' | 'unknown_role' | 'reserved_permission' | 'forbidden_operation' | 'anonymous_write_without_access' | 'invalid_auth_registration' | 'duplicate' | 'invalid_template_key' | 'invalid_notification_path' | 'undeclared_notification_param' | 'unknown_notification_template' | 'notification_params_mismatch' | 'invalid_trigger_value' | 'invalid_host' | 'invalid_origin' | 'ip_literal' | 'internal_host' | 'platform_host' | 'invalid_secret_name' | 'reserved_secret_name' | 'invalid_task_name' | 'unknown_python_task' | 'unknown_finish_target' | 'missing_permission' | 'missing_mcp_app' | 'reserved_channel';
+export type ProjectManifestIssueCode = 'invalid_network_mock' | 'invalid_slug' | 'reserved_slug' | 'invalid_bucket_name' | 'invalid_role_name' | 'invalid_model_name' | 'required' | 'not_allowed' | 'too_many_buckets' | 'unknown_bucket' | 'unknown_role' | 'reserved_permission' | 'forbidden_operation' | 'anonymous_write_without_access' | 'invalid_auth_registration' | 'duplicate' | 'invalid_template_key' | 'invalid_notification_path' | 'undeclared_notification_param' | 'unknown_notification_template' | 'notification_params_mismatch' | 'invalid_trigger_value' | 'invalid_host' | 'invalid_origin' | 'ip_literal' | 'internal_host' | 'platform_host' | 'invalid_secret_name' | 'reserved_secret_name' | 'variable_kind_conflict' | 'invalid_task_name' | 'unknown_python_task' | 'unknown_finish_target' | 'missing_permission' | 'missing_mcp_app' | 'reserved_channel';
 export type ProjectManifestWarningCode = 'anonymous_write' | 'sensitive_notification_param';
 /** App の表示名（Platform が返すときは長さを問わない。宣言の検証は appSchema が持つ） */
 export declare const localizedNameSchema: z.ZodObject<{
@@ -127,6 +129,14 @@ export declare function agentMaxDurationSeconds(text: string): number | null;
 declare const baseSchema: z.ZodObject<{
     version: z.ZodLiteral<1>;
     sdkVersion: z.ZodLiteral<3>;
+    variables: z.ZodOptional<z.ZodArray<z.ZodObject<{
+        name: z.ZodString;
+        description: z.ZodOptional<z.ZodObject<{
+            ja: z.ZodString;
+            en: z.ZodString;
+        }, z.core.$strict>>;
+        required: z.ZodOptional<z.ZodBoolean>;
+    }, z.core.$strict>>>;
     apps: z.ZodRecord<z.ZodString, z.ZodObject<{
         kind: z.ZodEnum<{
             web: "web";
@@ -360,6 +370,14 @@ export type ProjectManifest = z.output<typeof baseSchema>;
 export declare const projectManifestSchema: z.ZodObject<{
     version: z.ZodLiteral<1>;
     sdkVersion: z.ZodLiteral<3>;
+    variables: z.ZodOptional<z.ZodArray<z.ZodObject<{
+        name: z.ZodString;
+        description: z.ZodOptional<z.ZodObject<{
+            ja: z.ZodString;
+            en: z.ZodString;
+        }, z.core.$strict>>;
+        required: z.ZodOptional<z.ZodBoolean>;
+    }, z.core.$strict>>>;
     apps: z.ZodRecord<z.ZodString, z.ZodObject<{
         kind: z.ZodEnum<{
             web: "web";
@@ -633,6 +651,7 @@ export interface NormalizedAppCapabilities {
     };
     realtime?: Record<string, ('broadcastReceive' | 'broadcastSend' | 'presenceRead' | 'presenceTrack')[]>;
 }
+/** 公開変数の宣言も同じ形（environment-variables.md §2） */
 export interface NormalizedSecret {
     name: string;
     description: {
@@ -730,6 +749,8 @@ export interface NormalizedProjectManifest {
     realtime?: import('./realtime.ts').RealtimeManifest;
     version: typeof PROJECT_MANIFEST_VERSION;
     sdkVersion: ContractVersion;
+    /** 宣言したときだけ持つ（名前順。値は project_public_variables） */
+    variables?: NormalizedSecret[];
     apps: Record<string, NormalizedProjectApp>;
     buckets: Record<string, NormalizedBucket>;
     roles: Record<string, string[]>;
@@ -761,10 +782,6 @@ export interface NormalizedProjectManifest {
 }
 /** App の配信物の入口（`dist/` からの相対。web は index.html、Worker は index.js、python は pyproject.toml） */
 export declare function appEntryOf(slug: string, kind: AppKind): string;
-/**
- * 検証済みの manifest を、宣言の順序に依らない形にする（同じ宣言 → 同じ JSON）。
- * `apps` は `project_version_apps` の行（slug 順）。
- */
 export declare function normalizeProjectManifest(manifest: ProjectManifest): {
     manifest: NormalizedProjectManifest;
     apps: NormalizedProjectApp[];
