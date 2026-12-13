@@ -188,6 +188,8 @@ C4 2s shot: static extreme close-up, locked-off
 
 ### 4.2 サビ / ドロップ（6 カット / 15 秒）
 
+ドロップの頭は決めの瞬間として組む: ビルドで引き算し（要素・色・画面の面積を減らす。**ビルドをドロップより大きくしない**）、ドロップ直前に半〜1 小節の無音（または最小）を置き、頭の 1 フレームで画面の面積と色を一気に変える（枠 → 全画面）。インパクトフレームは 1 曲に 1 回まで（`film-grammar` の references/climax-staging.md）。
+
 ```
 C1 3s shot: crane up from ground level to a high wide shot, fast
       note: <SINGER> throws both arms open as the beat drops; confetti bursts upward around her
