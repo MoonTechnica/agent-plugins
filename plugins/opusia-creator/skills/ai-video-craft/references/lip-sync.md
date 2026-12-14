@@ -62,14 +62,15 @@
 
 ## 3. ルート B — 音を渡して生成する（MV の本命）
 
-**Seedance 2.5 / MiniMax H3 / H3 Max の `reference_to_video`** は、参照として
+**Magi 2（動画の既定）/ Seedance 2.5 / MiniMax H3 / H3 Max の `reference_to_video`** は、参照として
 **画像・動画・音声**を受け取る。
 
 | モデル | 音声の枠 | プロンプトでの呼び方 |
 |---|---|---|
 | **Seedance 2.5** | `reference_audio` 最大 10（1 本 1.8〜30 秒） | **`@Audio1`**（音声参照の中での順番） |
 | **MiniMax H3** | `reference_audio` 最大 3（合計 15 秒） | **`Audio 1`** |
-| **MiniMax H3 Max**（シーンの既定） | 同上（480P / 768P / 1080P） | **`Audio 1`** |
+| **MiniMax H3 Max** | 同上（480P / 768P / 1080P） | **`Audio 1`** |
+| **Magi 2**（動画の既定） | `reference_audio` 最大 5（1 本 2〜30 秒、合計 30 秒） | 公式に記法の定めが無い。何の音かを文で書く |
 
 ### ⚠️ 音を渡しただけでは歌わない（実際に起きた）
 
