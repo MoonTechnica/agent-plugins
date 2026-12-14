@@ -93,6 +93,7 @@ func choose_cell(cell: int) -> void:
 ## ロビー（マッチング・待機室を部品として使う）
 
 `TokoyoApp.lobby`はHostのマッチング・待機室をゲームから操作する部品。流れ（再戦の投票・パーティ等）は持たない。
+**対戦のあるゲーム（manifestに`space`がある）は必ず使う。** Platformに待機室の画面は無いので、使わないと友達の部屋に入った人が準備・開始できない。`kit build`は、画面側のスクリプト（`server/`・`dev/`・`addons/`の外の`.gd`）に`TokoyoApp.lobby`が無いと止まる。
 
 ```gdscript
 func _ready() -> void:
@@ -125,7 +126,7 @@ func _draw_lobby(lobby: Dictionary) -> void:
 - PlatformがLiveKitの購読権限としてサーバー側で強制する。ここで許しても、年齢層・ブロック・相手ごとのミュートで聞こえないことがある（ゲームから変えられない）。
 - クライアント: `TokoyoApp.voice.state` = `{available, joined, selfMuted, ruleMuted, speaking: [slot]}`（名前・ID・音声は来ない）。`changed(state)`・`speaking_changed(slot, speaking)`で話している人のアイコンや「ミュート中」を描く。
 - proximity: `TokoyoApp.voice.set_positions({slot: Vector3 / Vector2})`を毎フレーム呼んでよい（送信は1秒10回に間引く）。音量はHostが変える。
-- マイクのオン・オフ、友達の通話との切り替えはHostの帯で利用者が行う。ゲーム内にマイクのボタンを作らない。手元実行（`TokoyoLocal`）では`RUNTIME_UNSUPPORTED`。
+- マイクのオン・オフはHostがゲームの上に出す小さなマイクのボタン、参加者と「相手とも話す」はプレイ画面のメニューで利用者が行う。友達の通話は対戦中もそのまま続く。ゲーム内にマイクのボタンを作らない。手元実行（`TokoyoLocal`）では`RUNTIME_UNSUPPORTED`。
 
 ## 同時操作と物理
 
