@@ -263,7 +263,7 @@ MV:    音が確定       → その尺に映像を合わせる
 
 **MV の既定は「音を渡して生成する」ルート B**（`ai-video-craft` の references/lip-sync.md §3）。
 曲は先に確定しているので、`reference_to_video` の `reference_audio` にその区間の音を渡す
-（Seedance 2.5 / MiniMax H3）。
+（Magi 2 / Seedance 2.5 / MiniMax H3）。
 
 **音を渡しただけでは歌わない。** 参照音声はリズムと声色の参照で、口を動かすのは
 プロンプト本文の指示。歌唱カットのト書きには次を書く（`（台詞なし）` は書かない）:

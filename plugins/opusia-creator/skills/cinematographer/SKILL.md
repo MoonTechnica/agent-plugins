@@ -322,9 +322,9 @@ match cut は先頭フレームを画像で作ってハードカットで繋ぐ 
 埋めてくれないので、**本文を自分で埋め切っていることが前提**
 （`ai-video-craft` の references/action-prompting.md §4）。
 
-**音と口**: 多くの動画モデルは `generate_audio` を受け取るが、**既定は false** なので
-明示しないと無音で返る。既にある音（曲・録音済みの声）に口を合わせたいなら、
-`reference_to_video` の `reference_audio` に渡す（Seedance 2.5 / MiniMax H3）。
+**音と口**: 多くの動画モデルは `generate_audio` を受け取り、**既定は true**（音声付き）。
+false を送ると無音で返る。既にある音（曲・録音済みの声）に口を合わせたいなら、
+`reference_to_video` の `reference_audio` に渡す（Magi 2 / Seedance 2.5 / MiniMax H3）。
 確定済みの映像へあとから合わせるなら `sync-lipsync-v2`（`lipsync`。**課金は分単位**）。
 選び方は `ai-video-craft` の references/lip-sync.md。
 
