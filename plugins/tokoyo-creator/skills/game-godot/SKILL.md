@@ -77,6 +77,14 @@ Entries never include avatar images (`avatarUrl` is always null); draw initials 
 
 Observability needs no code: `TokoyoApp.analytics` registers the engine Logger and sends errors, a performance summary and the declared events. Never turn the Logger off (`run/disable_stderr`, `run/disable_stdout`, `OS.remove_logger()`): `kit build` refuses them. Count events only after declaring them under `analytics` in `manifest.json` (see `$game-design`); an undeclared name or a value of the wrong type is dropped with one warning.
 
+### In-game preview while editing
+
+The creation screen can update a running solo playtest when you save a scene or its directly attached script. Keep existing node names and paths stable. Save a complete playable change together, such as a platform's StaticBody2D, rectangular collision and matching Polygon2D, in the current `.tscn`. Existing labels, positions, colors, lights and box dimensions can also update. Prefer the game's existing structure. Keep actors and systems that are created at runtime in code.
+
+For a value the author wants to tune while playing, use a typed numeric or boolean `@export` with a literal default on the relevant scene node and read it when the action runs. For example, keep the shared constant in `tuning.gd`, declare `@export var jump_scale: float = 1.0` on the player, and use `Tuning.JUMP_SPEED * jump_scale` when launching a jump. Edit the scene override if present. Leave scores, current velocities and save data as runtime state.
+
+Only the Host applies these temporary values. Never add a file watcher, network listener, dynamic script loader or reload control to a game. New logic, assets, scene structure outside the supported primitives, online play and older native builds need the finished build. Always run the normal build and playtest even when a live change is visible.
+
 ### Development preview from GDScript
 
 Development launches (the creation screen's test menu) run the **production** game and mount a separate development pack. This is Godot's own DLC/patch mechanism ("Exporting packs, patches, and mods": an extra PCK loaded with `ProjectSettings.load_resource_pack`):

@@ -16613,14 +16613,14 @@ import { createHash as createHash12, randomUUID as randomUUID5 } from "node:cryp
 import { existsSync as existsSync11 } from "node:fs";
 import { cp as cp3, mkdir as mkdir10, mkdtemp as mkdtemp2, readdir as readdir5, readFile as readFile16, realpath as realpath8, rm as rm8, writeFile as writeFile8 } from "node:fs/promises";
 import { homedir, tmpdir as tmpdir3 } from "node:os";
-import { dirname as dirname8, isAbsolute as isAbsolute5, join as join20, relative as relative4, resolve as resolve4 } from "node:path";
+import { dirname as dirname8, isAbsolute as isAbsolute5, join as join20, relative as relative5, resolve as resolve4 } from "node:path";
 
 // frontend/packages/app-sdk/build-config/kit-build.ts
 import { spawn } from "node:child_process";
 import { existsSync as existsSync2, realpathSync } from "node:fs";
 import { cp, mkdir, readdir, readFile as readFile4, rm, writeFile } from "node:fs/promises";
 import { createRequire as createRequire2 } from "node:module";
-import { dirname as dirname2, join as join5, relative as relative2, sep } from "node:path";
+import { dirname as dirname2, join as join5, relative as relative3, sep } from "node:path";
 
 // frontend/node_modules/zod/v4/core/core.js
 var _a;
@@ -23254,6 +23254,146 @@ var spaceFinishedPayloadSchema = strictObject({
   ranks: ranksSchema.optional(),
   reason: _enum(["timeout", "server_error"]).optional()
 });
+// frontend/packages/app-protocol/src/preview-update.ts
+var limit = 96;
+var scalar = number2().min(-1e6).max(1e6);
+var relative = string2().min(1).max(384).refine((path) => !/[\\:<>*?"|\p{Cc}]/u.test(path) && path.split("/").every((p) => p.length > 0 && !p.startsWith(".")));
+var scene = relative.refine((path) => path.endsWith(".tscn"));
+var node = relative.refine((path) => !/[.%@]/.test(path) && path.split("/").length <= 24);
+var target = union([literal("."), node]);
+var numberOrFlag = union([scalar, boolean2()]);
+var value = union([
+  numberOrFlag,
+  string2().max(256).refine((s) => !s.includes("\x00")),
+  array(scalar).min(2).max(64)
+]);
+var previewNodeTypeSchema = _enum([
+  "Node2D",
+  "Marker2D",
+  "StaticBody2D",
+  "CollisionShape2D",
+  "Polygon2D",
+  "ColorRect",
+  "Label",
+  "Node3D",
+  "Marker3D",
+  "StaticBody3D",
+  "CollisionShape3D",
+  "MeshInstance3D",
+  "OmniLight3D",
+  "DirectionalLight3D"
+]);
+var previewPropertySchema = _enum([
+  "position",
+  "rotation",
+  "rotation_degrees",
+  "scale",
+  "transform",
+  "visible",
+  "modulate",
+  "self_modulate",
+  "z_index",
+  "color",
+  "light_color",
+  "light_energy",
+  "omni_range",
+  "energy",
+  "text",
+  "size",
+  "offset_left",
+  "offset_top",
+  "offset_right",
+  "offset_bottom",
+  "polygon",
+  "shape_size",
+  "mesh_size",
+  "albedo"
+]);
+function allowed(property, v) {
+  const n = Array.isArray(v) ? v.length : 0;
+  switch (property) {
+    case "visible":
+      return typeof v === "boolean";
+    case "text":
+      return typeof v === "string";
+    case "rotation":
+    case "rotation_degrees":
+      return typeof v === "number" || n === 3;
+    case "scale":
+    case "position":
+      return n === 2 || n === 3;
+    case "transform":
+      return n === 6 || n === 12;
+    case "z_index":
+      return typeof v === "number" && Number.isInteger(v) && Math.abs(v) <= 4096;
+    case "size":
+      return n === 2 && Array.isArray(v) && v.every((x) => x >= 0);
+    case "shape_size":
+    case "mesh_size":
+      return (n === 3 || n === 2 && property === "shape_size") && Array.isArray(v) && v.every((x) => x > 0);
+    case "polygon":
+      return n >= 6 && n % 2 === 0;
+    case "modulate":
+    case "self_modulate":
+    case "color":
+    case "light_color":
+    case "albedo":
+      return n === 4 && Array.isArray(v) && v.every((x) => x >= 0 && x <= 16);
+    case "omni_range":
+      return typeof v === "number" && v > 0;
+    default:
+      return typeof v === "number";
+  }
+}
+var edit = strictObject({ property: previewPropertySchema, value }).refine((p) => allowed(p.property, p.value));
+var change = discriminatedUnion("kind", [
+  strictObject({
+    kind: literal("tune"),
+    node: target,
+    property: string2().regex(/^[A-Za-z][A-Za-z0-9_]{0,63}$/).refine((p) => p !== "script"),
+    before: numberOrFlag,
+    after: numberOrFlag
+  }).refine((p) => typeof p.before === typeof p.after),
+  strictObject({
+    kind: literal("set"),
+    node: target,
+    property: previewPropertySchema,
+    before: value,
+    after: value
+  }).refine((p) => allowed(p.property, p.before) && allowed(p.property, p.after) && typeof p.before === typeof p.after && (p.property === "polygon" || !Array.isArray(p.before) || Array.isArray(p.after) && p.before.length === p.after.length)),
+  strictObject({
+    kind: literal("add"),
+    node,
+    nodeType: previewNodeTypeSchema,
+    properties: array(edit).max(20)
+  }).refine((p) => new Set(p.properties.map((v) => v.property)).size === p.properties.length)
+]);
+var previewUpdateSchema = strictObject({ scene, changes: array(change).max(limit) }).refine((update) => {
+  const additions = new Set;
+  const edits = new Set;
+  for (const c of update.changes) {
+    const id = c.kind === "add" ? c.node : `${c.node}:${c.property}`;
+    const seen = c.kind === "add" ? additions : edits;
+    if (seen.has(id))
+      return false;
+    seen.add(id);
+  }
+  if (update.changes.some((c) => c.kind !== "add" && additions.has(c.node)))
+    return false;
+  return new TextEncoder().encode(JSON.stringify(update)).length <= 32 * 1024;
+});
+var previewUpdateRequestSchema = strictObject({
+  type: literal("preview_update"),
+  requestId: uuid2(),
+  update: previewUpdateSchema.nullable()
+});
+var previewUpdateResultSchema = strictObject({
+  type: literal("preview_update_result"),
+  requestId: uuid2(),
+  status: _enum(["ready", "applied", "unsupported", "mismatch", "conflict"]),
+  scene: scene.nullable(),
+  changed: int().min(0).max(limit)
+}).refine((r) => r.scene !== null || r.changed === 0 && r.status !== "ready" && r.status !== "applied");
 // frontend/packages/app-protocol/src/screenshot.ts
 var SCREENSHOT_MAX_EDGE = 1920;
 var SCREENSHOT_MAX_BYTES = 4 * 1024 * 1024;
@@ -38458,7 +38598,7 @@ async function validateDebugCatalog(source) {
 
 // frontend/packages/app-sdk/build-config/game-assets.ts
 import { lstat as lstat2, readFile as readFile3, realpath as realpath3 } from "node:fs/promises";
-import { isAbsolute, join as join4, relative } from "node:path";
+import { isAbsolute, join as join4, relative as relative2 } from "node:path";
 async function readGameAssetCatalog(source) {
   const root = await realpath3(source);
   let bytes;
@@ -38488,7 +38628,7 @@ async function readGameAssetCatalog(source) {
     } catch (error) {
       throw new Error(`catalog source is missing: ${path}`, { cause: error });
     }
-    const within = relative(root, resolved);
+    const within = relative2(root, resolved);
     if (within === ".." || within.startsWith("../") || isAbsolute(within) || resolved !== join4(root, path) || !(await lstat2(target)).isFile()) {
       throw new Error(`catalog source must be a file inside the source: ${path}`);
     }
@@ -38562,7 +38702,7 @@ function runNode(script, cwd, args = []) {
       if (code === 0)
         resolve();
       else
-        reject(new KitBuildError(`node ${relative2(cwd, script) || script} failed (${signal ?? `exit ${code}`})`));
+        reject(new KitBuildError(`node ${relative3(cwd, script) || script} failed (${signal ?? `exit ${code}`})`));
     });
   });
 }
@@ -38574,7 +38714,7 @@ async function readDist(dist) {
       continue;
     const absolute = join5(entry.parentPath, entry.name);
     files.push({
-      path: relative2(dist, absolute).split("\\").join("/"),
+      path: relative3(dist, absolute).split("\\").join("/"),
       bytes: new Uint8Array(await readFile4(absolute))
     });
   }
@@ -49351,7 +49491,7 @@ var CREDENTIAL_USERNAME = "tokoyo-kit";
 
 // frontend/packages/creator-kit/src/editor-sync.ts
 import { connect } from "node:net";
-import { dirname as dirname7, isAbsolute as isAbsolute4, relative as relative3 } from "node:path";
+import { dirname as dirname7, isAbsolute as isAbsolute4, relative as relative4 } from "node:path";
 var EDITOR_ANNOUNCEMENT = ".godot/tokoyo_live.json";
 var FILE_TOOLS = {
   Edit: "file_path",
@@ -49376,7 +49516,7 @@ function syncRequestFromHook(input) {
 function editorSyncPayload(project, files, token) {
   if (files === null)
     return JSON.stringify({ token, rescan: true });
-  const paths = files.map((file) => relative3(project, file).split("\\").join("/")).filter((path) => path !== "" && !path.startsWith("..") && !isAbsolute4(path));
+  const paths = files.map((file) => relative4(project, file).split("\\").join("/")).filter((path) => path !== "" && !path.startsWith("..") && !isAbsolute4(path));
   return paths.length === 0 ? null : JSON.stringify({ token, paths });
 }
 function sendEditorMessage(port, line, timeoutMs = 1500) {
@@ -50140,7 +50280,7 @@ async function copyGodotSample(kitRoot, source) {
   await cp3(sample, source, {
     recursive: true,
     force: true,
-    filter: (path) => !relative4(sample, path).split(/[\\/]/).some((part) => generated.has(part))
+    filter: (path) => !relative5(sample, path).split(/[\\/]/).some((part) => generated.has(part))
   });
   const manifest = await readFile16(join20(sample, "package.json"), "utf8");
   await writeFile8(join20(source, "package.json"), newAppPackageJson(manifest, packages, kitRoot));
@@ -50701,7 +50841,7 @@ async function fileInside(context, base, value, what) {
   } catch {
     throw new CommandError(`${what} not found: ${value}`);
   }
-  const within = relative4(root, resolved);
+  const within = relative5(root, resolved);
   if (within === "" || within.startsWith("..") || isAbsolute5(within))
     throw new CommandError(`${what} must be inside ${base}: ${value}`);
   return { path: resolved, within: within.split("\\").join("/") };
