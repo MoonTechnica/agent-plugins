@@ -29,6 +29,15 @@ folder is only scratch space.
    Use the external-plugin steps below wherever the shared skills assume an in-app worker or delegated reviewer.
    Carry out those production stages in this session.
 
+## Nothing you make stays on this machine
+
+Opusia is where the work lives: the team sees it there, versions and lineage are kept there, and later stages can
+only use what is there. A result left in this folder does not exist for the person.
+
+- **Put every result into Opusia in the turn you make it, drafts and trials included.** Text (script, storyboard, timeline HTML, comic name) goes through its tool (`put_document`, `put_composition_bundle`, the comic tools). Images, video, audio, GLBs and exports go through `create_upload_ticket` → PUT → `register_upload` (`complete_local_generation` for an image you drew).
+- **Uploading is half of it: place it where it belongs.** Pass `source_asset_id` when it came from an existing asset and `folder` for its place in the library, then confirm it on its slot, board, scene or canvas, or put it on its timeline clip. `../director/references/delivery.md` §0.5 lists the place for each kind of result.
+- **Before you end a turn, take stock of this folder.** List the files you created or changed in this session. Each one is either registered and placed (say its asset id and where it opens in Opusia) or a throwaway intermediate you name as discarded. Never report work as done while a result exists only here, and never hand over a local path as the deliverable.
+
 ## Build the work in Studio as you go
 
 - For manga or Webtoon, read manga-creation and its references/agent-workflow.md. Use comic episode and balloon tools

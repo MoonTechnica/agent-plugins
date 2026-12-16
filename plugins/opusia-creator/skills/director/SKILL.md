@@ -407,7 +407,7 @@ UNIQUE）。脚本だけ・タイムラインだけ、という状態は存在�
 4. **「できました」は `get_deliverable` が `passed` になってから。** 自分で採点しない（reviewer）。
    止まる 4 つ（承認待ち / round 上限 / 予算超過 / カットの差し替えで直らない）は確定行に 3 点を書いて終える
    （[references/closing-the-loop.md](references/closing-the-loop.md) §4）。
-5. **手元で生成・加工したファイルも Opusia に登録する。** `create_upload_ticket` → curl PUT → `register_upload` で素材にし、MCP で確定・配置する。動画・音声の取り込みは [references/local-vs-server.md](references/local-vs-server.md)。
+5. **手元に成果物を残さない。** 手元で生成・加工したファイルは、試作も含めそのターンのうちに `create_upload_ticket` → curl PUT → `register_upload` で素材にし、MCP で確定・配置する。ターンを終える前に手元を棚卸しする → [references/delivery.md](references/delivery.md) §0.5。動画・音声の取り込みは [references/local-vs-server.md](references/local-vs-server.md)。
 6. **画面を操作しない。** Computer Use・ブラウザ自動操作で Opusia の UI を触らない。アプリにできることは全部 MCP tool にある。tool が無い・落ちるときは報告して止まる（UI で代替しない。人に「アップロードして」とも頼まない）。
 7. **成果物は試作も含め、すべて DB に登録し、GUI で見られる形にする。** 置く先は添付されたシーン・本編のタイムライン。複製シーンや別タイムラインを勝手に作らない。登録先を実測して場所を報告する → [references/delivery.md](references/delivery.md)
 

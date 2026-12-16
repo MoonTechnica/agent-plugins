@@ -90,6 +90,11 @@ How to work:
   Verify that the editable work is on the intended timeline. For requested
   files, verify a registered asset and its preview in the private Opusia
   project, then report the saved location and any outstanding review.
+- Nothing you make is finished while it exists only in your sandbox or work
+  folder. Register every result, drafts and trials included, place it where
+  it is used (slot, board, scene, canvas, timeline clip, library folder), and
+  take stock per `director`'s references/delivery.md §0.5 before you end a
+  turn. A local path is never the deliverable.
 - Look at what you make. The storage bucket is private, so
   `get_asset_preview` is the only way to see your own output. Judge it
   yourself before moving on.
