@@ -10,7 +10,7 @@ const SheetClose = SheetPrimitive.Close
 /**
  * 入力フォーム・選択肢・詳細を重ねて出す。幅で形を変える（`$app-ui` §0。Material の
  * ボトムシート → ダイアログ、Apple の sheet と同じ切り替え）:
- * - スマホ幅（`md` 未満）: 下から出るシート（中央のダイアログはキーボードと重なる）。上端に持ち手、下端は安全領域を避ける
+ * - スマホ幅（`md` 未満）: 下から出るシート（中央のダイアログはキーボードと重なる）。下端は安全領域を避ける
  * - `md` 以上: 画面の中央のダイアログ（PC の画面いっぱいに横長のシートを出さない）
  */
 function SheetContent({
@@ -37,11 +37,10 @@ function SheetContent({
         )}
         {...props}
       >
-        <div aria-hidden className="mx-auto h-1.5 w-10 shrink-0 rounded-full bg-border md:hidden" />
         {children}
         <SheetPrimitive.Close
           aria-label={closeLabel}
-          className="absolute top-4 right-3 inline-flex size-11 items-center desk:size-9 justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="absolute top-2 right-[max(0.5rem,var(--safe-right))] inline-flex size-11 items-center desk:size-9 justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <XIcon aria-hidden className="size-5" />
         </SheetPrimitive.Close>
@@ -51,7 +50,7 @@ function SheetContent({
 }
 
 function SheetHeader({ className, ...props }: React.ComponentProps<'div'>) {
-  return <div data-slot="sheet-header" className={cn('flex flex-col gap-1.5 pr-10', className)} {...props} />
+  return <div data-slot="sheet-header" className={cn('flex flex-col min-h-8 justify-center gap-1.5 pr-10', className)} {...props} />
 }
 
 function SheetFooter({ className, ...props }: React.ComponentProps<'div'>) {

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { useClientQueries } from "@workspace/miniapp-sdk/react"
 import { schema } from "@workspace/sdk"
 import { formatRelativeDay, isRetryableError, sdkErrorMessage } from "@workspace/sdk/i18n"
+import { Alert, AlertTitle } from "@workspace/ui/components/alert"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import { Card } from "@workspace/ui/components/card"
@@ -28,7 +29,7 @@ const ARGS = {
 // status は文字列の列。知らない値は「未着手」として見せる（型で絞ってから表示の対応表を引く）
 const STATUS_VARIANT = { todo: "outline", doing: "warning", done: "success" } as const
 type Status = keyof typeof STATUS_VARIANT
-const statusOf = (value: string): Status => (value in STATUS_VARIANT ? (value as Status) : "todo")
+const statusOf = (value: string): Status => (Object.hasOwn(STATUS_VARIANT, value) ? (value as Status) : "todo")
 
 function Home() {
   const { locale, t } = useI18n()
@@ -59,16 +60,10 @@ function Home() {
         </Card>
       ) : pages.isError && tasks.length === 0 ? (
         // 失敗を「0 件」に見せない
-        <EmptyState
-          icon={CircleAlert}
-          title={sdkErrorMessage(pages.error, locale)}
-          action={
-            isRetryableError(pages.error) ? (
-              <Button variant="outline" onClick={() => pages.refetch()}>
-                {t("list.retry")}
-              </Button>
-            ) : undefined
-          }
+        <TaskListError
+          message={sdkErrorMessage(pages.error, locale)}
+          onRetry={isRetryableError(pages.error) ? () => pages.refetch() : undefined}
+          retryLabel={t("list.retry")}
         />
       ) : tasks.length === 0 ? (
         workspace.data === null ? (
@@ -108,7 +103,13 @@ function Home() {
           <p aria-live="polite" className="sr-only">
             {t("list.loaded", { count: tasks.length })}
           </p>
-          {pages.hasNextPage ? (
+          {pages.isFetchNextPageError ? (
+            <TaskListError
+              message={sdkErrorMessage(pages.error, locale)}
+              onRetry={isRetryableError(pages.error) ? () => pages.fetchNextPage() : undefined}
+              retryLabel={t("list.retry")}
+            />
+          ) : pages.hasNextPage ? (
             <Button
               variant="outline"
               className="self-center"
@@ -120,18 +121,29 @@ function Home() {
           ) : (
             <p className="text-center text-sm text-muted-foreground">{t("list.end")}</p>
           )}
-          {pages.isFetchNextPageError ? (
-            <div className="flex flex-col items-center gap-2 text-sm text-destructive">
-              <p>{sdkErrorMessage(pages.error, locale)}</p>
-              {isRetryableError(pages.error) ? (
-                <Button variant="ghost" onClick={() => pages.fetchNextPage()}>
-                  {t("list.retry")}
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
+
         </div>
       )}
     </>
+  )
+}
+
+function TaskListError({
+  message,
+  onRetry,
+  retryLabel,
+}: {
+  message: string
+  onRetry?: () => void
+  retryLabel: string
+}) {
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <Alert variant="destructive">
+        <CircleAlert aria-hidden />
+        <AlertTitle>{message}</AlertTitle>
+      </Alert>
+      {onRetry ? <Button variant="outline" onClick={onRetry}>{retryLabel}</Button> : null}
+    </div>
   )
 }

@@ -1,6 +1,7 @@
 import { cn } from 'cn'
 import type { LucideIcon } from 'lucide-react'
 import type * as React from 'react'
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from './empty'
 
 /**
  * 何も無いときの表示。「何も無い」ことと、**次にすること**（`action`）をセットで出す。
@@ -20,23 +21,18 @@ function EmptyState({
   className?: string
 }) {
   return (
-    <div
-      data-slot="empty-state"
-      className={cn('flex flex-col items-center gap-3 px-4 py-12 text-center desk:py-10', className)}
-    >
-      {Icon ? (
-        <div className="flex size-12 items-center justify-center rounded-full bg-accent text-accent-foreground">
-          <Icon aria-hidden className="size-6" />
-        </div>
-      ) : null}
-      <div className="flex flex-col gap-1">
-        <p className="text-base font-medium">{title}</p>
-        {description ? (
-          <p className="max-w-xs text-sm text-muted-foreground">{description}</p>
+    <Empty data-slot="empty-state" className={cn('flex-none border border-solid bg-card py-10', className)}>
+      <EmptyHeader>
+        {Icon ? (
+          <EmptyMedia variant="icon" className="mb-0 size-11">
+            <Icon aria-hidden className="size-5" />
+          </EmptyMedia>
         ) : null}
-      </div>
-      {action}
-    </div>
+        <EmptyTitle className="text-base">{title}</EmptyTitle>
+        {description ? <EmptyDescription>{description}</EmptyDescription> : null}
+      </EmptyHeader>
+      {action ? <EmptyContent>{action}</EmptyContent> : null}
+    </Empty>
   )
 }
 

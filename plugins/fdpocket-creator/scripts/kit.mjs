@@ -315734,7 +315734,7 @@ var MAX_WIDTHS = 4;
 var MIN_HEIGHT = 700;
 var MAX_HEIGHT = 6000;
 var TAP_TARGET_PX = 44;
-var PHONE_MAX_WIDTH = 480;
+var COMPACT_MAX_WIDTH = 767;
 var TOUCH_MAX_WIDTH = 1024;
 var MIN_TEXT_PX = 12;
 var SETTLE_MS = 5000;
@@ -315797,12 +315797,12 @@ function inspectPage(limits2) {
   const visible = (element) => {
     const rect = element.getBoundingClientRect();
     const style = getComputedStyle(element);
-    return rect.width > 0 && rect.height > 0 && style.visibility !== "hidden" && style.display !== "none";
+    return rect.width > 0 && rect.height > 0 && style.visibility !== "hidden" && style.display !== "none" && !(rect.width <= 1 && rect.height <= 1 && style.overflow === "hidden");
   };
   const labelOf = (element) => (element.getAttribute("aria-label") || element.innerText || element.getAttribute("name") || element.tagName.toLowerCase()).trim().slice(0, 40);
   const smallTargets = [];
-  if (limits2.phone) {
-    const targets = document.querySelectorAll('button, [role="button"], a[href], input:not([type="hidden"]), select, textarea');
+  if (limits2.touch) {
+    const targets = document.querySelectorAll('button, [role="button"], [role="switch"], [role="checkbox"], [role="tab"], a[href], input:not([type="hidden"]), select, textarea');
     for (const element of targets) {
       if (!visible(element))
         continue;
@@ -315818,14 +315818,24 @@ function inspectPage(limits2) {
       }
     }
   }
+  const canvas = document.createElement("canvas");
+  canvas.width = 1;
+  canvas.height = 1;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  const colors = new Map;
   const parseColor = (value2) => {
-    const match2 = value2.match(/rgba?\(([^)]+)\)/);
-    if (!match2?.[1])
+    const cached5 = colors.get(value2);
+    if (cached5)
+      return cached5;
+    if (!context || !CSS.supports("color", value2))
       return null;
-    const parts = match2[1].split(/[\s,/]+/).filter(Boolean).map(Number);
-    if (parts.length < 3 || parts.some(Number.isNaN))
-      return null;
-    return [parts[0], parts[1], parts[2], parts[3] ?? 1];
+    context.clearRect(0, 0, 1, 1);
+    context.fillStyle = value2;
+    context.fillRect(0, 0, 1, 1);
+    const [red = 0, green = 0, blue = 0, alpha = 0] = context.getImageData(0, 0, 1, 1).data;
+    const color = [red, green, blue, alpha / 255];
+    colors.set(value2, color);
+    return color;
   };
   const over = (top, bottom) => {
     const alpha = top[3];
@@ -315893,7 +315903,7 @@ function inspectPage(limits2) {
     return nav.querySelectorAll("a[href], button").length >= 2;
   });
   let bottomNavMissing = false;
-  if (limits2.phone) {
+  if (limits2.compact) {
     const atBottom = navs.some((nav) => {
       if (!visible(nav))
         return false;
@@ -315927,17 +315937,17 @@ function inspectPage(limits2) {
   });
   const coveredByBottomBar = [];
   let appBarAboveContent = false;
-  if (limits2.phone) {
+  if (limits2.compact) {
     appBarAboveContent = pinned("top").some((bar) => !bar.closest('nav, [role="navigation"]') && bar.innerText.trim() !== "");
     const scroller = document.scrollingElement ?? document.documentElement;
     const before = scroller.scrollTop;
     scroller.scrollTop = scroller.scrollHeight;
-    const bars = pinned("bottom").map((bar) => bar.getBoundingClientRect());
+    const bars = pinned("bottom");
     if (bars.length > 0) {
-      const top = Math.min(...bars.map((rect) => rect.top));
-      const items = document.querySelectorAll('main button, main a[href], main input, main select, main textarea, main [role="switch"], main p, main li, main dd, main h2, main h3');
+      const top = Math.min(...bars.map((bar) => bar.getBoundingClientRect().top));
+      const items = document.querySelectorAll(':is(main, footer) :is(button, a[href], input, select, textarea, [role="switch"], p, li, dd, h2, h3)');
       for (const element of items) {
-        if (!visible(element))
+        if (!visible(element) || bars.some((bar) => bar.contains(element)))
           continue;
         const rect = element.getBoundingClientRect();
         if (rect.bottom > top + 1 && rect.top < window.innerHeight) {
@@ -315996,7 +316006,8 @@ async function takeShots(options2, launch = launchChromium) {
         });
         const limits2 = {
           tap: TAP_TARGET_PX,
-          phone: width <= PHONE_MAX_WIDTH,
+          compact: width <= COMPACT_MAX_WIDTH,
+          touch,
           text: MIN_TEXT_PX,
           reported: REPORTED_TARGETS
         };

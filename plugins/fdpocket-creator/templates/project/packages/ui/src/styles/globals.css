@@ -121,6 +121,7 @@
     --radius: 0.75rem;
     /* 部品の高さ（指 44px / マウス 36px）。自作の部品もこの変数で高さをそろえる: `h-(--control-h)` */
     --control-h: 2.75rem;
+    --bottom-nav-h: 4rem;
     /* 一覧の 1 行の最小の高さ（指 56px / マウス 44px） */
     --row-h: 3.5rem;
     --sidebar: oklch(0.975 0 0);
@@ -188,17 +189,30 @@
     }
   /* 端まで引っ張ったとき（バウンス）に見える色も背景と同じに */
   html { @apply bg-background; }
-  /*
-   * キーボードで移動したとき、固定のナビ・帯の裏にフォーカスが隠れない（WCAG 2.4.11）。
-   * スマホ幅は下のタブ（56px + ホームバー）、md 以上は上の道具の帯（56px + 安全領域）の分だけ空ける
-   */
-  html {
-    scroll-padding-bottom: calc(4rem + var(--safe-bottom));
+  /* 固定ナビの余白は本文かフッターの末尾に 1 回取る。 */
+  @media (width < 48rem) {
+    html:has([data-slot="app-navigation-slot"] > *) {
+      scroll-padding-bottom: calc(var(--bottom-nav-h) + 1px + var(--safe-bottom));
+    }
+    [data-slot="app-shell"]:has([data-slot="app-navigation-slot"] > *) :is([data-slot="app-main"], [data-slot="app-footer"]):last-child {
+      margin-bottom: calc(var(--bottom-nav-h) + 1px);
+    }
   }
-  @media (min-width: 48rem) {
-    html {
-      scroll-padding-top: calc(4rem + var(--safe-top));
-      scroll-padding-bottom: 0;
+  /* タッチ端末では文字入力中に下のナビを隠し、キーボードとの重なりを避ける。 */
+  @media (width < 48rem) and (pointer: coarse) {
+    html:has(:is(
+      textarea:not([readonly]),
+      input:not([readonly]):is(:not([type]), [type="text"], [type="search"], [type="email"], [type="url"], [type="tel"], [type="number"], [type="password"]),
+      [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]
+    ):focus) {
+      scroll-padding-bottom: var(--safe-bottom);
+      & [data-slot="app-nav"] { display: none; }
+      & [data-slot="app-shell"] :is([data-slot="app-main"], [data-slot="app-footer"]):last-child { margin-bottom: 0; }
+    }
+  }
+  @media (width >= 48rem) {
+    html:has([data-slot="app-top-bar"]) {
+      scroll-padding-top: calc(3.5rem + var(--safe-top));
     }
   }
   body {

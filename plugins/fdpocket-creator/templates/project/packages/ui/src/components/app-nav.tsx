@@ -1,13 +1,12 @@
 import { cn } from 'cn'
-import { EllipsisIcon } from 'lucide-react'
+import { EllipsisIcon, type LucideIcon } from 'lucide-react'
 import { Slot } from 'radix-ui'
-import type * as React from 'react'
+import { Fragment, type ComponentProps, type ReactElement, type ReactNode } from 'react'
 import { Separator } from './separator'
 import {
   Sheet,
   SheetClose,
   SheetContent,
-  SheetDescription,
   SheetHeader,
   SheetTitle,
   SheetTrigger,
@@ -31,15 +30,13 @@ import {
  * 選択中はブランド色と太字で示す（灰色の濃さの差だけでは暗い画面で見分けられない）。
  * 詳細の画面（`/contacts/$id`）でも元のタブが選択中に見えるよう、行き先はそれぞれのパス（`/contacts`）に置く。
  */
-function AppNav({ className, ...props }: React.ComponentProps<'nav'>) {
+function AppNav({ className, ...props }: ComponentProps<'nav'>) {
   return (
     <nav
       data-slot="app-nav"
       className={cn(
-        // 入力中はスマホ幅のタブバーを隠す（キーボードの上に乗って入力欄を狭めないように。`$app-ui` §0）
-        'max-md:group-has-[textarea:focus,[contenteditable]:focus,input:not([type=checkbox]):not([type=radio]):not([type=range]):focus]/shell:hidden',
-        'fixed inset-x-0 bottom-0 z-10 flex border-t bg-background/95 pr-[var(--safe-right)] pb-[var(--safe-bottom)] pl-[var(--safe-left)] backdrop-blur supports-[backdrop-filter]:bg-background/80',
-        'md:sticky md:top-0 md:h-dvh md:w-20 md:shrink-0 md:flex-col md:gap-1 md:overflow-y-auto md:border-t-0 md:border-r md:bg-background md:pt-[calc(0.75rem+var(--safe-top))] md:pr-2 md:pb-[max(0.75rem,var(--safe-bottom))] md:pl-[max(0.5rem,var(--safe-left))] md:backdrop-blur-none',
+        'fixed inset-x-0 bottom-0 z-10 flex border-t border-sidebar-border bg-sidebar px-1 pr-[max(0.25rem,var(--safe-right))] pb-[var(--safe-bottom)] pl-[max(0.25rem,var(--safe-left))] text-sidebar-foreground',
+        'md:sticky md:top-0 md:h-dvh md:w-24 md:shrink-0 md:flex-col md:gap-1 md:overflow-y-auto md:overscroll-y-contain md:border-t-0 md:border-r md:pt-[calc(0.75rem+var(--safe-top))] md:pr-2 md:pb-[max(0.75rem,var(--safe-bottom))] md:pl-[max(0.5rem,var(--safe-left))]',
         'lg:w-60 lg:pr-3 lg:pl-[max(0.75rem,var(--safe-left))]',
         className
       )}
@@ -49,12 +46,22 @@ function AppNav({ className, ...props }: React.ComponentProps<'nav'>) {
 }
 
 const ITEM_CLASS = cn(
-  'flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-xs font-medium text-muted-foreground transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:font-semibold aria-[current=page]:text-primary [&_svg]:size-5 [&_svg]:shrink-0',
-  'md:flex-none md:rounded-xl md:py-2 md:text-center md:hover:bg-muted md:aria-[current=page]:bg-muted',
-  'lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-left lg:text-sm',
-  // マウスの PC は行を詰める（業務アプリのサイドバーの密度。指の端末は 44px 以上のまま）
-  'desk:lg:min-h-9 desk:lg:rounded-lg desk:lg:gap-2.5 desk:lg:[&_svg]:size-4'
+  'group/nav-link flex min-h-(--bottom-nav-h) min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1 text-center text-xs leading-none font-medium text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent/60 focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-inset aria-[current]:font-semibold aria-[current]:text-sidebar-primary [&_svg]:size-5 [&_svg]:shrink-0',
+  'md:min-h-14 md:flex-none md:px-1 lg:min-h-11 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 lg:text-left lg:text-sm lg:aria-[current]:bg-sidebar-accent lg:aria-[current]:text-sidebar-accent-foreground',
+  'desk:lg:min-h-9 desk:lg:[&_svg]:size-4'
 )
+
+/** Icon and label shared by each destination in the bar, rail, sidebar and overflow sheet. */
+function AppNavLabel({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+  return (
+    <>
+      <span className="flex shrink-0 items-center justify-center rounded-full group-data-[slot=app-nav-item]/nav-link:max-lg:h-7 group-data-[slot=app-nav-item]/nav-link:max-lg:w-10 group-data-[slot=app-nav-more]/nav-link:h-7 group-data-[slot=app-nav-more]/nav-link:w-10 group-aria-[current]/nav-link:bg-sidebar-accent group-aria-[current]/nav-link:text-sidebar-accent-foreground lg:group-aria-[current]/nav-link:bg-transparent">
+        <Icon aria-hidden />
+      </span>
+      <span className="min-w-0 [overflow-wrap:anywhere] group-data-[slot=app-nav-item]/nav-link:line-clamp-2 group-data-[slot=app-nav-more]/nav-link:line-clamp-2">{children}</span>
+    </>
+  )
+}
 
 /**
  * 行き先 1 つ。中にアイコン（lucide、`aria-hidden`）とラベルの文字を入れる（アイコンだけにしない）。
@@ -66,7 +73,7 @@ function AppNavItem({
   secondary = false,
   className,
   ...props
-}: React.ComponentProps<'a'> & {
+}: ComponentProps<'a'> & {
   asChild?: boolean
   active?: boolean
   /** スマホ幅の下のタブには出さない行き先（`AppNavMore` に同じものを入れる）。レール・サイドバーには出る */
@@ -84,7 +91,7 @@ function AppNavItem({
 }
 
 /** サイドバー（`lg` 以上）の節の見出し。レール（`md`）では細い区切り線になる。スマホ幅では出ない */
-function AppNavSection({ className, children, ...props }: React.ComponentProps<'div'>) {
+function AppNavSection({ className, children, ...props }: ComponentProps<'div'>) {
   return (
     <div data-slot="app-nav-section" className={cn('hidden md:block', className)} {...props}>
       <Separator className="mx-2 my-1 w-auto lg:hidden" />
@@ -99,7 +106,7 @@ function AppNavSection({ className, children, ...props }: React.ComponentProps<'
  * ナビの先頭（アプリの名前・ロゴ）。`md` 以上だけ出る。レール（`md`）にはアイコンだけが入る幅なので、
  * 文字は `<span className="hidden lg:inline">` に入れる。スマホ幅では出さない（アプリ名は FDPocket が上に出す）。
  */
-function AppNavHeader({ className, ...props }: React.ComponentProps<'div'>) {
+function AppNavHeader({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       data-slot="app-nav-header"
@@ -112,13 +119,13 @@ function AppNavHeader({ className, ...props }: React.ComponentProps<'div'>) {
   )
 }
 
-/** ナビの下端（今のアカウント・設定への入口など）。`md` 以上だけ出て、いちばん下に寄る */
-function AppNavFooter({ className, ...props }: React.ComponentProps<'div'>) {
+/** ナビの下端（今のアカウント・設定への入口など）。`lg` 以上だけ出て、いちばん下に寄る */
+function AppNavFooter({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       data-slot="app-nav-footer"
       className={cn(
-        'hidden md:mt-auto md:flex md:flex-col md:gap-1 md:border-t md:pt-2 [&_svg]:size-5',
+        'hidden md:mt-auto md:flex-col md:gap-1 md:border-t md:pt-2 lg:flex [&_svg]:size-5',
         className
       )}
       {...props}
@@ -143,9 +150,9 @@ function AppNavMore({
   /** シートの閉じるボタンの読み上げの文言（辞書の t で渡す） */
   closeLabel: string
   active?: boolean
-  icon?: React.ReactNode
+  icon?: ReactNode
   className?: string
-  children: React.ReactNode
+  children: ReactNode
 }) {
   return (
     <Sheet>
@@ -153,17 +160,15 @@ function AppNavMore({
         <button
           type="button"
           data-slot="app-nav-more"
-          aria-current={active ? 'page' : undefined}
+          aria-current={active ? 'true' : undefined}
           className={cn(ITEM_CLASS, 'md:hidden', className)}
         >
-          {icon ?? <EllipsisIcon aria-hidden />}
-          {label}
+          {icon ? <>{icon}{label}</> : <AppNavLabel icon={EllipsisIcon}>{label}</AppNavLabel>}
         </button>
       </SheetTrigger>
-      <SheetContent closeLabel={closeLabel}>
+      <SheetContent closeLabel={closeLabel} aria-describedby={undefined}>
         <SheetHeader>
           <SheetTitle>{label}</SheetTitle>
-          <SheetDescription className="sr-only">{label}</SheetDescription>
         </SheetHeader>
         <div className="flex flex-col">{children}</div>
       </SheetContent>
@@ -176,7 +181,7 @@ function AppNavMoreItem({
   asChild = false,
   className,
   ...props
-}: React.ComponentProps<'a'> & { asChild?: boolean }) {
+}: ComponentProps<'a'> & { asChild?: boolean }) {
   const Comp = asChild ? Slot.Root : 'a'
   return (
     // 行き先を選んだらシートを閉じる（リンクの移動だけではシートが開いたままになる）
@@ -184,7 +189,7 @@ function AppNavMoreItem({
       <Comp
         data-slot="app-nav-more-item"
         className={cn(
-          'flex min-h-12 items-center gap-3 rounded-xl px-3 text-base text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:font-semibold aria-[current=page]:text-primary [&_svg]:size-5 [&_svg]:shrink-0',
+          'flex min-h-12 items-center gap-3 rounded-lg px-3 text-base text-foreground outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current]:bg-accent aria-[current]:font-semibold aria-[current]:text-accent-foreground [&_svg]:size-5 [&_svg]:shrink-0',
           className
         )}
         {...props}
@@ -193,8 +198,61 @@ function AppNavMoreItem({
   )
 }
 
+type AppNavigationGroup = {
+  id: string
+  heading?: string
+  items: { id: string; link: ReactElement; active?: boolean }[]
+}
+
+/** Render a single destination list in each layout. Group headings are shown in the sidebar. */
+function AppNavigation({
+  label,
+  moreLabel,
+  closeLabel,
+  groups,
+  footer,
+}: {
+  label: string
+  moreLabel: string
+  closeLabel: string
+  groups: AppNavigationGroup[]
+  footer?: ReactNode
+}) {
+  const items = groups.flatMap((group) => group.items)
+  if (items.length < 2) return null
+
+  const more = items.length > 5 ? items.slice(4) : []
+  const overflow = new Set(more.map((item) => item.id))
+  return (
+    <AppNav aria-label={label}>
+      {groups.map(({ id, heading, items: groupItems }) => (
+        <Fragment key={id}>
+          {heading ? <AppNavSection>{heading}</AppNavSection> : null}
+          {groupItems.map((item) => (
+            <AppNavItem key={item.id} active={item.active} secondary={overflow.has(item.id)} asChild>
+              {item.link}
+            </AppNavItem>
+          ))}
+        </Fragment>
+      ))}
+      {more.length > 0 ? (
+        <AppNavMore label={moreLabel} closeLabel={closeLabel} active={more.some((item) => item.active)}>
+          {more.map((item) => (
+            <AppNavMoreItem key={item.id} aria-current={item.active ? 'page' : undefined} asChild>
+              {item.link}
+            </AppNavMoreItem>
+          ))}
+        </AppNavMore>
+      ) : null}
+      {footer ? <AppNavFooter>{footer}</AppNavFooter> : null}
+    </AppNav>
+  )
+}
+
 export {
   AppNav,
+  AppNavigation,
+  AppNavLabel,
   AppNavFooter,
   AppNavHeader,
   AppNavItem,

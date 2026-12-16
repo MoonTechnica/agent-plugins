@@ -6,10 +6,11 @@ import { useEffect } from "react"
 
 const ja = {
   "nav.label": "メイン",
-  "nav.home": "ホーム",
+  "nav.more": "その他",
+  "common.close": "閉じる",
   "shell.skip": "本文へ移動",
   "tasks.title": "タスク",
-  "tasks.description": "チームのやることを期限の近い順に確かめます。",
+  "tasks.description": "チームのタスクを新しい順に表示します。",
   "tasks.status.todo": "未着手",
   "tasks.status.doing": "進行中",
   "tasks.status.done": "完了",
@@ -26,16 +27,17 @@ const ja = {
   "list.loaded": "{count} 件を表示しています",
 } as const
 
-type Key = keyof typeof ja
+export type Key = keyof typeof ja
 
 const MESSAGES: Record<Locale, Record<Key, string>> = {
   ja,
   en: {
     "nav.label": "Main",
-    "nav.home": "Home",
+    "nav.more": "More",
+    "common.close": "Close",
     "shell.skip": "Skip to content",
     "tasks.title": "Tasks",
-    "tasks.description": "Your team's to-dos, soonest due first.",
+    "tasks.description": "Your team’s tasks, newest first.",
     "tasks.status.todo": "To do",
     "tasks.status.doing": "In progress",
     "tasks.status.done": "Done",

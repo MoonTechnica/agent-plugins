@@ -40,8 +40,8 @@ function useColorSchemeClass(scheme: ColorScheme | undefined) {
  * **アプリ名のヘッダーは持たない。** スーパーアプリの中では FDPocket が上にアプリ名と閉じるボタンを出すので、
  * ここでも出すとアプリ名が二重になる。画面の一番上は各画面の `PageHeader`（その画面の名前・戻る・操作）にする
  * （iOS・Android の標準アプリと同じく、上に出すのは「今いる画面」の名前）。
- * 主な行き先が 2〜5 個なら `nav` に `AppNav` を渡す（スマホ幅は下のタブバー、広い画面は左のレール・サイドバー。
- * 本文の下の余白もタブバーの分だけ取る。`$app-ui` §0）。6 個以上は `AppNavMore` を足す（同 §0）。
+ * 主な行き先が複数なら `nav` に `AppNavigation` を渡す（スマホ幅は下のタブバー、広い画面は左のレール・サイドバー。
+ * 本文の下の余白もタブバーの分だけ取る。`$app-ui` §0）。6 個以上の「その他」も `AppNavigation` が作る。
  *
  * - `topBar`: **PC 幅（`md` 以上）だけ**本文の上に固定する帯。検索・通知・アカウントなど、画面をまたいで使う道具を置く
  *   （アプリ名は置かない）。スマホ幅では出ないので、同じ道具は `PageHeader` の `actions` か画面の中から開けるようにする。
@@ -62,7 +62,7 @@ function AppShell({
   children,
   className,
 }: {
-  /** `AppNav`（主な行き先）。行き先が 1 つなら渡さない */
+  /** `AppNavigation`（主な行き先）。行き先が 1 つなら自動で省略する */
   nav?: React.ReactNode
   /** PC 幅だけ本文の上に固定する道具の帯（検索・アカウントなど。アプリ名は置かない） */
   topBar?: React.ReactNode
@@ -82,40 +82,39 @@ function AppShell({
   useHostSafeArea(safeArea)
   useColorSchemeClass(colorScheme)
   return (
-    <div data-slot="app-shell" className="group/shell min-h-dvh bg-background text-foreground">
-      {nav && skipLabel ? (
+    <div data-slot="app-shell" className="min-h-dvh bg-background text-foreground">
+      {skipLabel ? (
         <a
           href="#app-main"
           onClick={(event) => {
             event.preventDefault()
-            document.getElementById('app-main')?.focus()
+            const main = document.getElementById('app-main')
+            main?.focus({ preventScroll: true })
+            window.scrollTo({ top: 0 })
           }}
           className="sr-only focus:not-sr-only focus:fixed focus:top-[calc(0.5rem+var(--safe-top))] focus:left-[calc(0.5rem+var(--safe-left))] focus:z-50 focus:rounded-lg focus:border focus:bg-background focus:px-4 focus:py-3 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-md focus:ring-3 focus:ring-ring/50"
         >
           {skipLabel}
         </a>
       ) : null}
-      <div className={cn(nav && 'md:flex')}>
-        {nav}
+      <div className="md:flex">
+        {nav ? <div data-slot="app-navigation-slot" className="contents">{nav}</div> : null}
         <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
           {topBar ? (
             <div
               data-slot="app-top-bar"
-              className="sticky top-0 z-10 hidden min-h-14 items-center gap-3 border-b bg-background/95 pt-[var(--safe-top)] pr-[max(1.5rem,var(--safe-right))] pl-6 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:flex"
+              className="sticky top-0 z-10 hidden min-h-14 items-center gap-3 border-b bg-background/95 pt-[var(--safe-top)] pr-[max(1.5rem,var(--safe-right))] pl-[max(1.5rem,var(--safe-left))] backdrop-blur supports-[backdrop-filter]:bg-background/80 md:flex"
             >
               {topBar}
             </div>
           ) : null}
           <main
+            data-slot="app-main"
             id="app-main"
             tabIndex={-1}
             className={cn(
-              'outline-none',
+              'scroll-mt-4 outline-none',
               'mx-auto flex w-full min-w-0 flex-1 flex-col gap-6 pt-[calc(1rem+var(--safe-top))] pr-[max(1rem,var(--safe-right))] pb-[calc(1.5rem+var(--safe-bottom))] pl-[max(1rem,var(--safe-left))]',
-              // 下のタブバー（56px + ホームバー）に最後の行が隠れないように。広い画面のナビは左にあるので戻す
-              nav &&
-                'pb-[calc(5rem+var(--safe-bottom))] md:pb-[calc(1.5rem+var(--safe-bottom))] md:pl-6',
-              // 道具の帯がある PC 幅では、帯が上の余白と安全領域を持つので本文の上は普通の余白にする
               topBar && 'md:pt-6',
               WIDTHS[width],
               className
@@ -128,8 +127,6 @@ function AppShell({
               data-slot="app-footer"
               className={cn(
                 'mx-auto flex w-full min-w-0 flex-wrap items-center gap-x-4 gap-y-1 border-t pt-4 pr-[max(1rem,var(--safe-right))] pb-[calc(1rem+var(--safe-bottom))] pl-[max(1rem,var(--safe-left))] text-xs text-muted-foreground',
-                // 下のタブバーの分（本文の pb と同じ）。広い画面のナビは左にある
-                nav && 'pb-[calc(5rem+var(--safe-bottom))] md:pb-[calc(1rem+var(--safe-bottom))] md:pl-6',
                 WIDTHS[width]
               )}
             >

@@ -44,13 +44,13 @@ function ListRow({
     <>
       {leading ? <div className="flex shrink-0 items-center">{leading}</div> : null}
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-medium">{title}</span>
+        <span className="font-medium [overflow-wrap:anywhere] lg:truncate">{title}</span>
         {description ? (
-          <span className="truncate text-sm text-muted-foreground desk:text-xs">{description}</span>
+          <span className="text-sm text-muted-foreground [overflow-wrap:anywhere] desk:text-xs lg:truncate">{description}</span>
         ) : null}
       </div>
       {meta ? (
-        <div className="flex shrink-0 items-center gap-2 text-sm text-muted-foreground tabular-nums">
+        <div className="flex max-w-[45%] shrink-0 flex-wrap items-center justify-end gap-2 text-sm text-muted-foreground tabular-nums">
           {meta}
         </div>
       ) : null}
@@ -61,11 +61,11 @@ function ListRow({
   return (
     <div
       data-slot="list-row"
-      className={cn('group/row flex items-center transition-colors hover:bg-muted/50', className)}
+      className={cn('flex items-center', className)}
     >
       {asChild && children ? (
         // Slottable の子（Link）に class と中身（body）を渡す
-        <Slot.Root className={cn(rowClass, 'focus-visible:bg-muted')}>
+        <Slot.Root className={cn(rowClass, 'hover:bg-muted/50 focus-visible:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset')}>
           <Slot.Slottable>{children}</Slot.Slottable>
           {body}
         </Slot.Root>
