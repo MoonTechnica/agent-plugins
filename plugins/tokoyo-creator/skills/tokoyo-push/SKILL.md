@@ -26,7 +26,7 @@ description: 手元で作った TOKOYO.games のゲームを Platform に送る�
    `kit.mjs wait --job-id <job_id>` で待つ）。`--request-key` を省くと新しい UUID。同じ送信をやり直すときだけ、結果の `request_key` を渡す。
 4. `ready` なら **`node <kit>/scripts/kit.mjs open --url <editor_url>` で制作画面をブラウザに開く**（この会話で最初の `ready` のときだけ。
    開けない環境では `opened: false` になるだけ。`open` がエラーで終わっても止まらない）。開けたかどうかに関わらず、**`editor_url` を返事の最後に目立つ形で毎回示す**
-   （正式な試遊は制作画面。手元の Godot Editor の実行は確認用で、Platform の機能は動かない。instructions §8.7）。取り込み直しは `push` が済ませている。
+   （正式な試遊は制作画面。手元で Store とランキングを調べる場合は `debug-platform` で試遊用データに接続できる。instructions §8.7）。取り込み直しは `push` が済ませている。
    `STALE_BASE` は `$tokoyo-pull`（= `git pull --rebase`）してから 3. から（§8.4）、ほかのエラーは §8.5。公開は `$tokoyo-publish`（投稿・非公開は制作画面で利用者が行う）。
    同じ利用者の別の送信が動いているとき（`generation_already_running`）は、`push` がその終わりを待ってから同じ `request_key` で送り直す。
 

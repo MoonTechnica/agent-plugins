@@ -506,6 +506,7 @@ LFS の実体を上げ下ろしするので、最初に一度 `node <kit>/script
   Agent が自分で動かすときは `"$GODOT_BIN" --path source/godot -- --tokoyo-local`（手元のセーブを消して始めるなら `--tokoyo-local-reset` も付ける）。
 - **手元で動くもの**: スターターの autoload `TokoyoLocal`（`res://tokoyo_local.gd`。`$game-godot`）が Host の代わりに応える。本人は固定の `local-player`、Capability は `manifest.json` の宣言、Store はパソコンの `user://tokoyo_local/` に保存される。
 - **手元で動かないもの**: 対戦・ランキング・Document・ゲーム内 AI・購入・共有・端末の傾き/カメラ/マイク・開発メニューのケースは `RUNTIME_UNSUPPORTED` で失敗する（成功を装わない）。これらは push して制作画面で確かめる。手元で動いたことを、アプリで動いた・実機で確かめたと言わない。
+- **実APIを使う手元デバッグ**: 対応版の Creator Kit でログインし、作業ディレクトリから `node <kit>/scripts/kit.mjs debug-platform` を起動したまま F5。Store とランキングを実APIで試せる。接続するのは作業スレッドの検証済みの版で、保存先は作者のプレビューデータ。ランキングや Store のサーバー宣言を変えた場合は、その変更を一度送信して接続を開き直す。終了は Ctrl+C。
 - **Editor への即時反映**: スターターの Editor プラグイン `addons/tokoyo_live` が、Agent の変更を窓を切り替えずに Editor へ反映する（変えた素材の読み込み直しと、それに依存する開いているシーンの読み込み直し）。Claude Code では編集と Bash の後に hook（`kit.mjs editor-sync --hook`）が自動で知らせる。Codex など hook が無いときは、`source/godot` を変えたら `node <kit>/scripts/kit.mjs editor-sync --paths '<変えたファイルの JSON 配列>'`（分からなければ `--paths` なしで走査し直し）を呼ぶ。スクリプト（.gd）は Editor に戻ったときに Godot が読み込み直す。動かしている F5 のゲームは止めて F5 し直す。
 - **同時に編集しない**: 利用者が Editor で保存していない編集のあるシーンは、プラグインが読み込み直さずに Editor の通知で知らせる（編集を消さない）。それでも Agent が `source/` を書き換えている間は、利用者に Editor で保存しないよう伝える（保存すると Agent の変更を上書きする）。
 - **書き換えないもの**: Editor が作る `.godot/`（git に入れない）。`*.uid` は git に入れる。別の版の Editor で開かない（`project.godot` と import の結果が書き換わる）。

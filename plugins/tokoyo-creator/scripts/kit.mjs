@@ -16348,6 +16348,7 @@ var COMMANDS = {
   assets: { actions: ["add"], required: ["url", "sha256", "path"], optional: [], switches: [] },
   open: { required: ["url"], optional: [], switches: [] },
   editor: { required: [], optional: ["scene"], switches: [] },
+  "debug-platform": { required: [], optional: [], switches: [] },
   blender: { required: [], optional: ["script", "model"], switches: [] },
   lsp: { required: [], optional: [], switches: [] },
   "editor-sync": { required: [], optional: ["paths"], switches: ["hook"] },
@@ -16609,11 +16610,11 @@ async function routeToWorkspaceKit(argv, cwd, invokedRoot, execute = (binary, ar
 }
 
 // frontend/packages/creator-kit/src/commands.ts
-import { createHash as createHash12, randomUUID as randomUUID5 } from "node:crypto";
+import { createHash as createHash12, randomUUID as randomUUID6 } from "node:crypto";
 import { existsSync as existsSync11 } from "node:fs";
-import { cp as cp3, mkdir as mkdir10, mkdtemp as mkdtemp2, readdir as readdir5, readFile as readFile16, realpath as realpath8, rm as rm8, writeFile as writeFile8 } from "node:fs/promises";
+import { cp as cp3, mkdir as mkdir11, mkdtemp as mkdtemp2, readdir as readdir5, readFile as readFile17, realpath as realpath8, rm as rm8, writeFile as writeFile9 } from "node:fs/promises";
 import { homedir, tmpdir as tmpdir3 } from "node:os";
-import { dirname as dirname8, isAbsolute as isAbsolute5, join as join20, relative as relative5, resolve as resolve4 } from "node:path";
+import { dirname as dirname8, isAbsolute as isAbsolute5, join as join21, relative as relative5, resolve as resolve4 } from "node:path";
 
 // frontend/packages/app-sdk/build-config/kit-build.ts
 import { spawn } from "node:child_process";
@@ -21863,6 +21864,9 @@ var ERROR_CODES = [
   "INTERNAL"
 ];
 var errorCodeSchema = _enum(ERROR_CODES);
+function isErrorCode(value) {
+  return errorCodeSchema.safeParse(value).success;
+}
 
 // frontend/packages/app-protocol/src/ai-action.ts
 var key = string2().regex(/^[A-Za-z0-9_.:-]{1,64}$/);
@@ -21917,13 +21921,20 @@ var ARTIFACT_MAX_REGIONS = 256;
 var ARTIFACT_BUNDLE_MAX_BYTES = 256 * 1024 * 1024;
 var ARTIFACT_WIFI_NOTICE_BYTES = 200 * 1024 * 1024;
 var STORE_MAX_BYTES = 1024 * 1024;
+var STORE_WRITES_PER_MINUTE = 12;
 var SPACE_MESSAGE_MAX_BYTES = 4 * 1024;
+var SPACE_MESSAGES_PER_SECOND = 60;
 var SPACE_MIN_DURATION_SEC = 30;
 var SPACE_DEFAULT_DURATION_SEC = 600;
 var SPACE_MAX_DURATION_SEC = 1800;
 var SPACE_PARTICIPANTS_MIN = 2;
 var SPACE_PARTICIPANTS_MAX = 8;
+var LEADERBOARD_SUBMITS_PER_MINUTE = 12;
 var LEADERBOARD_MAX_BOARDS = 8;
+var LEADERBOARD_PAYLOAD_MAX_BYTES = 1024;
+var DOCUMENT_UPDATES_PER_MINUTE = 30;
+var DOCUMENT_REVISION_POLL_MS = 60000;
+var DOCUMENT_REVISION_POLL_MAX = 50;
 var DOCUMENT_MAX_BYTES = 1024 * 1024;
 var DOCUMENT_DEFAULT_MAX_BYTES = 64 * 1024;
 var DOCUMENT_MAX_COLLECTIONS = 8;
@@ -21935,6 +21946,7 @@ var AI_MAX_OUTPUT_TOKENS = 2000;
 var AI_PROMPT_MAX_BYTES = 8 * 1024;
 var AI_PROMPT_MAX_FILES = 8;
 var CAPTURE_MAX_BYTES = 2 * 1024 * 1024;
+var CAPTURE_MAX_EDGE = 1600;
 var SHARE_TEXT_MAX_CHARS = 100;
 var AI_HISTORY_MAX_BYTES = 32 * 1024;
 var DEVICE_MICROPHONE_MAX_SAMPLE_RATE = 48000;
@@ -21944,6 +21956,8 @@ var TELEMETRY_EVENTS_PER_SESSION_MAX = 500;
 var TELEMETRY_ERROR_STACK_MAX_BYTES = 4 * 1024;
 var TELEMETRY_ERROR_MESSAGE_MAX_CHARS = 500;
 var TELEMETRY_CUSTOM_MONITORS_MAX = 8;
+var TELEMETRY_REPORT_INTERVAL_S = 15;
+var TELEMETRY_REPORTS_PER_LAUNCH_PER_DAY = 2000;
 var TELEMETRY_FRAME_HIST_BUCKETS = 51;
 var TELEMETRY_NAME_MAX_CHARS = 32;
 var TELEMETRY_SCREENS_MAX = 64;
@@ -22785,7 +22799,9 @@ var gameAssetCatalogSchema = object({
 }).strict().refine((catalog) => new Set(catalog.items.map((item) => item.id)).size === catalog.items.length && new Set(catalog.items.map((item) => item.name)).size === catalog.items.length);
 // frontend/packages/app-protocol/src/godot-ops.mjs
 var IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+var BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
 var DEBUG_PACK_NAME = "debug_dev";
+var REGION_NAME = /^[a-z][a-z0-9_]{0,31}$/;
 var DEBUG_FAIL_CODES = new Set([
   "INVALID_PRESET",
   "LOAD_FAILED",
@@ -22803,13 +22819,426 @@ var DEBUG_RESULT_CODES = new Set([
   "REQUEST_REUSED",
   "EXPIRED"
 ]);
+
+class OpError extends Error {
+  constructor(code) {
+    super(code);
+    this.code = code;
+  }
+}
+var invalid = () => new OpError("INVALID_ACTION");
+var unsupported = () => new OpError("RUNTIME_UNSUPPORTED");
+var isObject2 = (value) => !!value && typeof value === "object" && !Array.isArray(value);
+var string3 = (value) => {
+  if (typeof value !== "string")
+    throw invalid();
+  return value;
+};
+var optionalString = (value) => value === undefined || value === null ? undefined : string3(value);
+var integer2 = (value) => {
+  if (!Number.isSafeInteger(value))
+    throw invalid();
+  return value;
+};
+var optionalInteger = (value) => value === undefined || value === null ? undefined : integer2(value);
+var finite = (value) => {
+  if (typeof value !== "number" || !Number.isFinite(value))
+    throw invalid();
+  return value;
+};
+var optionalBoolean = (value) => {
+  if (value === undefined || value === null)
+    return;
+  if (typeof value !== "boolean")
+    throw invalid();
+  return value;
+};
+var optionalObject = (value) => {
+  if (value === undefined || value === null)
+    return;
+  if (!isObject2(value))
+    throw invalid();
+  return value;
+};
+var optionalStringArray = (value) => {
+  if (value === undefined || value === null)
+    return;
+  if (!Array.isArray(value) || value.some((item) => typeof item !== "string"))
+    throw invalid();
+  return value;
+};
+var defined = (object) => Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined));
+var withoutAvatar = (entry) => isObject2(entry) && ("avatarUrl" in entry) ? { ...entry, avatarUrl: null } : entry;
+var stripAvatars = (entries) => Array.isArray(entries) ? entries.map(withoutAvatar) : entries;
+function decodeBase64(text) {
+  if (typeof text !== "string" || text.length % 4 !== 0 || !BASE64.test(text))
+    throw invalid();
+  if (typeof atob === "function") {
+    const binary = atob(text);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0;index < binary.length; index += 1)
+      bytes[index] = binary.charCodeAt(index);
+    return bytes.buffer;
+  }
+  const buffer = Buffer.from(text, "base64");
+  return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
+}
 var GRAPHICS_MODES = new Set(["auto", "low", "medium", "high"]);
 var GRAPHICS_TIERS = new Set(["low", "medium", "high"]);
 var GRAPHICS_FPS = new Set(["auto", 24, 30, 60]);
+function graphicsPreference(raw) {
+  if (!GRAPHICS_MODES.has(raw.mode) || !GRAPHICS_FPS.has(raw.fps))
+    throw invalid();
+  const preference = { mode: raw.mode, fps: raw.fps };
+  if (raw.learned === undefined || raw.learned === null)
+    return preference;
+  const learned = raw.learned;
+  if (!isObject2(learned) || !GRAPHICS_TIERS.has(learned.tier) || typeof learned.scale !== "number" || !(learned.scale >= 0.5 && learned.scale <= 1))
+    throw invalid();
+  return { ...preference, learned: { tier: learned.tier, scale: learned.scale } };
+}
+var voicePositions = (value) => value !== null && typeof value === "object" && !Array.isArray(value) && Object.entries(value).every(([slot, point]) => /^[1-8]$/.test(slot) && Array.isArray(point) && point.length === 3 && point.every((n) => typeof n === "number" && Number.isFinite(n)));
+var lobbyRole = (value) => typeof value === "string" && value.length >= 1 && value.length <= 64;
+function randomId() {
+  if (globalThis.crypto?.randomUUID)
+    return globalThis.crypto.randomUUID();
+  return `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`;
+}
+function createGodotOps(options) {
+  const { apis, emit } = options;
+  const documentSubscriptions = new Map;
+  const chats = new Map;
+  const debugCommands = new Map;
+  let disposed = false;
+  const api = (name) => {
+    const value = apis[name];
+    if (!value)
+      throw unsupported();
+    return value;
+  };
+  const offGraphics = apis.graphics?.onChange((preference) => {
+    if (!disposed)
+      emit({ type: "graphics", preference });
+  });
+  const offLobby = apis.lobby?.onChange((state) => {
+    if (!disposed)
+      emit({ type: "lobby", state });
+  });
+  const lobby = (command) => api("lobby").command(command);
+  const offVoice = apis.voice?.onChange((state) => {
+    if (!disposed)
+      emit({ type: "voice", state });
+  });
+  function onDebugCommand(command) {
+    return new Promise((resolve, reject) => {
+      const requestId = randomId();
+      const settle = (ok, code) => {
+        debugCommands.delete(requestId);
+        command.signal?.removeEventListener("abort", abort);
+        if (ok)
+          resolve();
+        else
+          reject(new OpError(code));
+      };
+      const abort = () => settle(false, "TIMED_OUT");
+      if (command.signal?.aborted) {
+        reject(new OpError("TIMED_OUT"));
+        return;
+      }
+      command.signal?.addEventListener("abort", abort);
+      debugCommands.set(requestId, settle);
+      emit({
+        type: "debug",
+        event: "command",
+        requestId,
+        commandId: command.commandId,
+        value: command.value ?? null
+      });
+    });
+  }
+  const handlers = {
+    "documents.create": (raw) => api("documents").create(string3(raw.collection), raw.data, defined({ role: optionalString(raw.role), requestId: optionalString(raw.requestId) })),
+    "documents.joinOpen": (raw) => api("documents").joinOpen(string3(raw.collection), defined({ role: optionalString(raw.role) })),
+    "documents.get": async (raw) => {
+      const result = await api("documents").get(string3(raw.recordId));
+      return { ...result, members: stripAvatars(result.members) };
+    },
+    "documents.list": (raw) => api("documents").list(string3(raw.collection), defined({
+      open: optionalBoolean(raw.open),
+      cursor: optionalString(raw.cursor),
+      limit: optionalInteger(raw.limit)
+    })),
+    "documents.update": (raw) => api("documents").update(string3(raw.recordId), raw.patch, defined({
+      expectedRevision: integer2(raw.expectedRevision),
+      requestId: optionalString(raw.requestId)
+    })),
+    "documents.finish": async (raw) => {
+      await api("documents").finish(string3(raw.recordId), defined({ expectedRevision: integer2(raw.expectedRevision), result: raw.result }));
+      return null;
+    },
+    "documents.leave": async (raw) => {
+      await api("documents").leave(string3(raw.recordId));
+      return null;
+    },
+    "documents.subscribe": (raw) => {
+      const recordId = string3(raw.recordId);
+      if (!documentSubscriptions.has(recordId)) {
+        documentSubscriptions.set(recordId, api("documents").onChange(recordId, (change) => {
+          if (!disposed)
+            emit({
+              type: "documents",
+              event: "changed",
+              recordId,
+              revision: change.revision,
+              kind: change.kind
+            });
+        }));
+      }
+      return null;
+    },
+    "documents.unsubscribe": (raw) => {
+      const recordId = string3(raw.recordId);
+      documentSubscriptions.get(recordId)?.();
+      documentSubscriptions.delete(recordId);
+      return null;
+    },
+    "documents.launchRecordId": () => api("documents").launchRecordId(),
+    "leaderboard.submit": (raw) => api("leaderboard").submit(string3(raw.board), finite(raw.score), defined({ payload: raw.payload, requestId: optionalString(raw.requestId) })),
+    "leaderboard.list": async (raw) => {
+      const page = await api("leaderboard").list(string3(raw.board), defined({ cursor: optionalString(raw.cursor), limit: optionalInteger(raw.limit) }));
+      return { ...page, entries: stripAvatars(page.entries) };
+    },
+    "leaderboard.aroundMe": async (raw) => stripAvatars(await (raw.radius === undefined || raw.radius === null ? api("leaderboard").aroundMe(string3(raw.board)) : api("leaderboard").aroundMe(string3(raw.board), integer2(raw.radius)))),
+    "leaderboard.me": async (raw) => withoutAvatar(await api("leaderboard").me(string3(raw.board))),
+    "stats.write": (raw) => api("stats").write(defined({
+      key: optionalString(raw.key),
+      deltas: optionalObject(raw.deltas),
+      bests: optionalObject(raw.bests),
+      unlocks: optionalStringArray(raw.unlocks)
+    })),
+    "stats.read": () => api("stats").read(),
+    "rules.apply": (raw) => api("rules").apply(string3(raw.kind), string3(raw.rule), defined({ key: optionalString(raw.key) })),
+    "rules.read": () => api("rules").read(),
+    "telemetry.report": (raw) => {
+      if (!isObject2(raw.report))
+        throw invalid();
+      return api("telemetry").report(raw.report, defined({ final: optionalBoolean(raw.final) === true ? true : undefined }));
+    },
+    "telemetry.declaration": () => ({ analytics: api("telemetry").declaration() }),
+    "ai.action.mount": (raw) => api("aiActions").mount(raw.action),
+    "ai.action.update": (raw) => api("aiActions").update(raw.action),
+    "ai.action.unmount": (raw) => api("aiActions").unmount(string3(raw.controlId)),
+    "ai.chat": async (raw, id) => {
+      const controller = new AbortController;
+      chats.set(id, controller);
+      try {
+        return await api("ai").chat(defined({
+          conversation: string3(raw.conversation),
+          message: string3(raw.message),
+          instructions: optionalString(raw.instructions),
+          schema: optionalString(raw.schema),
+          stream: optionalBoolean(raw.stream),
+          onToken: raw.stream ? (text) => {
+            if (!disposed)
+              emit({ type: "ai", event: "token", id, text });
+          } : undefined,
+          signal: controller.signal
+        }));
+      } finally {
+        chats.delete(id);
+      }
+    },
+    "ai.cancel": (raw) => {
+      chats.get(integer2(raw.requestId))?.abort();
+      return null;
+    },
+    "ai.reset": async (raw) => {
+      await api("ai").reset(string3(raw.conversation));
+      return null;
+    },
+    "ai.balance": () => api("ai").balance(),
+    "commerce.listProducts": (raw) => api("commerce").listProducts(defined({
+      cursor: raw.cursor === null ? null : optionalString(raw.cursor),
+      limit: optionalInteger(raw.limit)
+    })),
+    "commerce.requestPurchase": (raw) => api("commerce").requestPurchase(string3(raw.productId), {
+      ...defined({ requestKey: optionalString(raw.requestKey) })
+    }),
+    "commerce.getReceipt": (raw) => api("commerce").getReceipt(string3(raw.requestKey)),
+    "commerce.listPurchases": (raw) => api("commerce").listPurchases(defined({
+      cursor: raw.cursor === null ? null : optionalString(raw.cursor),
+      limit: optionalInteger(raw.limit)
+    })),
+    "commerce.consumePurchase": (raw) => api("commerce").consumePurchase(string3(raw.receiptId), {
+      ...defined({ requestKey: optionalString(raw.requestKey) })
+    }),
+    "share.capture": (raw) => {
+      if (typeof raw.type !== "string" || !IMAGE_TYPES.has(raw.type))
+        throw invalid();
+      return api("share").capture({ bytes: decodeBase64(raw.image), type: raw.type });
+    },
+    "ui.openInvite": async (raw) => {
+      await api("ui").openInvite(raw.recordId === undefined || raw.recordId === null ? undefined : { kind: "document", recordId: string3(raw.recordId) });
+      return null;
+    },
+    "ui.openShare": async (raw) => {
+      const payload = defined({
+        captureId: optionalString(raw.captureId),
+        text: optionalString(raw.text)
+      });
+      await api("ui").openShare(Object.keys(payload).length === 0 ? undefined : payload);
+      return null;
+    },
+    "ui.openCredits": async () => {
+      await api("ui").openCredits();
+      return null;
+    },
+    "ui.openAiBudget": () => api("ui").openAiBudget(),
+    "graphics.get": () => api("graphics").get(),
+    "graphics.save": async (raw) => {
+      await api("graphics").save(graphicsPreference(raw));
+      return null;
+    },
+    "lobby.state": () => lobby({ action: "state" }),
+    "lobby.match": (raw) => {
+      if (raw.roles === undefined || raw.roles === null)
+        return lobby({ action: "match" });
+      const roles = optionalStringArray(raw.roles);
+      if (roles.length < 1 || roles.length > 8 || roles.some((role) => !lobbyRole(role)))
+        throw invalid();
+      return lobby({ action: "match", roles });
+    },
+    "lobby.cancel": () => lobby({ action: "cancel" }),
+    "lobby.host": () => lobby({ action: "host" }),
+    "lobby.ready": (raw) => {
+      if (typeof raw.ready !== "boolean")
+        throw invalid();
+      return lobby({ action: "ready", ready: raw.ready });
+    },
+    "lobby.role": (raw) => {
+      if (!lobbyRole(raw.role))
+        throw invalid();
+      return lobby({ action: "role", role: raw.role });
+    },
+    "lobby.start": () => lobby({ action: "start" }),
+    "lobby.leave": () => lobby({ action: "leave" }),
+    "lobby.join": (raw) => {
+      if (typeof raw.code !== "string" || raw.code.length < 1 || raw.code.length > 16)
+        throw invalid();
+      return lobby({ action: "join", code: raw.code });
+    },
+    "lobby.accept": () => lobby({ action: "accept" }),
+    "voice.state": () => api("voice").state,
+    "voice.positions": (raw) => {
+      if (!voicePositions(raw.positions))
+        throw invalid();
+      api("voice").setPositions(raw.positions);
+      return null;
+    },
+    "regions.load": async (raw) => {
+      if (typeof raw.name !== "string" || !REGION_NAME.test(raw.name) || raw.name === "godot_native" || raw.name.startsWith("debug_"))
+        throw new OpError("REGION_UNKNOWN");
+      return { path: await api("regions").load(raw.name) };
+    },
+    "debug.launch": () => api("debug").launch(),
+    "debug.pack": async () => ({ path: await api("debug").pack() }),
+    "debug.register": (raw) => {
+      const launch = api("debug").launch();
+      if (!launch || !Array.isArray(raw.commands))
+        throw invalid();
+      api("debug").register({
+        caseId: launch.caseId,
+        catalogVersion: 1,
+        commands: raw.commands,
+        onCommand: onDebugCommand
+      });
+      return null;
+    },
+    "debug.ready": () => {
+      const launch = api("debug").launch();
+      if (!launch)
+        throw invalid();
+      api("debug").ready({ caseId: launch.caseId });
+      return null;
+    },
+    "debug.fail": (raw) => {
+      if (!DEBUG_FAIL_CODES.has(raw.code))
+        throw invalid();
+      api("debug").fail({ code: raw.code });
+      return null;
+    },
+    "debug.result": (raw) => {
+      const settle = debugCommands.get(string3(raw.requestId));
+      if (!settle || typeof raw.ok !== "boolean")
+        throw invalid();
+      if (raw.ok)
+        settle(true);
+      else
+        settle(false, DEBUG_RESULT_CODES.has(raw.code) ? raw.code : "HANDLER_FAILED");
+      return null;
+    },
+    "debug.action": (raw) => {
+      if (!isObject2(raw.action))
+        throw invalid();
+      return api("debug").action(raw.action);
+    }
+  };
+  return {
+    ops: Object.freeze(Object.keys(handlers)),
+    async handle(raw) {
+      if (disposed)
+        throw new OpError("FORBIDDEN");
+      const handler = handlers[raw.op];
+      if (!handler)
+        throw unsupported();
+      try {
+        return await handler(raw, raw.id);
+      } catch (error) {
+        if (error instanceof OpError)
+          throw error;
+        const code = error && typeof error === "object" ? error.code : undefined;
+        if (typeof code === "string")
+          throw new OpError(code);
+        console.error("godot: SDK op failed", { op: raw.op, error });
+        throw new OpError("INTERNAL");
+      }
+    },
+    dispose() {
+      disposed = true;
+      offGraphics?.();
+      offLobby?.();
+      offVoice?.();
+      for (const off of documentSubscriptions.values())
+        off();
+      documentSubscriptions.clear();
+      for (const controller of chats.values())
+        controller.abort();
+      chats.clear();
+      for (const settle of debugCommands.values())
+        settle(false, "EXPIRED");
+      debugCommands.clear();
+    }
+  };
+}
 // frontend/packages/app-protocol/src/godot-runtime.ts
 var GODOT_WEB_GLUE_SHA256 = "8a7c7d57f7da69bb71da9de302480b87e4c7ecb467ce643665b4a288683cd18f";
 var GODOT_WEB_WASM_SHA256 = "6498359ba889796a0d95a2f71113ac184badc0f2d84cf28f4103c7e399d2d547";
 // frontend/packages/app-protocol/src/godot-variant.ts
+var TYPE = {
+  NIL: 0,
+  BOOL: 1,
+  INT: 2,
+  FLOAT: 3,
+  STRING: 4,
+  DICTIONARY: 27,
+  ARRAY: 28,
+  PACKED_BYTE: 29,
+  PACKED_INT32: 30,
+  PACKED_INT64: 31,
+  PACKED_FLOAT32: 32,
+  PACKED_FLOAT64: 33,
+  PACKED_STRING: 34
+};
 var FLAG_64 = 1 << 16;
 var DEFAULT_LIMITS = {
   maxDepth: 16,
@@ -22817,6 +23246,137 @@ var DEFAULT_LIMITS = {
   maxBytes: 1024 * 1024,
   plain: false
 };
+function decodeGodotVariant(bytes, options = {}) {
+  const limits = { ...DEFAULT_LIMITS, ...options };
+  if (bytes.byteLength > limits.maxBytes)
+    throw new RangeError("variant too large");
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const utf8 = new TextDecoder("utf-8", { fatal: true });
+  let pos = 0;
+  let items = 0;
+  const need = (n) => {
+    if (n < 0 || pos + n > bytes.byteLength)
+      throw new RangeError("truncated variant");
+  };
+  const readU32 = () => {
+    need(4);
+    const v = view.getUint32(pos, true);
+    pos += 4;
+    return v;
+  };
+  const read = (size, getter) => {
+    need(size);
+    const v = getter(pos);
+    pos += size;
+    return v;
+  };
+  const readString = () => {
+    const len = readU32();
+    need(len);
+    const text = utf8.decode(bytes.subarray(pos, pos + len));
+    pos += len + (4 - len % 4) % 4;
+    return text;
+  };
+  const count = () => {
+    const n = readU32() & 2147483647;
+    items += n;
+    if (items > limits.maxItems)
+      throw new RangeError("too many items");
+    return n;
+  };
+  const packed = (make, get, size) => {
+    const n = count();
+    need(n * size);
+    const out = make(n);
+    for (let i = 0;i < n; i++)
+      out[i] = get(pos + i * size);
+    pos += n * size;
+    return limits.plain ? Array.from(out) : out;
+  };
+  const value = (depth) => {
+    if (depth > limits.maxDepth)
+      throw new RangeError("variant nested too deeply");
+    if (++items > limits.maxItems)
+      throw new RangeError("too many items");
+    const header = readU32();
+    const type = header & 255;
+    const is64 = (header & FLAG_64) !== 0;
+    switch (type) {
+      case TYPE.NIL:
+        return null;
+      case TYPE.BOOL:
+        return readU32() !== 0;
+      case TYPE.INT:
+        return is64 ? read(8, (at) => Number(view.getBigInt64(at, true))) : read(4, (at) => view.getInt32(at, true));
+      case TYPE.FLOAT:
+        return is64 ? read(8, (at) => view.getFloat64(at, true)) : read(4, (at) => view.getFloat32(at, true));
+      case TYPE.STRING:
+        return readString();
+      case TYPE.ARRAY: {
+        const n = count();
+        const out = [];
+        for (let i = 0;i < n; i++)
+          out.push(value(depth + 1));
+        return out;
+      }
+      case TYPE.DICTIONARY: {
+        const n = count();
+        const out = Object.create(null);
+        for (let i = 0;i < n; i++) {
+          const key = value(depth + 1);
+          if (typeof key !== "string")
+            throw new TypeError("dictionary keys must be strings");
+          if (key === "__proto__")
+            throw new TypeError("forbidden dictionary key");
+          out[key] = value(depth + 1);
+        }
+        return out;
+      }
+      case TYPE.PACKED_BYTE: {
+        const n = readU32();
+        need(n);
+        const out = bytes.slice(pos, pos + n);
+        pos += n + (4 - n % 4) % 4;
+        return limits.plain ? Array.from(out) : out;
+      }
+      case TYPE.PACKED_INT32:
+        return packed((n) => new Int32Array(n), (at) => view.getInt32(at, true), 4);
+      case TYPE.PACKED_FLOAT32:
+        return packed((n) => new Float32Array(n), (at) => view.getFloat32(at, true), 4);
+      case TYPE.PACKED_INT64: {
+        const n = count();
+        need(n * 8);
+        const out = [];
+        for (let i = 0;i < n; i++)
+          out.push(Number(view.getBigInt64(pos + i * 8, true)));
+        pos += n * 8;
+        return out;
+      }
+      case TYPE.PACKED_FLOAT64: {
+        const n = count();
+        need(n * 8);
+        const out = [];
+        for (let i = 0;i < n; i++)
+          out.push(view.getFloat64(pos + i * 8, true));
+        pos += n * 8;
+        return out;
+      }
+      case TYPE.PACKED_STRING: {
+        const n = count();
+        const out = [];
+        for (let i = 0;i < n; i++)
+          out.push(readString());
+        return out;
+      }
+      default:
+        throw new TypeError(`unsupported variant type ${type}`);
+    }
+  };
+  const result = value(0);
+  if (pos !== bytes.byteLength)
+    throw new RangeError("trailing bytes after variant");
+  return result;
+}
 // frontend/packages/app-protocol/src/voice.ts
 var MAX_SLOTS = 8;
 function voiceSlotIdentity(slot) {
@@ -23447,6 +24007,10 @@ var screenshotResultMessageSchema = discriminatedUnion("ok", [
 ]);
 // frontend/packages/app-protocol/src/space-wire.ts
 var SPACE_WIRE_VERSION = 1;
+var SPACE_WIRE_BINARY = {
+  state: 1,
+  input: 2
+};
 var SPACE_INPUT_FIELDS_MAX = 64;
 var fieldName = string2().regex(/^[A-Za-z][A-Za-z0-9_]{0,31}$/);
 var spaceInputFieldSchema = strictObject({
@@ -23489,6 +24053,35 @@ var spaceClientTextSchema = discriminatedUnion("t", [
 ]);
 var SPACE_WIRE_TEXT_MAX_BYTES = SPACE_MESSAGE_MAX_BYTES * 4;
 var FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+function inputSize(fields) {
+  return 1 + fields.reduce((n, f) => n + (f.k === "f" ? 4 : 1), 0);
+}
+function encodeSpaceInput(fields, values) {
+  const names = new Set(fields.map((f) => f.n));
+  for (const key of Object.keys(values)) {
+    if (FORBIDDEN_KEYS.has(key) || !names.has(key))
+      throw new TypeError(`unknown input field ${key}`);
+  }
+  const out = new Uint8Array(inputSize(fields));
+  const view = new DataView(out.buffer);
+  out[0] = SPACE_WIRE_BINARY.input;
+  let pos = 1;
+  for (const field of fields) {
+    const value = Object.hasOwn(values, field.n) ? values[field.n] : field.d;
+    if (field.k === "f") {
+      if (typeof value !== "number" || !Number.isFinite(value))
+        throw new TypeError(`bad number for ${field.n}`);
+      view.setFloat32(pos, value, true);
+      pos += 4;
+    } else {
+      if (typeof value !== "boolean")
+        throw new TypeError(`bad boolean for ${field.n}`);
+      out[pos] = value ? 1 : 0;
+      pos += 1;
+    }
+  }
+  return out;
+}
 // frontend/packages/app-protocol/src/telemetry.ts
 var nameSchema = string2().max(TELEMETRY_NAME_MAX_CHARS).regex(/^[a-z][a-z0-9_]*$/);
 var utf8Bytes = (s) => new TextEncoder().encode(s).length;
@@ -23504,16 +24097,16 @@ var telemetryEndReasonSchema = _enum([
 ]);
 var telemetryErrorTypeSchema = _enum(["script", "engine", "shader", "native", "other"]);
 var count = int().min(0).max(1e9);
-var finite = number2().finite();
+var finite2 = number2().finite();
 var telemetrySessionSchema = strictObject({
   durationS: int().min(0).max(7 * 24 * 3600),
   endReason: telemetryEndReasonSchema,
   bootMs: int().min(0).max(10 * 60 * 1000),
   frameMsHist: array(count).length(TELEMETRY_FRAME_HIST_BUCKETS),
-  fpsP5: finite.min(0).max(1000),
+  fpsP5: finite2.min(0).max(1000),
   peakNodes: count,
   peakMemMb: int().min(0).max(1e6).optional(),
-  custom: record(nameSchema, finite).refine((v) => Object.keys(v).length <= TELEMETRY_CUSTOM_MONITORS_MAX)
+  custom: record(nameSchema, finite2).refine((v) => Object.keys(v).length <= TELEMETRY_CUSTOM_MONITORS_MAX)
 });
 var telemetryErrorSchema = strictObject({
   fingerprint: string2().regex(/^[0-9a-f]{16}$/),
@@ -23527,9 +24120,9 @@ var telemetryErrorSchema = strictObject({
 var telemetryScreenSchema = strictObject({
   screen: nameSchema,
   seconds: int().min(0).max(7 * 24 * 3600),
-  frameMsP95: finite.min(0).max(60000)
+  frameMsP95: finite2.min(0).max(60000)
 });
-var eventPropValue = union([finite, boolean2(), nameSchema]);
+var eventPropValue = union([finite2, boolean2(), nameSchema]);
 var telemetryEventSchema = strictObject({
   name: nameSchema,
   count: int().min(1).max(TELEMETRY_EVENTS_PER_SESSION_MAX),
@@ -23708,7 +24301,7 @@ function fieldBreaks(previous, next) {
   }
   return breaks;
 }
-var BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
+var BASE642 = /^[A-Za-z0-9+/]*={0,2}$/;
 function valueMatchesType(type, value) {
   if (value === null)
     return true;
@@ -23724,7 +24317,7 @@ function valueMatchesType(type, value) {
     case "array":
       return Array.isArray(value);
     case "blob":
-      return typeof value === "string" && BASE64.test(value);
+      return typeof value === "string" && BASE642.test(value);
     case "json":
       return value !== undefined;
   }
@@ -25392,17 +25985,17 @@ var HTTPUtils = class {
     return !/^(?:[a-zA-Z]+:)?\//.test(path);
   }
 };
-function isObject2(o) {
+function isObject3(o) {
   return Object.prototype.toString.call(o) === "[object Object]";
 }
 function isPlainObject2(o) {
-  if (isObject2(o) === false)
+  if (isObject3(o) === false)
     return false;
   const ctor = o.constructor;
   if (ctor === undefined)
     return true;
   const prot = ctor.prototype;
-  if (isObject2(prot) === false)
+  if (isObject3(prot) === false)
     return false;
   if (Object.hasOwn(prot, "isPrototypeOf") === false)
     return false;
@@ -38960,11 +39553,11 @@ class PulledError extends Error {
 }
 function parseReview(text) {
   const raw = JSON.parse(text);
-  if (!isObject3(raw) || !Array.isArray(raw.bundles)) {
+  if (!isObject4(raw) || !Array.isArray(raw.bundles)) {
     throw new PulledError("--inputs must be the JSON get_proposal_inputs returned");
   }
-  const proposalId = string3(raw, "proposal_id", /^[0-9a-f-]{36}$/);
-  const ref = string3(raw, "ref");
+  const proposalId = string4(raw, "proposal_id", /^[0-9a-f-]{36}$/);
+  const ref = string4(raw, "ref");
   const ours = head(raw.ours);
   const theirs = head(raw.theirs);
   if (ref !== `refs/proposals/${proposalId}` || !ours || !theirs) {
@@ -38972,8 +39565,8 @@ function parseReview(text) {
   }
   return {
     proposal_id: proposalId,
-    target_app_id: string3(raw, "target_app_id"),
-    source_session_id: string3(raw, "source_session_id"),
+    target_app_id: string4(raw, "target_app_id"),
+    source_session_id: string4(raw, "source_session_id"),
     ref,
     base: head(raw.base),
     ours,
@@ -38986,8 +39579,8 @@ var OID = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
 var SHA256 = /^[0-9a-f]{64}$/;
 var THREAD_REF = /^refs\/heads\/thread\/[0-9A-Za-z][0-9A-Za-z_-]*$/;
 var LOCAL_HOSTS2 = new Set(["localhost", "127.0.0.1", "[::1]"]);
-var isObject3 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
-function string3(record, key, pattern) {
+var isObject4 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+function string4(record, key, pattern) {
   const value = record[key];
   if (typeof value !== "string" || value === "" || pattern && !pattern.test(value)) {
     throw new PulledError(`get_git_bundles: "${key}" is missing or malformed`);
@@ -39012,25 +39605,25 @@ function url2(value, what) {
 function head(value) {
   if (value === null || value === undefined)
     return null;
-  if (!isObject3(value))
+  if (!isObject4(value))
     throw new PulledError('get_git_bundles: "head" is malformed');
   const playtest = value.playtest;
   return {
-    commit_oid: string3(value, "commit_oid", OID),
-    playtest: isObject3(playtest) ? {
+    commit_oid: string4(value, "commit_oid", OID),
+    playtest: isObject4(playtest) ? {
       url: url2(playtest.url, "head.playtest.url"),
       screenshots: (Array.isArray(playtest.screenshots) ? playtest.screenshots : []).map((shot) => url2(shot, "head.playtest.screenshots"))
     } : null
   };
 }
 function bundle(value) {
-  if (!isObject3(value) || !Number.isInteger(value.seq)) {
+  if (!isObject4(value) || !Number.isInteger(value.seq)) {
     throw new PulledError("get_git_bundles: a bundle is malformed");
   }
   return {
     seq: value.seq,
-    kind: string3(value, "kind"),
-    sha256: string3(value, "sha256", SHA256),
+    kind: string4(value, "kind"),
+    sha256: string4(value, "sha256", SHA256),
     url: url2(value.url, `bundle ${value.seq}`)
   };
 }
@@ -39041,24 +39634,24 @@ function parsePulled(text) {
   } catch (error) {
     throw new PulledError(`--bundles must be the JSON get_git_bundles returned (${String(error)})`);
   }
-  if (!isObject3(raw))
+  if (!isObject4(raw))
     throw new PulledError("--bundles must be a JSON object");
   const author = raw.author;
-  if (!isObject3(author))
+  if (!isObject4(author))
     throw new PulledError('get_git_bundles: "author" is missing');
   if (!Array.isArray(raw.bundles))
     throw new PulledError('get_git_bundles: "bundles" is missing');
   const main = head(raw.main);
   const reference = head(raw.reference);
-  const referenceName = isObject3(raw.reference) && reference ? string3(raw.reference, "ref_name", /^(?:refs\/heads\/main|refs\/releases\/[0-9A-Za-z_-]+)$/) : null;
+  const referenceName = isObject4(raw.reference) && reference ? string4(raw.reference, "ref_name", /^(?:refs\/heads\/main|refs\/releases\/[0-9A-Za-z_-]+)$/) : null;
   if (referenceName === "refs/heads/main" && main?.commit_oid !== reference?.commit_oid) {
     throw new PulledError("get_git_bundles: main reference must match the authorized main head");
   }
   return {
-    app_id: string3(raw, "app_id"),
-    session_id: string3(raw, "session_id"),
-    thread_ref: string3(raw, "thread_ref", THREAD_REF),
-    author: { name: string3(author, "name"), email: string3(author, "email", /^[^\s<>]+@[^\s<>]+$/) },
+    app_id: string4(raw, "app_id"),
+    session_id: string4(raw, "session_id"),
+    thread_ref: string4(raw, "thread_ref", THREAD_REF),
+    author: { name: string4(author, "name"), email: string4(author, "email", /^[^\s<>]+@[^\s<>]+$/) },
     head: head(raw.head),
     main,
     reference: reference && referenceName ? {
@@ -39666,7 +40259,7 @@ function esc2(str) {
   return JSON.stringify(str);
 }
 var captureStackTrace2 = "captureStackTrace" in Error ? Error.captureStackTrace : (..._args) => {};
-function isObject4(data) {
+function isObject5(data) {
   return typeof data === "object" && data !== null && !Array.isArray(data);
 }
 var allowsEval2 = cached2(() => {
@@ -39682,13 +40275,13 @@ var allowsEval2 = cached2(() => {
   }
 });
 function isPlainObject3(o) {
-  if (isObject4(o) === false)
+  if (isObject5(o) === false)
     return false;
   const ctor = o.constructor;
   if (ctor === undefined)
     return true;
   const prot = ctor.prototype;
-  if (isObject4(prot) === false)
+  if (isObject5(prot) === false)
     return false;
   if (Object.prototype.hasOwnProperty.call(prot, "isPrototypeOf") === false) {
     return false;
@@ -40144,11 +40737,11 @@ function datetime3(args) {
   const timeRegex = `${time}(?:${opts.join("|")})`;
   return new RegExp(`^${dateSource2}T(?:${timeRegex})$`);
 }
-var string4 = (params) => {
+var string5 = (params) => {
   const regex = params ? `[\\s\\S]{${params?.minimum ?? 0},${params?.maximum ?? ""}}` : `[\\s\\S]*`;
   return new RegExp(`^${regex}$`);
 };
-var integer2 = /^-?\d+$/;
+var integer3 = /^-?\d+$/;
 var number3 = /^-?\d+(?:\.\d+)?/;
 var boolean3 = /^(?:true|false)$/i;
 var _null4 = /^null$/i;
@@ -40257,7 +40850,7 @@ var $ZodCheckNumberFormat2 = /* @__PURE__ */ $constructor2("$ZodCheckNumberForma
     bag.minimum = minimum;
     bag.maximum = maximum;
     if (isInt)
-      bag.pattern = integer2;
+      bag.pattern = integer3;
   });
   inst._zod.check = (payload) => {
     const input = payload.value;
@@ -40697,7 +41290,7 @@ var $ZodType2 = /* @__PURE__ */ $constructor2("$ZodType", (inst, def) => {
 });
 var $ZodString2 = /* @__PURE__ */ $constructor2("$ZodString", (inst, def) => {
   $ZodType2.init(inst, def);
-  inst._zod.pattern = [...inst?._zod.bag?.patterns ?? []].pop() ?? string4(inst._zod.bag);
+  inst._zod.pattern = [...inst?._zod.bag?.patterns ?? []].pop() ?? string5(inst._zod.bag);
   inst._zod.parse = (payload, _) => {
     if (def.coerce)
       try {
@@ -41208,7 +41801,7 @@ var $ZodObject2 = /* @__PURE__ */ $constructor2("$ZodObject", (inst, def) => {
     }
     return propValues;
   });
-  const isObject = isObject4;
+  const isObject = isObject5;
   const catchall = def.catchall;
   let value;
   inst._zod.parse = (payload, ctx) => {
@@ -41288,7 +41881,7 @@ var $ZodObjectJIT2 = /* @__PURE__ */ $constructor2("$ZodObjectJIT", (inst, def) 
     return (payload, ctx) => fn(shape, payload, ctx);
   };
   let fastpass;
-  const isObject = isObject4;
+  const isObject = isObject5;
   const jit = !globalConfig2.jitless;
   const allowsEval = allowsEval2;
   const fastEnabled = jit && allowsEval.value;
@@ -41420,7 +42013,7 @@ var $ZodDiscriminatedUnion2 = /* @__PURE__ */ $constructor2("$ZodDiscriminatedUn
   });
   inst._zod.parse = (payload, ctx) => {
     const input = payload.value;
-    if (!isObject4(input)) {
+    if (!isObject5(input)) {
       payload.issues.push({
         code: "invalid_type",
         expected: "object",
@@ -42756,7 +43349,7 @@ var ZodString2 = /* @__PURE__ */ $constructor2("ZodString", (inst, def) => {
   inst.time = (params) => inst.check(time4(params));
   inst.duration = (params) => inst.check(duration5(params));
 });
-function string5(params) {
+function string6(params) {
   return _string2(ZodString2, params);
 }
 var ZodStringFormat2 = /* @__PURE__ */ $constructor2("ZodStringFormat", (inst, def) => {
@@ -43262,8 +43855,8 @@ var SUPPORTED_PROTOCOL_VERSIONS = [LATEST_PROTOCOL_VERSION, "2025-06-18", "2025-
 var RELATED_TASK_META_KEY = "io.modelcontextprotocol/related-task";
 var JSONRPC_VERSION = "2.0";
 var AssertObjectSchema = custom2((v) => v !== null && (typeof v === "object" || typeof v === "function"));
-var ProgressTokenSchema = union2([string5(), number4().int()]);
-var CursorSchema = string5();
+var ProgressTokenSchema = union2([string6(), number4().int()]);
+var CursorSchema = string6();
 var TaskCreationParamsSchema = looseObject({
   ttl: number4().optional(),
   pollInterval: number4().optional()
@@ -43272,7 +43865,7 @@ var TaskMetadataSchema = object2({
   ttl: number4().optional()
 });
 var RelatedTaskMetadataSchema = object2({
-  taskId: string5()
+  taskId: string6()
 });
 var RequestMetaSchema = looseObject({
   progressToken: ProgressTokenSchema.optional(),
@@ -43286,20 +43879,20 @@ var TaskAugmentedRequestParamsSchema = BaseRequestParamsSchema.extend({
 });
 var isTaskAugmentedRequestParams = (value) => TaskAugmentedRequestParamsSchema.safeParse(value).success;
 var RequestSchema = object2({
-  method: string5(),
+  method: string6(),
   params: BaseRequestParamsSchema.loose().optional()
 });
 var NotificationsParamsSchema = object2({
   _meta: RequestMetaSchema.optional()
 });
 var NotificationSchema = object2({
-  method: string5(),
+  method: string6(),
   params: NotificationsParamsSchema.loose().optional()
 });
 var ResultSchema = looseObject({
   _meta: RequestMetaSchema.optional()
 });
-var RequestIdSchema = union2([string5(), number4().int()]);
+var RequestIdSchema = union2([string6(), number4().int()]);
 var JSONRPCRequestSchema = object2({
   jsonrpc: literal2(JSONRPC_VERSION),
   id: RequestIdSchema,
@@ -43333,7 +43926,7 @@ var JSONRPCErrorResponseSchema = object2({
   id: RequestIdSchema.optional(),
   error: object2({
     code: number4().int(),
-    message: string5(),
+    message: string6(),
     data: unknown2().optional()
   })
 }).strict();
@@ -43348,35 +43941,35 @@ var JSONRPCResponseSchema = union2([JSONRPCResultResponseSchema, JSONRPCErrorRes
 var EmptyResultSchema = ResultSchema.strict();
 var CancelledNotificationParamsSchema = NotificationsParamsSchema.extend({
   requestId: RequestIdSchema.optional(),
-  reason: string5().optional()
+  reason: string6().optional()
 });
 var CancelledNotificationSchema = NotificationSchema.extend({
   method: literal2("notifications/cancelled"),
   params: CancelledNotificationParamsSchema
 });
 var IconSchema = object2({
-  src: string5(),
-  mimeType: string5().optional(),
-  sizes: array2(string5()).optional(),
+  src: string6(),
+  mimeType: string6().optional(),
+  sizes: array2(string6()).optional(),
   theme: _enum2(["light", "dark"]).optional()
 });
 var IconsSchema = object2({
   icons: array2(IconSchema).optional()
 });
 var BaseMetadataSchema = object2({
-  name: string5(),
-  title: string5().optional()
+  name: string6(),
+  title: string6().optional()
 });
 var ImplementationSchema = BaseMetadataSchema.extend({
   ...BaseMetadataSchema.shape,
   ...IconsSchema.shape,
-  version: string5(),
-  websiteUrl: string5().optional(),
-  description: string5().optional()
+  version: string6(),
+  websiteUrl: string6().optional(),
+  description: string6().optional()
 });
 var FormElicitationCapabilitySchema = intersection2(object2({
   applyDefaults: boolean4().optional()
-}), record3(string5(), unknown2()));
+}), record3(string6(), unknown2()));
 var ElicitationCapabilitySchema = preprocess((value) => {
   if (value && typeof value === "object" && !Array.isArray(value)) {
     if (Object.keys(value).length === 0) {
@@ -43387,7 +43980,7 @@ var ElicitationCapabilitySchema = preprocess((value) => {
 }, intersection2(object2({
   form: FormElicitationCapabilitySchema.optional(),
   url: AssertObjectSchema.optional()
-}), record3(string5(), unknown2()).optional()));
+}), record3(string6(), unknown2()).optional()));
 var ClientTasksCapabilitySchema = looseObject({
   list: AssertObjectSchema.optional(),
   cancel: AssertObjectSchema.optional(),
@@ -43410,7 +44003,7 @@ var ServerTasksCapabilitySchema = looseObject({
   }).optional()
 });
 var ClientCapabilitiesSchema = object2({
-  experimental: record3(string5(), AssertObjectSchema).optional(),
+  experimental: record3(string6(), AssertObjectSchema).optional(),
   sampling: object2({
     context: AssertObjectSchema.optional(),
     tools: AssertObjectSchema.optional()
@@ -43420,10 +44013,10 @@ var ClientCapabilitiesSchema = object2({
     listChanged: boolean4().optional()
   }).optional(),
   tasks: ClientTasksCapabilitySchema.optional(),
-  extensions: record3(string5(), AssertObjectSchema).optional()
+  extensions: record3(string6(), AssertObjectSchema).optional()
 });
 var InitializeRequestParamsSchema = BaseRequestParamsSchema.extend({
-  protocolVersion: string5(),
+  protocolVersion: string6(),
   capabilities: ClientCapabilitiesSchema,
   clientInfo: ImplementationSchema
 });
@@ -43432,7 +44025,7 @@ var InitializeRequestSchema = RequestSchema.extend({
   params: InitializeRequestParamsSchema
 });
 var ServerCapabilitiesSchema = object2({
-  experimental: record3(string5(), AssertObjectSchema).optional(),
+  experimental: record3(string6(), AssertObjectSchema).optional(),
   logging: AssertObjectSchema.optional(),
   completions: AssertObjectSchema.optional(),
   prompts: object2({
@@ -43446,13 +44039,13 @@ var ServerCapabilitiesSchema = object2({
     listChanged: boolean4().optional()
   }).optional(),
   tasks: ServerTasksCapabilitySchema.optional(),
-  extensions: record3(string5(), AssertObjectSchema).optional()
+  extensions: record3(string6(), AssertObjectSchema).optional()
 });
 var InitializeResultSchema = ResultSchema.extend({
-  protocolVersion: string5(),
+  protocolVersion: string6(),
   capabilities: ServerCapabilitiesSchema,
   serverInfo: ImplementationSchema,
-  instructions: string5().optional()
+  instructions: string6().optional()
 });
 var InitializedNotificationSchema = NotificationSchema.extend({
   method: literal2("notifications/initialized"),
@@ -43466,7 +44059,7 @@ var PingRequestSchema = RequestSchema.extend({
 var ProgressSchema = object2({
   progress: number4(),
   total: optional2(number4()),
-  message: optional2(string5())
+  message: optional2(string6())
 });
 var ProgressNotificationParamsSchema = object2({
   ...NotificationsParamsSchema.shape,
@@ -43488,13 +44081,13 @@ var PaginatedResultSchema = ResultSchema.extend({
 });
 var TaskStatusSchema = _enum2(["working", "input_required", "completed", "failed", "cancelled"]);
 var TaskSchema = object2({
-  taskId: string5(),
+  taskId: string6(),
   status: TaskStatusSchema,
   ttl: union2([number4(), _null6()]),
-  createdAt: string5(),
-  lastUpdatedAt: string5(),
+  createdAt: string6(),
+  lastUpdatedAt: string6(),
   pollInterval: optional2(number4()),
-  statusMessage: optional2(string5())
+  statusMessage: optional2(string6())
 });
 var CreateTaskResultSchema = ResultSchema.extend({
   task: TaskSchema
@@ -43507,14 +44100,14 @@ var TaskStatusNotificationSchema = NotificationSchema.extend({
 var GetTaskRequestSchema = RequestSchema.extend({
   method: literal2("tasks/get"),
   params: BaseRequestParamsSchema.extend({
-    taskId: string5()
+    taskId: string6()
   })
 });
 var GetTaskResultSchema = ResultSchema.merge(TaskSchema);
 var GetTaskPayloadRequestSchema = RequestSchema.extend({
   method: literal2("tasks/result"),
   params: BaseRequestParamsSchema.extend({
-    taskId: string5()
+    taskId: string6()
   })
 });
 var GetTaskPayloadResultSchema = ResultSchema.loose();
@@ -43527,19 +44120,19 @@ var ListTasksResultSchema = PaginatedResultSchema.extend({
 var CancelTaskRequestSchema = RequestSchema.extend({
   method: literal2("tasks/cancel"),
   params: BaseRequestParamsSchema.extend({
-    taskId: string5()
+    taskId: string6()
   })
 });
 var CancelTaskResultSchema = ResultSchema.merge(TaskSchema);
 var ResourceContentsSchema = object2({
-  uri: string5(),
-  mimeType: optional2(string5()),
-  _meta: record3(string5(), unknown2()).optional()
+  uri: string6(),
+  mimeType: optional2(string6()),
+  _meta: record3(string6(), unknown2()).optional()
 });
 var TextResourceContentsSchema = ResourceContentsSchema.extend({
-  text: string5()
+  text: string6()
 });
-var Base64Schema = string5().refine((val) => {
+var Base64Schema = string6().refine((val) => {
   try {
     atob(val);
     return true;
@@ -43559,9 +44152,9 @@ var AnnotationsSchema = object2({
 var ResourceSchema = object2({
   ...BaseMetadataSchema.shape,
   ...IconsSchema.shape,
-  uri: string5(),
-  description: optional2(string5()),
-  mimeType: optional2(string5()),
+  uri: string6(),
+  description: optional2(string6()),
+  mimeType: optional2(string6()),
   size: optional2(number4()),
   annotations: AnnotationsSchema.optional(),
   _meta: optional2(looseObject({}))
@@ -43569,9 +44162,9 @@ var ResourceSchema = object2({
 var ResourceTemplateSchema = object2({
   ...BaseMetadataSchema.shape,
   ...IconsSchema.shape,
-  uriTemplate: string5(),
-  description: optional2(string5()),
-  mimeType: optional2(string5()),
+  uriTemplate: string6(),
+  description: optional2(string6()),
+  mimeType: optional2(string6()),
   annotations: AnnotationsSchema.optional(),
   _meta: optional2(looseObject({}))
 });
@@ -43588,7 +44181,7 @@ var ListResourceTemplatesResultSchema = PaginatedResultSchema.extend({
   resourceTemplates: array2(ResourceTemplateSchema)
 });
 var ResourceRequestParamsSchema = BaseRequestParamsSchema.extend({
-  uri: string5()
+  uri: string6()
 });
 var ReadResourceRequestParamsSchema = ResourceRequestParamsSchema;
 var ReadResourceRequestSchema = RequestSchema.extend({
@@ -43613,21 +44206,21 @@ var UnsubscribeRequestSchema = RequestSchema.extend({
   params: UnsubscribeRequestParamsSchema
 });
 var ResourceUpdatedNotificationParamsSchema = NotificationsParamsSchema.extend({
-  uri: string5()
+  uri: string6()
 });
 var ResourceUpdatedNotificationSchema = NotificationSchema.extend({
   method: literal2("notifications/resources/updated"),
   params: ResourceUpdatedNotificationParamsSchema
 });
 var PromptArgumentSchema = object2({
-  name: string5(),
-  description: optional2(string5()),
+  name: string6(),
+  description: optional2(string6()),
   required: optional2(boolean4())
 });
 var PromptSchema = object2({
   ...BaseMetadataSchema.shape,
   ...IconsSchema.shape,
-  description: optional2(string5()),
+  description: optional2(string6()),
   arguments: optional2(array2(PromptArgumentSchema)),
   _meta: optional2(looseObject({}))
 });
@@ -43638,8 +44231,8 @@ var ListPromptsResultSchema = PaginatedResultSchema.extend({
   prompts: array2(PromptSchema)
 });
 var GetPromptRequestParamsSchema = BaseRequestParamsSchema.extend({
-  name: string5(),
-  arguments: record3(string5(), string5()).optional()
+  name: string6(),
+  arguments: record3(string6(), string6()).optional()
 });
 var GetPromptRequestSchema = RequestSchema.extend({
   method: literal2("prompts/get"),
@@ -43647,36 +44240,36 @@ var GetPromptRequestSchema = RequestSchema.extend({
 });
 var TextContentSchema = object2({
   type: literal2("text"),
-  text: string5(),
+  text: string6(),
   annotations: AnnotationsSchema.optional(),
-  _meta: record3(string5(), unknown2()).optional()
+  _meta: record3(string6(), unknown2()).optional()
 });
 var ImageContentSchema = object2({
   type: literal2("image"),
   data: Base64Schema,
-  mimeType: string5(),
+  mimeType: string6(),
   annotations: AnnotationsSchema.optional(),
-  _meta: record3(string5(), unknown2()).optional()
+  _meta: record3(string6(), unknown2()).optional()
 });
 var AudioContentSchema = object2({
   type: literal2("audio"),
   data: Base64Schema,
-  mimeType: string5(),
+  mimeType: string6(),
   annotations: AnnotationsSchema.optional(),
-  _meta: record3(string5(), unknown2()).optional()
+  _meta: record3(string6(), unknown2()).optional()
 });
 var ToolUseContentSchema = object2({
   type: literal2("tool_use"),
-  name: string5(),
-  id: string5(),
-  input: record3(string5(), unknown2()),
-  _meta: record3(string5(), unknown2()).optional()
+  name: string6(),
+  id: string6(),
+  input: record3(string6(), unknown2()),
+  _meta: record3(string6(), unknown2()).optional()
 });
 var EmbeddedResourceSchema = object2({
   type: literal2("resource"),
   resource: union2([TextResourceContentsSchema, BlobResourceContentsSchema]),
   annotations: AnnotationsSchema.optional(),
-  _meta: record3(string5(), unknown2()).optional()
+  _meta: record3(string6(), unknown2()).optional()
 });
 var ResourceLinkSchema = ResourceSchema.extend({
   type: literal2("resource_link")
@@ -43693,7 +44286,7 @@ var PromptMessageSchema = object2({
   content: ContentBlockSchema
 });
 var GetPromptResultSchema = ResultSchema.extend({
-  description: string5().optional(),
+  description: string6().optional(),
   messages: array2(PromptMessageSchema)
 });
 var PromptListChangedNotificationSchema = NotificationSchema.extend({
@@ -43701,7 +44294,7 @@ var PromptListChangedNotificationSchema = NotificationSchema.extend({
   params: NotificationsParamsSchema.optional()
 });
 var ToolAnnotationsSchema = object2({
-  title: string5().optional(),
+  title: string6().optional(),
   readOnlyHint: boolean4().optional(),
   destructiveHint: boolean4().optional(),
   idempotentHint: boolean4().optional(),
@@ -43713,20 +44306,20 @@ var ToolExecutionSchema = object2({
 var ToolSchema = object2({
   ...BaseMetadataSchema.shape,
   ...IconsSchema.shape,
-  description: string5().optional(),
+  description: string6().optional(),
   inputSchema: object2({
     type: literal2("object"),
-    properties: record3(string5(), AssertObjectSchema).optional(),
-    required: array2(string5()).optional()
+    properties: record3(string6(), AssertObjectSchema).optional(),
+    required: array2(string6()).optional()
   }).catchall(unknown2()),
   outputSchema: object2({
     type: literal2("object"),
-    properties: record3(string5(), AssertObjectSchema).optional(),
-    required: array2(string5()).optional()
+    properties: record3(string6(), AssertObjectSchema).optional(),
+    required: array2(string6()).optional()
   }).catchall(unknown2()).optional(),
   annotations: ToolAnnotationsSchema.optional(),
   execution: ToolExecutionSchema.optional(),
-  _meta: record3(string5(), unknown2()).optional()
+  _meta: record3(string6(), unknown2()).optional()
 });
 var ListToolsRequestSchema = PaginatedRequestSchema.extend({
   method: literal2("tools/list")
@@ -43736,15 +44329,15 @@ var ListToolsResultSchema = PaginatedResultSchema.extend({
 });
 var CallToolResultSchema = ResultSchema.extend({
   content: array2(ContentBlockSchema).default([]),
-  structuredContent: record3(string5(), unknown2()).optional(),
+  structuredContent: record3(string6(), unknown2()).optional(),
   isError: boolean4().optional()
 });
 var CompatibilityCallToolResultSchema = CallToolResultSchema.or(ResultSchema.extend({
   toolResult: unknown2()
 }));
 var CallToolRequestParamsSchema = TaskAugmentedRequestParamsSchema.extend({
-  name: string5(),
-  arguments: record3(string5(), unknown2()).optional()
+  name: string6(),
+  arguments: record3(string6(), unknown2()).optional()
 });
 var CallToolRequestSchema = RequestSchema.extend({
   method: literal2("tools/call"),
@@ -43768,7 +44361,7 @@ var SetLevelRequestSchema = RequestSchema.extend({
 });
 var LoggingMessageNotificationParamsSchema = NotificationsParamsSchema.extend({
   level: LoggingLevelSchema,
-  logger: string5().optional(),
+  logger: string6().optional(),
   data: unknown2()
 });
 var LoggingMessageNotificationSchema = NotificationSchema.extend({
@@ -43776,7 +44369,7 @@ var LoggingMessageNotificationSchema = NotificationSchema.extend({
   params: LoggingMessageNotificationParamsSchema
 });
 var ModelHintSchema = object2({
-  name: string5().optional()
+  name: string6().optional()
 });
 var ModelPreferencesSchema = object2({
   hints: array2(ModelHintSchema).optional(),
@@ -43789,11 +44382,11 @@ var ToolChoiceSchema = object2({
 });
 var ToolResultContentSchema = object2({
   type: literal2("tool_result"),
-  toolUseId: string5().describe("The unique identifier for the corresponding tool call."),
+  toolUseId: string6().describe("The unique identifier for the corresponding tool call."),
   content: array2(ContentBlockSchema).default([]),
   structuredContent: object2({}).loose().optional(),
   isError: boolean4().optional(),
-  _meta: record3(string5(), unknown2()).optional()
+  _meta: record3(string6(), unknown2()).optional()
 });
 var SamplingContentSchema = discriminatedUnion2("type", [TextContentSchema, ImageContentSchema, AudioContentSchema]);
 var SamplingMessageContentBlockSchema = discriminatedUnion2("type", [
@@ -43806,16 +44399,16 @@ var SamplingMessageContentBlockSchema = discriminatedUnion2("type", [
 var SamplingMessageSchema = object2({
   role: RoleSchema,
   content: union2([SamplingMessageContentBlockSchema, array2(SamplingMessageContentBlockSchema)]),
-  _meta: record3(string5(), unknown2()).optional()
+  _meta: record3(string6(), unknown2()).optional()
 });
 var CreateMessageRequestParamsSchema = TaskAugmentedRequestParamsSchema.extend({
   messages: array2(SamplingMessageSchema),
   modelPreferences: ModelPreferencesSchema.optional(),
-  systemPrompt: string5().optional(),
+  systemPrompt: string6().optional(),
   includeContext: _enum2(["none", "thisServer", "allServers"]).optional(),
   temperature: number4().optional(),
   maxTokens: number4().int(),
-  stopSequences: array2(string5()).optional(),
+  stopSequences: array2(string6()).optional(),
   metadata: AssertObjectSchema.optional(),
   tools: array2(ToolSchema).optional(),
   toolChoice: ToolChoiceSchema.optional()
@@ -43825,109 +44418,109 @@ var CreateMessageRequestSchema = RequestSchema.extend({
   params: CreateMessageRequestParamsSchema
 });
 var CreateMessageResultSchema = ResultSchema.extend({
-  model: string5(),
-  stopReason: optional2(_enum2(["endTurn", "stopSequence", "maxTokens"]).or(string5())),
+  model: string6(),
+  stopReason: optional2(_enum2(["endTurn", "stopSequence", "maxTokens"]).or(string6())),
   role: RoleSchema,
   content: SamplingContentSchema
 });
 var CreateMessageResultWithToolsSchema = ResultSchema.extend({
-  model: string5(),
-  stopReason: optional2(_enum2(["endTurn", "stopSequence", "maxTokens", "toolUse"]).or(string5())),
+  model: string6(),
+  stopReason: optional2(_enum2(["endTurn", "stopSequence", "maxTokens", "toolUse"]).or(string6())),
   role: RoleSchema,
   content: union2([SamplingMessageContentBlockSchema, array2(SamplingMessageContentBlockSchema)])
 });
 var BooleanSchemaSchema = object2({
   type: literal2("boolean"),
-  title: string5().optional(),
-  description: string5().optional(),
+  title: string6().optional(),
+  description: string6().optional(),
   default: boolean4().optional()
 });
 var StringSchemaSchema = object2({
   type: literal2("string"),
-  title: string5().optional(),
-  description: string5().optional(),
+  title: string6().optional(),
+  description: string6().optional(),
   minLength: number4().optional(),
   maxLength: number4().optional(),
   format: _enum2(["email", "uri", "date", "date-time"]).optional(),
-  default: string5().optional()
+  default: string6().optional()
 });
 var NumberSchemaSchema = object2({
   type: _enum2(["number", "integer"]),
-  title: string5().optional(),
-  description: string5().optional(),
+  title: string6().optional(),
+  description: string6().optional(),
   minimum: number4().optional(),
   maximum: number4().optional(),
   default: number4().optional()
 });
 var UntitledSingleSelectEnumSchemaSchema = object2({
   type: literal2("string"),
-  title: string5().optional(),
-  description: string5().optional(),
-  enum: array2(string5()),
-  default: string5().optional()
+  title: string6().optional(),
+  description: string6().optional(),
+  enum: array2(string6()),
+  default: string6().optional()
 });
 var TitledSingleSelectEnumSchemaSchema = object2({
   type: literal2("string"),
-  title: string5().optional(),
-  description: string5().optional(),
+  title: string6().optional(),
+  description: string6().optional(),
   oneOf: array2(object2({
-    const: string5(),
-    title: string5()
+    const: string6(),
+    title: string6()
   })),
-  default: string5().optional()
+  default: string6().optional()
 });
 var LegacyTitledEnumSchemaSchema = object2({
   type: literal2("string"),
-  title: string5().optional(),
-  description: string5().optional(),
-  enum: array2(string5()),
-  enumNames: array2(string5()).optional(),
-  default: string5().optional()
+  title: string6().optional(),
+  description: string6().optional(),
+  enum: array2(string6()),
+  enumNames: array2(string6()).optional(),
+  default: string6().optional()
 });
 var SingleSelectEnumSchemaSchema = union2([UntitledSingleSelectEnumSchemaSchema, TitledSingleSelectEnumSchemaSchema]);
 var UntitledMultiSelectEnumSchemaSchema = object2({
   type: literal2("array"),
-  title: string5().optional(),
-  description: string5().optional(),
+  title: string6().optional(),
+  description: string6().optional(),
   minItems: number4().optional(),
   maxItems: number4().optional(),
   items: object2({
     type: literal2("string"),
-    enum: array2(string5())
+    enum: array2(string6())
   }),
-  default: array2(string5()).optional()
+  default: array2(string6()).optional()
 });
 var TitledMultiSelectEnumSchemaSchema = object2({
   type: literal2("array"),
-  title: string5().optional(),
-  description: string5().optional(),
+  title: string6().optional(),
+  description: string6().optional(),
   minItems: number4().optional(),
   maxItems: number4().optional(),
   items: object2({
     anyOf: array2(object2({
-      const: string5(),
-      title: string5()
+      const: string6(),
+      title: string6()
     }))
   }),
-  default: array2(string5()).optional()
+  default: array2(string6()).optional()
 });
 var MultiSelectEnumSchemaSchema = union2([UntitledMultiSelectEnumSchemaSchema, TitledMultiSelectEnumSchemaSchema]);
 var EnumSchemaSchema = union2([LegacyTitledEnumSchemaSchema, SingleSelectEnumSchemaSchema, MultiSelectEnumSchemaSchema]);
 var PrimitiveSchemaDefinitionSchema = union2([EnumSchemaSchema, BooleanSchemaSchema, StringSchemaSchema, NumberSchemaSchema]);
 var ElicitRequestFormParamsSchema = TaskAugmentedRequestParamsSchema.extend({
   mode: literal2("form").optional(),
-  message: string5(),
+  message: string6(),
   requestedSchema: object2({
     type: literal2("object"),
-    properties: record3(string5(), PrimitiveSchemaDefinitionSchema),
-    required: array2(string5()).optional()
+    properties: record3(string6(), PrimitiveSchemaDefinitionSchema),
+    required: array2(string6()).optional()
   })
 });
 var ElicitRequestURLParamsSchema = TaskAugmentedRequestParamsSchema.extend({
   mode: literal2("url"),
-  message: string5(),
-  elicitationId: string5(),
-  url: string5().url()
+  message: string6(),
+  elicitationId: string6(),
+  url: string6().url()
 });
 var ElicitRequestParamsSchema = union2([ElicitRequestFormParamsSchema, ElicitRequestURLParamsSchema]);
 var ElicitRequestSchema = RequestSchema.extend({
@@ -43935,7 +44528,7 @@ var ElicitRequestSchema = RequestSchema.extend({
   params: ElicitRequestParamsSchema
 });
 var ElicitationCompleteNotificationParamsSchema = NotificationsParamsSchema.extend({
-  elicitationId: string5()
+  elicitationId: string6()
 });
 var ElicitationCompleteNotificationSchema = NotificationSchema.extend({
   method: literal2("notifications/elicitation/complete"),
@@ -43943,24 +44536,24 @@ var ElicitationCompleteNotificationSchema = NotificationSchema.extend({
 });
 var ElicitResultSchema = ResultSchema.extend({
   action: _enum2(["accept", "decline", "cancel"]),
-  content: preprocess((val) => val === null ? undefined : val, record3(string5(), union2([string5(), number4(), boolean4(), array2(string5())])).optional())
+  content: preprocess((val) => val === null ? undefined : val, record3(string6(), union2([string6(), number4(), boolean4(), array2(string6())])).optional())
 });
 var ResourceTemplateReferenceSchema = object2({
   type: literal2("ref/resource"),
-  uri: string5()
+  uri: string6()
 });
 var PromptReferenceSchema = object2({
   type: literal2("ref/prompt"),
-  name: string5()
+  name: string6()
 });
 var CompleteRequestParamsSchema = BaseRequestParamsSchema.extend({
   ref: union2([PromptReferenceSchema, ResourceTemplateReferenceSchema]),
   argument: object2({
-    name: string5(),
-    value: string5()
+    name: string6(),
+    value: string6()
   }),
   context: object2({
-    arguments: record3(string5(), string5()).optional()
+    arguments: record3(string6(), string6()).optional()
   }).optional()
 });
 var CompleteRequestSchema = RequestSchema.extend({
@@ -43969,15 +44562,15 @@ var CompleteRequestSchema = RequestSchema.extend({
 });
 var CompleteResultSchema = ResultSchema.extend({
   completion: looseObject({
-    values: array2(string5()).max(100),
+    values: array2(string6()).max(100),
     total: optional2(number4().int()),
     hasMore: optional2(boolean4())
   })
 });
 var RootSchema = object2({
-  uri: string5().startsWith("file://"),
-  name: string5().optional(),
-  _meta: record3(string5(), unknown2()).optional()
+  uri: string6().startsWith("file://"),
+  name: string6().optional(),
+  _meta: record3(string6(), unknown2()).optional()
 });
 var ListRootsRequestSchema = RequestSchema.extend({
   method: literal2("roots/list"),
@@ -46726,72 +47319,72 @@ var SafeUrlSchema = url3().superRefine((val, ctx) => {
   return u.protocol !== "javascript:" && u.protocol !== "data:" && u.protocol !== "vbscript:";
 }, { message: "URL cannot use javascript:, data:, or vbscript: scheme" });
 var OAuthProtectedResourceMetadataSchema = looseObject({
-  resource: string5().url(),
+  resource: string6().url(),
   authorization_servers: array2(SafeUrlSchema).optional(),
-  jwks_uri: string5().url().optional(),
-  scopes_supported: array2(string5()).optional(),
-  bearer_methods_supported: array2(string5()).optional(),
-  resource_signing_alg_values_supported: array2(string5()).optional(),
-  resource_name: string5().optional(),
-  resource_documentation: string5().optional(),
-  resource_policy_uri: string5().url().optional(),
-  resource_tos_uri: string5().url().optional(),
+  jwks_uri: string6().url().optional(),
+  scopes_supported: array2(string6()).optional(),
+  bearer_methods_supported: array2(string6()).optional(),
+  resource_signing_alg_values_supported: array2(string6()).optional(),
+  resource_name: string6().optional(),
+  resource_documentation: string6().optional(),
+  resource_policy_uri: string6().url().optional(),
+  resource_tos_uri: string6().url().optional(),
   tls_client_certificate_bound_access_tokens: boolean4().optional(),
-  authorization_details_types_supported: array2(string5()).optional(),
-  dpop_signing_alg_values_supported: array2(string5()).optional(),
+  authorization_details_types_supported: array2(string6()).optional(),
+  dpop_signing_alg_values_supported: array2(string6()).optional(),
   dpop_bound_access_tokens_required: boolean4().optional()
 });
 var OAuthMetadataSchema = looseObject({
-  issuer: string5(),
+  issuer: string6(),
   authorization_endpoint: SafeUrlSchema,
   token_endpoint: SafeUrlSchema,
   registration_endpoint: SafeUrlSchema.optional(),
-  scopes_supported: array2(string5()).optional(),
-  response_types_supported: array2(string5()),
-  response_modes_supported: array2(string5()).optional(),
-  grant_types_supported: array2(string5()).optional(),
-  token_endpoint_auth_methods_supported: array2(string5()).optional(),
-  token_endpoint_auth_signing_alg_values_supported: array2(string5()).optional(),
+  scopes_supported: array2(string6()).optional(),
+  response_types_supported: array2(string6()),
+  response_modes_supported: array2(string6()).optional(),
+  grant_types_supported: array2(string6()).optional(),
+  token_endpoint_auth_methods_supported: array2(string6()).optional(),
+  token_endpoint_auth_signing_alg_values_supported: array2(string6()).optional(),
   service_documentation: SafeUrlSchema.optional(),
   revocation_endpoint: SafeUrlSchema.optional(),
-  revocation_endpoint_auth_methods_supported: array2(string5()).optional(),
-  revocation_endpoint_auth_signing_alg_values_supported: array2(string5()).optional(),
-  introspection_endpoint: string5().optional(),
-  introspection_endpoint_auth_methods_supported: array2(string5()).optional(),
-  introspection_endpoint_auth_signing_alg_values_supported: array2(string5()).optional(),
-  code_challenge_methods_supported: array2(string5()).optional(),
+  revocation_endpoint_auth_methods_supported: array2(string6()).optional(),
+  revocation_endpoint_auth_signing_alg_values_supported: array2(string6()).optional(),
+  introspection_endpoint: string6().optional(),
+  introspection_endpoint_auth_methods_supported: array2(string6()).optional(),
+  introspection_endpoint_auth_signing_alg_values_supported: array2(string6()).optional(),
+  code_challenge_methods_supported: array2(string6()).optional(),
   client_id_metadata_document_supported: boolean4().optional()
 });
 var OpenIdProviderMetadataSchema = looseObject({
-  issuer: string5(),
+  issuer: string6(),
   authorization_endpoint: SafeUrlSchema,
   token_endpoint: SafeUrlSchema,
   userinfo_endpoint: SafeUrlSchema.optional(),
   jwks_uri: SafeUrlSchema,
   registration_endpoint: SafeUrlSchema.optional(),
-  scopes_supported: array2(string5()).optional(),
-  response_types_supported: array2(string5()),
-  response_modes_supported: array2(string5()).optional(),
-  grant_types_supported: array2(string5()).optional(),
-  acr_values_supported: array2(string5()).optional(),
-  subject_types_supported: array2(string5()),
-  id_token_signing_alg_values_supported: array2(string5()),
-  id_token_encryption_alg_values_supported: array2(string5()).optional(),
-  id_token_encryption_enc_values_supported: array2(string5()).optional(),
-  userinfo_signing_alg_values_supported: array2(string5()).optional(),
-  userinfo_encryption_alg_values_supported: array2(string5()).optional(),
-  userinfo_encryption_enc_values_supported: array2(string5()).optional(),
-  request_object_signing_alg_values_supported: array2(string5()).optional(),
-  request_object_encryption_alg_values_supported: array2(string5()).optional(),
-  request_object_encryption_enc_values_supported: array2(string5()).optional(),
-  token_endpoint_auth_methods_supported: array2(string5()).optional(),
-  token_endpoint_auth_signing_alg_values_supported: array2(string5()).optional(),
-  display_values_supported: array2(string5()).optional(),
-  claim_types_supported: array2(string5()).optional(),
-  claims_supported: array2(string5()).optional(),
-  service_documentation: string5().optional(),
-  claims_locales_supported: array2(string5()).optional(),
-  ui_locales_supported: array2(string5()).optional(),
+  scopes_supported: array2(string6()).optional(),
+  response_types_supported: array2(string6()),
+  response_modes_supported: array2(string6()).optional(),
+  grant_types_supported: array2(string6()).optional(),
+  acr_values_supported: array2(string6()).optional(),
+  subject_types_supported: array2(string6()),
+  id_token_signing_alg_values_supported: array2(string6()),
+  id_token_encryption_alg_values_supported: array2(string6()).optional(),
+  id_token_encryption_enc_values_supported: array2(string6()).optional(),
+  userinfo_signing_alg_values_supported: array2(string6()).optional(),
+  userinfo_encryption_alg_values_supported: array2(string6()).optional(),
+  userinfo_encryption_enc_values_supported: array2(string6()).optional(),
+  request_object_signing_alg_values_supported: array2(string6()).optional(),
+  request_object_encryption_alg_values_supported: array2(string6()).optional(),
+  request_object_encryption_enc_values_supported: array2(string6()).optional(),
+  token_endpoint_auth_methods_supported: array2(string6()).optional(),
+  token_endpoint_auth_signing_alg_values_supported: array2(string6()).optional(),
+  display_values_supported: array2(string6()).optional(),
+  claim_types_supported: array2(string6()).optional(),
+  claims_supported: array2(string6()).optional(),
+  service_documentation: string6().optional(),
+  claims_locales_supported: array2(string6()).optional(),
+  ui_locales_supported: array2(string6()).optional(),
   claims_parameter_supported: boolean4().optional(),
   request_parameter_supported: boolean4().optional(),
   request_uri_parameter_supported: boolean4().optional(),
@@ -46807,53 +47400,53 @@ var OpenIdProviderDiscoveryMetadataSchema = object2({
   }).shape
 });
 var OAuthTokensSchema = object2({
-  access_token: string5(),
-  id_token: string5().optional(),
-  token_type: string5(),
+  access_token: string6(),
+  id_token: string6().optional(),
+  token_type: string6(),
   expires_in: number5().optional(),
-  scope: string5().optional(),
-  refresh_token: string5().optional()
+  scope: string6().optional(),
+  refresh_token: string6().optional()
 }).strip();
 var OAuthErrorResponseSchema = object2({
-  error: string5(),
-  error_description: string5().optional(),
-  error_uri: string5().optional()
+  error: string6(),
+  error_description: string6().optional(),
+  error_uri: string6().optional()
 });
 var OptionalSafeUrlSchema = SafeUrlSchema.optional().or(literal2("").transform(() => {
   return;
 }));
 var OAuthClientMetadataSchema = object2({
   redirect_uris: array2(SafeUrlSchema),
-  token_endpoint_auth_method: string5().optional(),
-  grant_types: array2(string5()).optional(),
-  response_types: array2(string5()).optional(),
-  client_name: string5().optional(),
+  token_endpoint_auth_method: string6().optional(),
+  grant_types: array2(string6()).optional(),
+  response_types: array2(string6()).optional(),
+  client_name: string6().optional(),
   client_uri: SafeUrlSchema.optional(),
   logo_uri: OptionalSafeUrlSchema,
-  scope: string5().optional(),
-  contacts: array2(string5()).optional(),
+  scope: string6().optional(),
+  contacts: array2(string6()).optional(),
   tos_uri: OptionalSafeUrlSchema,
-  policy_uri: string5().optional(),
+  policy_uri: string6().optional(),
   jwks_uri: SafeUrlSchema.optional(),
   jwks: any().optional(),
-  software_id: string5().optional(),
-  software_version: string5().optional(),
-  software_statement: string5().optional()
+  software_id: string6().optional(),
+  software_version: string6().optional(),
+  software_statement: string6().optional()
 }).strip();
 var OAuthClientInformationSchema = object2({
-  client_id: string5(),
-  client_secret: string5().optional(),
+  client_id: string6(),
+  client_secret: string6().optional(),
   client_id_issued_at: number4().optional(),
   client_secret_expires_at: number4().optional()
 }).strip();
 var OAuthClientInformationFullSchema = OAuthClientMetadataSchema.merge(OAuthClientInformationSchema);
 var OAuthClientRegistrationErrorSchema = object2({
-  error: string5(),
-  error_description: string5().optional()
+  error: string6(),
+  error_description: string6().optional()
 }).strip();
 var OAuthTokenRevocationRequestSchema = object2({
-  token: string5(),
-  token_type_hint: string5().optional()
+  token: string6(),
+  token_type_hint: string6().optional()
 }).strip();
 
 // frontend/node_modules/@modelcontextprotocol/sdk/dist/esm/shared/auth-utils.js
@@ -49921,6 +50514,2025 @@ function nonCanonicalFileRefs(text) {
   return [...text.matchAll(/"(file:[^"]*)"/g)].map((match) => match[1]).filter((spec) => !spec.startsWith(`file:${CANONICAL_KIT_ROOT}/sdk/`));
 }
 
+// frontend/packages/creator-kit/src/platform-debug.ts
+import { randomBytes as randomBytes3, randomUUID as randomUUID5, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
+import { lstat as lstat6, mkdir as mkdir10, readFile as readFile16, unlink, writeFile as writeFile8 } from "node:fs/promises";
+import { createServer as createServer4 } from "node:http";
+import { join as join20 } from "node:path";
+import { setTimeout as delay } from "node:timers";
+import { promisify as promisify2 } from "node:util";
+import { gunzip, gzip } from "node:zlib";
+
+// frontend/packages/app-sdk-client/src/errors.ts
+class SdkError2 extends Error {
+  name = "SdkError";
+  code;
+  retryable;
+  constructor(code, options = {}) {
+    super(code, options.cause === undefined ? undefined : { cause: options.cause });
+    this.code = code;
+    this.retryable = options.retryable ?? false;
+  }
+}
+var RETRYABLE = new Set([
+  "INTERNAL",
+  "RATE_LIMITED",
+  "SPACE_UNAVAILABLE"
+]);
+function sdkError(code, options = {}) {
+  return new SdkError2(code, {
+    retryable: options.retryable ?? RETRYABLE.has(code),
+    cause: options.cause
+  });
+}
+function toErrorCode(value) {
+  return isErrorCode(value) ? value : "INTERNAL";
+}
+
+// frontend/packages/app-sdk-client/src/access.ts
+function assertUsable(context, capability) {
+  if (!context.capabilities.includes(capability)) {
+    throw sdkError("FORBIDDEN", {
+      retryable: false,
+      cause: { reason: "missing_capability", capability }
+    });
+  }
+  if (context.paused)
+    throw sdkError("INTERNAL", { retryable: true });
+}
+function assertActive(context) {
+  if (context.paused)
+    throw sdkError("INTERNAL", { retryable: true });
+}
+
+// frontend/packages/app-sdk-client/src/rpc.ts
+async function callRpc(fetchImpl, api, name, args, options = {}) {
+  const url = `${api.url.replace(/\/+$/, "")}/rest/v1/rpc/${name}`;
+  let response;
+  try {
+    response = await fetchImpl(url, {
+      method: "POST",
+      headers: {
+        apikey: api.key,
+        "x-launch": api.launchToken,
+        "content-type": "application/json"
+      },
+      body: JSON.stringify(args),
+      ...options.keepalive ? { keepalive: true } : {}
+    });
+  } catch (cause) {
+    console.error(`app-sdk-client: ${name} failed to reach PostgREST`, cause);
+    throw sdkError("INTERNAL", { retryable: true, cause });
+  }
+  const text = await response.text().catch(() => "");
+  let body;
+  try {
+    body = text === "" ? null : JSON.parse(text);
+  } catch (cause) {
+    console.error(`app-sdk-client: ${name} returned a non-JSON body`, cause);
+    throw sdkError("INTERNAL", { retryable: true, cause });
+  }
+  if (response.ok)
+    return body;
+  if (response.status >= 500) {
+    console.error(`app-sdk-client: ${name} returned ${response.status}`, body);
+    throw sdkError("INTERNAL", { retryable: true });
+  }
+  const message = body?.message;
+  if (!isErrorCode(message)) {
+    console.error(`app-sdk-client: ${name} returned an unknown error`, body);
+    throw sdkError("INTERNAL", { retryable: false });
+  }
+  throw sdkError(toErrorCode(message));
+}
+
+// frontend/packages/app-sdk-client/src/ai.ts
+var CONVERSATION_KEY = /^[A-Za-z0-9_.:-]{1,64}$/;
+function createAiApi(deps) {
+  return {
+    async chat(_input) {
+      deps.assertUsable("ai.chat");
+      throw sdkError("FORBIDDEN", {
+        retryable: false,
+        cause: { reason: "host_ai_action_required" }
+      });
+    },
+    async reset(conversation) {
+      deps.assertUsable("ai.chat");
+      if (!CONVERSATION_KEY.test(conversation))
+        throw sdkError("INVALID_ACTION", { retryable: false });
+      await callRpc(deps.fetch, deps.readContext().api, "ai_reset_conversation", {
+        p_key: conversation
+      });
+    },
+    async balance() {
+      deps.assertUsable("ai.chat");
+      const credits = await callRpc(deps.fetch, deps.readContext().api, "ai_balance", {});
+      return { credits: Number(credits) };
+    }
+  };
+}
+
+// frontend/packages/app-sdk-client/src/refusal.ts
+function codeForStatus(status) {
+  if (status === 401)
+    return "UNAUTHORIZED";
+  if (status === 403)
+    return "FORBIDDEN";
+  if (status === 402)
+    return "QUOTA_EXCEEDED";
+  if (status === 429)
+    return "RATE_LIMITED";
+  if (status >= 400 && status < 500)
+    return "INVALID_ACTION";
+  return "INTERNAL";
+}
+function parseJsonObject(text) {
+  try {
+    const parsed = text === "" ? null : JSON.parse(text);
+    return typeof parsed === "object" && parsed !== null ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+async function refusal2(response, label) {
+  const text = await response.text().catch((error) => {
+    console.error(`app-sdk-client: ${label} could not read an error body`, error);
+    return "";
+  });
+  const body = parseJsonObject(text);
+  const code = isErrorCode(body?.code) ? body.code : codeForStatus(response.status);
+  const reason = typeof body?.reason === "string" ? body.reason : undefined;
+  if (code === "INTERNAL")
+    console.error(`app-sdk-client: ${label} returned ${response.status}`, body);
+  return sdkError(code, reason === undefined ? {} : { cause: { reason } });
+}
+
+// frontend/packages/app-sdk-client/src/commerce.ts
+function createCommerceApi(deps) {
+  const pending = new Map;
+  const completed = new Map;
+  function scopeFor(productId) {
+    const context = deps.readContext();
+    return JSON.stringify([
+      context.identity.participantId,
+      context.launchId,
+      context.executionMode,
+      context.api.url,
+      productId.toLowerCase()
+    ]);
+  }
+  async function purchase(productId, options = {}) {
+    deps.assertUsable("commerce.purchase");
+    const normalized = productId.toLowerCase();
+    const scope = scopeFor(normalized);
+    const prior = completed.get(scope);
+    const payload = commercePurchasePayloadSchema.safeParse({
+      productId: normalized,
+      ...options.requestKey !== undefined ? { requestKey: options.requestKey } : prior ? { previousReceiptId: prior } : {}
+    });
+    if (!payload.success)
+      throw sdkError("INVALID_ACTION", { retryable: false });
+    const result = commercePurchaseResultSchema.safeParse(await deps.requestOp(payload.data));
+    if (!result.success || result.data.status === "purchased" && (result.data.receipt.product_id.toLowerCase() !== normalized || options.requestKey !== undefined && result.data.receipt.request_key.toLowerCase() !== options.requestKey.toLowerCase()))
+      throw sdkError("INTERNAL", { retryable: false });
+    if (options.requestKey === undefined && result.data.status === "purchased")
+      completed.set(scope, result.data.receipt.receipt_id);
+    return result.data;
+  }
+  async function readCommerce(requestBody, operation) {
+    const { api } = deps.readContext();
+    let response;
+    try {
+      response = await deps.fetch(`${api.url.replace(/\/+$/, "")}/functions/v1/app-commerce`, {
+        method: "POST",
+        headers: {
+          apikey: api.key,
+          "x-launch": api.launchToken,
+          "content-type": "application/json"
+        },
+        body: JSON.stringify(requestBody)
+      });
+    } catch (cause) {
+      console.error("app-sdk-client: commerce read request failed", cause);
+      throw sdkError("INTERNAL", { retryable: true, cause });
+    }
+    if (!response.ok)
+      throw await refusal2(response, operation);
+    let body;
+    try {
+      body = JSON.parse(await response.text());
+    } catch (cause) {
+      console.error("app-sdk-client: invalid commerce read response", cause);
+      throw sdkError("INTERNAL", { retryable: false, cause });
+    }
+    return body;
+  }
+  return Object.freeze({
+    async listPurchases(options = {}) {
+      deps.assertUsable("commerce.purchase");
+      const input = commerceProductListOptionsSchema.safeParse(options);
+      if (!input.success)
+        throw sdkError("INVALID_ACTION", { retryable: false });
+      const result = commercePurchasePageSchema.safeParse(await readCommerce({ action: "purchases", ...input.data }, "commerce.listPurchases"));
+      if (!result.success || result.data.items.length > (input.data.limit ?? 20))
+        throw sdkError("INTERNAL", { retryable: false });
+      return result.data;
+    },
+    async consumePurchase(receiptId, options = {}) {
+      const requestKey = options.requestKey ?? receiptId;
+      deps.assertUsable("commerce.purchase");
+      if (!commercePurchasePayloadSchema.shape.productId.safeParse(receiptId).success || !commercePurchasePayloadSchema.shape.productId.safeParse(requestKey).success)
+        throw sdkError("INVALID_ACTION", { retryable: false });
+      const result = commerceConsumptionSchema.safeParse(await readCommerce({ action: "consume", receipt_id: receiptId, request_key: requestKey }, "commerce.consumePurchase"));
+      if (!result.success || result.data.receipt_id.toLowerCase() !== receiptId.toLowerCase() || result.data.request_key.toLowerCase() !== requestKey.toLowerCase())
+        throw sdkError("INTERNAL", { retryable: false });
+      return result.data;
+    },
+    async listProducts(options = {}) {
+      deps.assertUsable("commerce.purchase");
+      const input = commerceProductListOptionsSchema.safeParse(options);
+      if (!input.success)
+        throw sdkError("INVALID_ACTION", { retryable: false });
+      const body = await readCommerce({ action: "products", ...input.data }, "commerce.listProducts");
+      const page = commerceProductPageSchema.safeParse(body);
+      if (!page.success || page.data.items.length > (input.data.limit ?? 20))
+        throw sdkError("INTERNAL", { retryable: false });
+      return page.data;
+    },
+    async requestPurchase(productId, options = {}) {
+      deps.assertUsable("commerce.purchase");
+      if (!commercePurchasePayloadSchema.shape.productId.safeParse(productId).success)
+        return Promise.reject(sdkError("INVALID_ACTION", { retryable: false }));
+      if (options.requestKey !== undefined)
+        return purchase(productId, options);
+      const scope = scopeFor(productId);
+      const existing = pending.get(scope);
+      if (existing)
+        return existing;
+      const work = purchase(productId, options).finally(() => {
+        if (pending.get(scope) === work)
+          pending.delete(scope);
+      });
+      pending.set(scope, work);
+      return work;
+    },
+    async getReceipt(requestKey) {
+      deps.assertUsable("commerce.purchase");
+      if (!commercePurchasePayloadSchema.shape.productId.safeParse(requestKey).success)
+        throw sdkError("INVALID_ACTION", { retryable: false });
+      const body = await readCommerce({ action: "receipt", request_key: requestKey }, "commerce.getReceipt");
+      if (body === null)
+        return null;
+      const receipt = commerceReceiptSchema.safeParse(body);
+      if (!receipt.success || receipt.data.request_key.toLowerCase() !== requestKey.toLowerCase())
+        throw sdkError("INTERNAL", { retryable: false });
+      return receipt.data;
+    }
+  });
+}
+
+// frontend/packages/app-sdk-client/src/cursor.ts
+function encodeCursor(cursor) {
+  const bytes = new TextEncoder().encode(JSON.stringify(cursor));
+  let binary = "";
+  for (const byte of bytes)
+    binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function decodeCursor(cursor) {
+  try {
+    if (!/^[A-Za-z0-9_-]+$/.test(cursor))
+      throw new Error("not base64url");
+    const base64 = cursor.replace(/-/g, "+").replace(/_/g, "/");
+    const binary = atob(base64 + "=".repeat((4 - base64.length % 4) % 4));
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch (cause) {
+    throw sdkError("INVALID_ACTION", { retryable: false, cause });
+  }
+}
+
+// frontend/packages/app-sdk-client/src/limiter.ts
+function createRateLimiter(limit, windowMs, clock) {
+  let hits = [];
+  return {
+    tryConsume() {
+      const now = clock.now();
+      hits = hits.filter((at) => at > now - windowMs);
+      if (hits.length >= limit)
+        return false;
+      hits.push(now);
+      return true;
+    }
+  };
+}
+function jsonByteLength(value) {
+  return new TextEncoder().encode(JSON.stringify(value) ?? "").length;
+}
+
+// frontend/packages/app-sdk-client/src/documents.ts
+var RETRY_DELAYS_MS = [1000, 2000];
+var COLLECTION = /^[a-z][a-z0-9_]{0,31}$/;
+var UUID2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var DEFAULT_LIMIT = 20;
+var asNumber = (value) => typeof value === "number" && Number.isFinite(value) ? value : null;
+var asString = (value) => typeof value === "string" ? value : "";
+var asNullableString = (value) => typeof value === "string" ? value : null;
+var STATUSES = ["open", "active", "finished", "archived"];
+function toRecord(row) {
+  const status = STATUSES.includes(row.status) ? row.status : "archived";
+  return Object.freeze({
+    id: asString(row.id),
+    collection: asString(row.collection),
+    status,
+    revision: asNumber(row.revision) ?? 0,
+    schemaVersion: asNumber(row.schema_version) ?? 0,
+    data: row.data ?? null,
+    result: row.result ?? null,
+    turnSlot: asNumber(row.turn_slot),
+    myTurn: row.my_turn === true,
+    mySlot: asNumber(row.my_slot),
+    myRole: asNullableString(row.my_role),
+    owner: row.owner === true,
+    memberCount: asNumber(row.member_count) ?? 0,
+    maxMembers: asNumber(row.max_members) ?? 0,
+    lastWriteAt: asString(row.last_write_at),
+    expiresAt: asString(row.expires_at),
+    createdAt: asString(row.created_at)
+  });
+}
+function assertCollection(collection) {
+  if (typeof collection !== "string" || !COLLECTION.test(collection)) {
+    throw sdkError("INVALID_ACTION", { retryable: false });
+  }
+}
+function assertRecordId(recordId) {
+  if (typeof recordId !== "string" || !UUID2.test(recordId)) {
+    throw sdkError("INVALID_ACTION", { retryable: false });
+  }
+}
+function assertRevision(revision) {
+  if (!Number.isInteger(revision) || revision < 1) {
+    throw sdkError("INVALID_ACTION", { retryable: false });
+  }
+}
+function assertSize(value) {
+  if (jsonByteLength(value) > DOCUMENT_MAX_BYTES) {
+    throw sdkError("INVALID_ACTION", { retryable: false });
+  }
+}
+function createDocumentsApi(deps) {
+  const writes = createRateLimiter(DOCUMENT_UPDATES_PER_MINUTE, 60000, deps.clock);
+  const listeners = new Map;
+  const known = new Map;
+  let pollTimer = null;
+  const rpc = (name, args) => callRpc(deps.fetch, deps.readContext().api, name, args);
+  const sleep = (ms) => new Promise((resolve) => {
+    deps.clock.setTimeout(resolve, ms);
+  });
+  async function rpcWithRetry(name, args) {
+    for (let attempt = 0;; attempt += 1) {
+      try {
+        return await rpc(name, args);
+      } catch (error) {
+        const delay = RETRY_DELAYS_MS[attempt];
+        const transient = error instanceof SdkError2 && error.code === "INTERNAL" && error.retryable;
+        if (!transient || delay === undefined)
+          throw error;
+        await sleep(delay);
+      }
+    }
+  }
+  function remember(recordId, revision) {
+    if (revision > (known.get(recordId) ?? 0))
+      known.set(recordId, revision);
+  }
+  function recordOf(row) {
+    const record = toRecord(row ?? {});
+    if (record.id)
+      remember(record.id, record.revision);
+    return record;
+  }
+  async function memberOf(row) {
+    return Object.freeze({
+      slot: asNumber(row.slot) ?? 0,
+      role: asNullableString(row.role),
+      displayName: asString(row.display_name),
+      avatarUrl: await deps.avatars.resolve(asNullableString(row.avatar_key)),
+      self: row.self === true,
+      lastSeenAt: asString(row.last_seen_at),
+      left: row.left === true
+    });
+  }
+  function emit(recordId, change) {
+    for (const listener of [...listeners.get(recordId) ?? []]) {
+      try {
+        listener(change);
+      } catch (error) {
+        console.error("app-sdk-client: a documents.onChange listener threw", error);
+      }
+    }
+  }
+  function stopPolling() {
+    if (pollTimer !== null)
+      deps.clock.clearTimeout(pollTimer);
+    pollTimer = null;
+  }
+  function schedulePoll() {
+    stopPolling();
+    if (listeners.size === 0)
+      return;
+    pollTimer = deps.clock.setTimeout(() => {
+      pollTimer = null;
+      poll().finally(schedulePoll);
+    }, DOCUMENT_REVISION_POLL_MS);
+  }
+  async function poll() {
+    const ids = [...listeners.keys()].slice(0, DOCUMENT_REVISION_POLL_MAX);
+    if (ids.length === 0)
+      return;
+    try {
+      deps.assertUsable("documents.read");
+      const body = await rpc("document_revision", { p_record_ids: ids });
+      const rows = Array.isArray(body?.records) ? body.records : [];
+      for (const row of rows) {
+        const recordId = asString(row.record_id);
+        const revision = asNumber(row.revision);
+        if (!recordId || revision === null)
+          continue;
+        const previous = known.get(recordId) ?? 0;
+        remember(recordId, revision);
+        if (revision > previous) {
+          emit(recordId, { revision, kind: row.status === "finished" ? "finished" : "updated" });
+        }
+      }
+    } catch (error) {
+      console.error("app-sdk-client: documents revision poll failed", error);
+    }
+  }
+  const api = {
+    async create(collection, data, options = {}) {
+      deps.assertUsable("documents.write");
+      assertCollection(collection);
+      assertSize(data);
+      const row = await rpcWithRetry("document_create", {
+        p_collection: collection,
+        p_data: data ?? {},
+        p_request_id: options.requestId ?? deps.randomUuid(),
+        p_role: options.role ?? null
+      });
+      return recordOf(row);
+    },
+    async joinOpen(collection, options = {}) {
+      deps.assertUsable("documents.write");
+      assertCollection(collection);
+      const row = await rpc("document_join_open", {
+        p_collection: collection,
+        p_role: options.role ?? null
+      });
+      return row === null || typeof row !== "object" ? null : recordOf(row);
+    },
+    async get(recordId) {
+      deps.assertUsable("documents.read");
+      assertRecordId(recordId);
+      const body = await rpc("document_get", { p_record_id: recordId });
+      const members = Array.isArray(body?.members) ? body.members : [];
+      return Object.freeze({
+        record: recordOf(body?.record),
+        members: Object.freeze(await Promise.all(members.map(memberOf)))
+      });
+    },
+    async list(collection, options = {}) {
+      deps.assertUsable("documents.read");
+      assertCollection(collection);
+      const cursor = options.cursor === undefined ? null : decodeCursor(options.cursor);
+      const page = await rpc("document_list", {
+        p_collection: collection,
+        p_filter: { open: options.open === true },
+        p_cursor: cursor,
+        p_limit: options.limit ?? DEFAULT_LIMIT
+      });
+      const rows = Array.isArray(page?.records) ? page.records : [];
+      const next = page?.next_cursor;
+      return Object.freeze({
+        records: Object.freeze(rows.map(recordOf)),
+        nextCursor: next === null || next === undefined ? null : encodeCursor(next)
+      });
+    },
+    async update(recordId, patch, options) {
+      deps.assertUsable("documents.write");
+      assertRecordId(recordId);
+      assertRevision(options.expectedRevision);
+      assertSize(patch);
+      if (!writes.tryConsume())
+        throw sdkError("RATE_LIMITED", { retryable: true });
+      const body = await rpcWithRetry("document_update", {
+        p_record_id: recordId,
+        p_patch: patch,
+        p_expected_revision: options.expectedRevision,
+        p_request_id: options.requestId ?? deps.randomUuid()
+      });
+      const revision = asNumber(body?.revision) ?? 0;
+      remember(recordId, revision);
+      return Object.freeze({ revision });
+    },
+    async finish(recordId, options) {
+      deps.assertUsable("documents.write");
+      assertRecordId(recordId);
+      assertRevision(options.expectedRevision);
+      if (!writes.tryConsume())
+        throw sdkError("RATE_LIMITED", { retryable: true });
+      const body = await rpc("document_finish", {
+        p_record_id: recordId,
+        p_expected_revision: options.expectedRevision,
+        p_result: options.result ?? null
+      });
+      remember(recordId, asNumber(body?.revision) ?? 0);
+    },
+    async leave(recordId) {
+      deps.assertUsable("documents.write");
+      assertRecordId(recordId);
+      await rpc("document_leave", { p_record_id: recordId });
+    },
+    onChange(recordId, listener) {
+      deps.assertUsable("documents.read");
+      assertRecordId(recordId);
+      const set = listeners.get(recordId) ?? new Set;
+      set.add(listener);
+      listeners.set(recordId, set);
+      if (pollTimer === null)
+        schedulePoll();
+      return () => {
+        set.delete(listener);
+        if (set.size === 0)
+          listeners.delete(recordId);
+        if (listeners.size === 0)
+          stopPolling();
+      };
+    },
+    launchRecordId() {
+      return deps.readContext().documentId ?? null;
+    }
+  };
+  return {
+    api,
+    receive(data) {
+      const parsed = documentsChangedMessageSchema.safeParse(data);
+      if (!parsed.success) {
+        console.error("app-sdk-client: invalid documents_changed", parsed.error.issues);
+        return;
+      }
+      const { recordId, revision, kind } = parsed.data;
+      remember(recordId, revision);
+      emit(recordId, { revision, kind });
+    },
+    dispose() {
+      stopPolling();
+      listeners.clear();
+    }
+  };
+}
+
+// frontend/packages/app-sdk-client/src/space-transport-tokoyo.ts
+var JOIN_TIMEOUT_MS = 1e4;
+var ATTEMPT_TIMEOUT_MS = 2500;
+var RETRY_BASE_MS = 150;
+var RETRY_JITTER_MS = 600;
+var DEFAULT_RECONNECT_WINDOW_MS = 60000;
+var RECONNECT_BASE_MS = 500;
+var RECONNECT_MAX_MS = 5000;
+var STATE_MAX_BYTES = 256 * 1024;
+var OPEN = 1;
+function createTokoyoSpaceTransport(options) {
+  const Socket = options.WebSocketImpl ?? globalThis.WebSocket;
+  const reconnectWindowMs = options.reconnectWindowMs ?? DEFAULT_RECONNECT_WINDOW_MS;
+  return {
+    join(connection, handlers) {
+      return new Promise((resolve, reject) => {
+        let closed = false;
+        let finished = false;
+        let welcomed = false;
+        let fields = [];
+        let stepMs = 1000 / 60;
+        let defaults = {};
+        let values = {};
+        let ws;
+        let settled = false;
+        let joinTimer;
+        let reconnectStartedAt;
+        let attempt = 0;
+        const settleError = (code) => {
+          if (settled)
+            return;
+          settled = true;
+          if (joinTimer !== undefined)
+            options.clock.clearTimeout(joinTimer);
+          closed = true;
+          try {
+            ws?.close(1000);
+          } catch {}
+          reject(sdkError(code));
+        };
+        const sessionApi = {
+          state: {},
+          inputDefaults: {},
+          stepMs,
+          send: (type, payload) => {
+            if (ws?.readyState === OPEN)
+              ws.send(JSON.stringify({ t: "msg", type, payload }));
+          },
+          setInput: (patch) => {
+            values = { ...values, ...patch };
+          },
+          flushInput: () => {
+            if (ws?.readyState === OPEN)
+              ws.send(encodeSpaceInput(fields, values));
+          },
+          resetInput: () => {
+            values = { ...defaults };
+            sessionApi.flushInput();
+          },
+          leave: async () => {
+            closed = true;
+            try {
+              ws?.close(1000);
+            } catch {}
+          }
+        };
+        const onFrame = (data, first) => {
+          if (typeof data === "string") {
+            if (data.length > SPACE_WIRE_TEXT_MAX_BYTES)
+              return;
+            let json;
+            try {
+              json = JSON.parse(data);
+            } catch {
+              return;
+            }
+            const parsed = spaceServerTextSchema.safeParse(json);
+            if (!parsed.success)
+              return;
+            const msg = parsed.data;
+            switch (msg.t) {
+              case "welcome":
+                if (welcomed)
+                  return;
+                welcomed = true;
+                fields = msg.input.fields;
+                stepMs = msg.input.stepMs;
+                sessionApi.stepMs = stepMs;
+                defaults = Object.fromEntries(fields.map((f) => [f.n, f.d]));
+                if (Object.keys(values).length === 0)
+                  values = { ...defaults };
+                sessionApi.inputDefaults = { ...defaults };
+                return;
+              case "error":
+                if (!settled)
+                  settleError(msg.code === "FORBIDDEN" ? "FORBIDDEN" : "SPACE_UNAVAILABLE");
+                return;
+              case "players":
+                if (settled)
+                  handlers.players(msg.players);
+                return;
+              case "finished": {
+                finished = true;
+                const { t: _t, ...payload } = msg;
+                if (settled)
+                  handlers.finished(payload);
+                return;
+              }
+              case "msg":
+                if (settled)
+                  handlers.message(msg.type, msg.payload);
+                return;
+              case "voice":
+                if (welcomed)
+                  handlers.voice(msg.routes);
+                return;
+            }
+            return;
+          }
+          if (!(data instanceof ArrayBuffer) || data.byteLength < 2 || data.byteLength > STATE_MAX_BYTES)
+            return;
+          const bytes = new Uint8Array(data);
+          if (bytes[0] !== SPACE_WIRE_BINARY.state || !welcomed)
+            return;
+          let state;
+          try {
+            state = decodeGodotVariant(bytes.subarray(1), { plain: true });
+          } catch (error) {
+            console.error("godot: bad state frame from the server", error);
+            return;
+          }
+          if (first.resolveState) {
+            const resolveState = first.resolveState;
+            first.resolveState = undefined;
+            resolveState(state);
+          } else if (settled) {
+            handlers.state(state);
+          }
+        };
+        const connect = (initial) => {
+          const socket = new Socket(connection.url);
+          ws = socket;
+          const attemptTimer = initial ? options.clock.setTimeout(() => {
+            if (!settled && !welcomed && ws === socket) {
+              try {
+                socket.close();
+              } catch {}
+            }
+          }, ATTEMPT_TIMEOUT_MS) : undefined;
+          socket.binaryType = "arraybuffer";
+          const first = {};
+          welcomed = false;
+          first.resolveState = (state) => {
+            if (initial) {
+              settled = true;
+              if (joinTimer !== undefined)
+                options.clock.clearTimeout(joinTimer);
+              sessionApi.state = state;
+              resolve(sessionApi);
+            } else {
+              reconnectStartedAt = undefined;
+              attempt = 0;
+              handlers.reconnect();
+              handlers.state(state);
+            }
+          };
+          socket.onopen = () => {
+            socket.send(JSON.stringify({
+              t: "hello",
+              v: SPACE_WIRE_VERSION,
+              space: connection.id,
+              slot: connection.slot,
+              token: connection.token
+            }));
+          };
+          socket.onmessage = (event) => onFrame(event.data, first);
+          socket.onerror = () => {};
+          socket.onclose = () => {
+            if (attemptTimer !== undefined)
+              options.clock.clearTimeout(attemptTimer);
+            if (ws !== socket)
+              return;
+            if (closed)
+              return;
+            if (!settled) {
+              if (!welcomed) {
+                options.clock.setTimeout(() => {
+                  if (!settled && !closed)
+                    connect(true);
+                }, RETRY_BASE_MS + Math.random() * RETRY_JITTER_MS);
+                return;
+              }
+              return settleError("SPACE_UNAVAILABLE");
+            }
+            if (finished) {
+              closed = true;
+              handlers.left();
+              return;
+            }
+            if (reconnectStartedAt === undefined) {
+              reconnectStartedAt = options.clock.now();
+              handlers.drop();
+            }
+            scheduleReconnect();
+          };
+        };
+        const scheduleReconnect = () => {
+          const elapsed = options.clock.now() - (reconnectStartedAt ?? options.clock.now());
+          if (elapsed >= reconnectWindowMs) {
+            closed = true;
+            handlers.left();
+            return;
+          }
+          const delay = Math.min(RECONNECT_BASE_MS * 2 ** attempt, RECONNECT_MAX_MS);
+          attempt += 1;
+          options.clock.setTimeout(() => {
+            if (!closed)
+              connect(false);
+          }, delay);
+        };
+        joinTimer = options.clock.setTimeout(() => settleError("SPACE_UNAVAILABLE"), JOIN_TIMEOUT_MS);
+        connect(true);
+      });
+    }
+  };
+}
+
+// frontend/packages/app-sdk-client/src/godot-space.ts
+function createGodotSpaceHost(options) {
+  let disposed = false;
+  let generation = 0;
+  let room;
+  let joining = false;
+  let inputTimer;
+  let defaults = {};
+  let finished = false;
+  let ended = false;
+  const signalEnded = () => {
+    if (!ended) {
+      ended = true;
+      options.onEnded?.();
+    }
+  };
+  let voiceOpen = false;
+  const setVoice = (routes) => {
+    if (routes === null && !voiceOpen)
+      return;
+    voiceOpen = routes !== null;
+    try {
+      options.onVoiceRoutes?.(routes);
+    } catch (error) {
+      console.error("godot: voice routes handler failed", error);
+    }
+  };
+  let sessionId;
+  let connectionKey;
+  const contextConnectionKey = (context) => context.space ? JSON.stringify([
+    context.space.url,
+    context.space.id,
+    context.space.slot,
+    context.identity?.participantId
+  ]) : undefined;
+  const sends = createRateLimiter(SPACE_MESSAGES_PER_SECOND, 1000, options.clock);
+  const emit = (event, payload = {}) => {
+    if (disposed)
+      return;
+    options.send({ type: "space", event, session: sessionId, ...payload }).catch((error) => console.error("godot: space event failed", error));
+  };
+  const leave = async () => {
+    generation++;
+    setVoice(null);
+    if (inputTimer !== undefined)
+      options.clock.clearTimeout(inputTimer);
+    inputTimer = undefined;
+    const current = room;
+    room = undefined;
+    connectionKey = undefined;
+    joining = false;
+    if (current)
+      await current.leave();
+  };
+  return {
+    sessionId: () => sessionId,
+    async command(raw) {
+      if (disposed)
+        throw sdkError("FORBIDDEN");
+      if (raw.op === "space.leave") {
+        await leave();
+        emit("left", { id: raw.id });
+        return null;
+      }
+      options.assertUsable();
+      if (raw.op === "space.join") {
+        if (room || joining)
+          throw sdkError("INVALID_ACTION");
+        const context = options.readContext();
+        if (!context.space)
+          throw sdkError("SPACE_UNAVAILABLE");
+        const messageTypes = raw.messageTypes ?? [];
+        if (!Array.isArray(messageTypes) || messageTypes.length > 64 || messageTypes.some((type) => typeof type !== "string" || !type || type.startsWith(SPACE_PLATFORM_MESSAGE_PREFIX)))
+          throw sdkError("INVALID_ACTION");
+        const connection = context.space;
+        const attemptConnectionKey = contextConnectionKey(context);
+        connectionKey = attemptConnectionKey;
+        sessionId = raw.id;
+        const attempt = ++generation;
+        joining = true;
+        const transport = createTokoyoSpaceTransport({ clock: options.clock });
+        let joined;
+        const active = () => !disposed && joined !== undefined && room === joined;
+        try {
+          joined = await transport.join(connection, {
+            state: (state) => {
+              if (active())
+                emit("state", { state });
+            },
+            players: (players) => {
+              if (active())
+                emit("players", { players });
+            },
+            finished: (payload) => {
+              if (!active())
+                return;
+              finished = true;
+              setVoice(null);
+              emit("finish", { finish: payload });
+              signalEnded();
+            },
+            message: (type, payload) => {
+              if (active() && typeof type === "string" && messageTypes.includes(type) && !type.startsWith(SPACE_PLATFORM_MESSAGE_PREFIX))
+                emit("message", { messageType: type, payload });
+            },
+            drop: () => {
+              if (active())
+                emit("connection", { connected: false });
+            },
+            reconnect: () => {
+              if (active())
+                emit("connection", { connected: true });
+            },
+            voice: (routes) => {
+              if (!disposed && attempt === generation && !finished)
+                setVoice(routes);
+            },
+            left: () => {
+              if (active()) {
+                room = undefined;
+                setVoice(null);
+                emit("connection", { connected: false });
+                signalEnded();
+              }
+            }
+          });
+        } finally {
+          if (attempt === generation)
+            joining = false;
+        }
+        if (disposed || attempt !== generation) {
+          if (attempt === generation)
+            setVoice(null);
+          await joined.leave();
+          throw sdkError("FORBIDDEN");
+        }
+        try {
+          options.assertUsable();
+          if (contextConnectionKey(options.readContext()) !== attemptConnectionKey)
+            throw sdkError("FORBIDDEN");
+        } catch (error) {
+          setVoice(null);
+          await joined.leave();
+          throw error;
+        }
+        room = joined;
+        finished = false;
+        ended = false;
+        defaults = { ...joined.inputDefaults };
+        const result = {
+          id: raw.id,
+          mode: "online",
+          slot: connection.slot,
+          connected: true,
+          players: [],
+          finished: null,
+          input: { ...joined.inputDefaults },
+          state: joined.state
+        };
+        emit("joined", result);
+        return result;
+      }
+      if (!room)
+        throw sdkError("SPACE_UNAVAILABLE");
+      if (finished)
+        throw sdkError("SPACE_FINISHED");
+      if (raw.op === "space.send") {
+        if (typeof raw.messageType !== "string" || !raw.messageType || raw.messageType.startsWith(SPACE_PLATFORM_MESSAGE_PREFIX) || jsonByteLength(raw.payload ?? null) > SPACE_MESSAGE_MAX_BYTES)
+          throw sdkError("INVALID_ACTION");
+        if (!sends.tryConsume())
+          throw sdkError("RATE_LIMITED");
+        room.send(raw.messageType, raw.payload);
+        return null;
+      }
+      if (raw.op === "space.input") {
+        if (!raw.data || typeof raw.data !== "object" || Array.isArray(raw.data) || jsonByteLength(raw.data) > SPACE_MESSAGE_MAX_BYTES)
+          throw sdkError("INVALID_ACTION");
+        for (const [key, value] of Object.entries(raw.data)) {
+          if (key === "__proto__" || key === "constructor" || key === "prototype" || !Object.hasOwn(defaults, key) || !["number", "boolean"].includes(typeof value) || typeof value !== typeof defaults[key] || typeof value === "number" && !Number.isFinite(value))
+            throw sdkError("INVALID_ACTION");
+        }
+        room.setInput(raw.data);
+        if (inputTimer === undefined) {
+          const current = room;
+          inputTimer = options.clock.setTimeout(() => {
+            inputTimer = undefined;
+            if (!disposed && room === current && !options.readContext().paused) {
+              try {
+                options.assertUsable();
+                current.flushInput();
+              } catch (error) {
+                console.error("godot: space input failed", error);
+                emit("error", { code: "SPACE_UNAVAILABLE" });
+              }
+            }
+          }, current.stepMs);
+        }
+        return null;
+      }
+      throw sdkError("INVALID_ACTION");
+    },
+    contextChanged() {
+      let context;
+      try {
+        context = options.readContext();
+      } catch (error) {
+        leave().catch((failure) => console.error("godot: revoked space cleanup failed", failure));
+        throw error;
+      }
+      if (connectionKey !== undefined && (contextConnectionKey(context) !== connectionKey || !context.capabilities.includes("space.connect")))
+        return leave();
+      if (context.paused && room)
+        room.resetInput();
+      if (!context.space && !joining)
+        return leave();
+      return Promise.resolve();
+    },
+    dispose() {
+      disposed = true;
+      leave().catch((error) => console.error("godot: space leave failed", error));
+    }
+  };
+}
+
+// frontend/packages/app-sdk-client/src/leaderboard.ts
+var RETRY_DELAYS_MS2 = [1000, 2000];
+var BOARD_KEY = /^[a-z][a-z0-9_]{0,31}$/;
+var DEFAULT_RADIUS = 5;
+var DEFAULT_LIMIT2 = 20;
+function asNumber2(value) {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+function assertBoard(board) {
+  if (typeof board !== "string" || !BOARD_KEY.test(board)) {
+    throw sdkError("INVALID_ACTION", { retryable: false });
+  }
+}
+function createLeaderboardApi(deps) {
+  const submits = createRateLimiter(LEADERBOARD_SUBMITS_PER_MINUTE, 60000, deps.clock);
+  const rpc = (name, args) => callRpc(deps.fetch, deps.readContext().api, name, args);
+  const sleep = (ms) => new Promise((resolve) => {
+    deps.clock.setTimeout(resolve, ms);
+  });
+  async function toEntry(row) {
+    const avatarKey = typeof row.avatar_key === "string" ? row.avatar_key : null;
+    return Object.freeze({
+      rank: asNumber2(row.rank),
+      displayName: typeof row.display_name === "string" ? row.display_name : "",
+      avatarUrl: await deps.avatars.resolve(avatarKey),
+      score: asNumber2(row.score) ?? 0,
+      payload: row.payload ?? null,
+      verified: row.verified === true,
+      self: row.self === true
+    });
+  }
+  function rowsOf(value) {
+    return Array.isArray(value) ? value : [];
+  }
+  return {
+    async submit(board, score, options = {}) {
+      deps.assertUsable("leaderboard.write");
+      assertBoard(board);
+      if (typeof score !== "number" || !Number.isFinite(score)) {
+        throw sdkError("INVALID_ACTION", { retryable: false });
+      }
+      const payload = options.payload ?? null;
+      if (jsonByteLength(payload) > LEADERBOARD_PAYLOAD_MAX_BYTES) {
+        throw sdkError("INVALID_ACTION", { retryable: false });
+      }
+      if (!submits.tryConsume()) {
+        throw sdkError("RATE_LIMITED", { retryable: true });
+      }
+      const args = {
+        p_board: board,
+        p_score: score,
+        p_payload: payload,
+        p_request_id: options.requestId ?? deps.randomUuid()
+      };
+      for (let attempt = 0;; attempt += 1) {
+        try {
+          const row = await rpc("leaderboard_submit", args);
+          return Object.freeze({
+            accepted: row?.accepted === true,
+            score: asNumber2(row?.score) ?? score,
+            rank: asNumber2(row?.rank),
+            revision: asNumber2(row?.revision) ?? 0
+          });
+        } catch (error) {
+          const delay = RETRY_DELAYS_MS2[attempt];
+          const transient = error instanceof SdkError2 && error.code === "INTERNAL" && error.retryable;
+          if (!transient || delay === undefined)
+            throw error;
+          await sleep(delay);
+        }
+      }
+    },
+    async list(board, options = {}) {
+      deps.assertUsable("leaderboard.read");
+      assertBoard(board);
+      const cursor = options.cursor === undefined ? null : decodeCursor(options.cursor);
+      const page = await rpc("leaderboard_list", {
+        p_board: board,
+        p_cursor: cursor,
+        p_limit: options.limit ?? DEFAULT_LIMIT2
+      });
+      const entries = await Promise.all(rowsOf(page?.entries).map(toEntry));
+      const next = page?.next_cursor;
+      return Object.freeze({
+        entries: Object.freeze(entries),
+        nextCursor: next === null || next === undefined ? null : encodeCursor(next)
+      });
+    },
+    async aroundMe(board, radius = DEFAULT_RADIUS) {
+      deps.assertUsable("leaderboard.read");
+      assertBoard(board);
+      const rows = await rpc("leaderboard_around_me", { p_board: board, p_radius: radius });
+      return Object.freeze(await Promise.all(rowsOf(rows).map(toEntry)));
+    },
+    async me(board) {
+      deps.assertUsable("leaderboard.read");
+      assertBoard(board);
+      const row = await rpc("leaderboard_me", { p_board: board });
+      if (row === null || typeof row !== "object")
+        return null;
+      const entry = await toEntry(row);
+      return Object.freeze({
+        ...entry,
+        rankOver: asNumber2(row.rank_over),
+        achievedAt: typeof row.achieved_at === "string" ? row.achieved_at : ""
+      });
+    }
+  };
+}
+
+// frontend/packages/app-sdk-client/src/rules.ts
+var NAME3 = /^[a-z][a-z0-9_]{0,31}$/;
+var RULE_KINDS = ["grant", "spend", "roll"];
+function invalid2() {
+  throw sdkError("INVALID_ACTION", { retryable: false });
+}
+function state(row) {
+  const values = row?.values !== null && typeof row?.values === "object" && !Array.isArray(row?.values) ? Object.fromEntries(Object.entries(row.values).filter(([, v]) => typeof v === "number" && Number.isFinite(v))) : {};
+  return {
+    values: Object.freeze(values),
+    serverTime: typeof row?.server_time === "number" ? row.server_time : 0
+  };
+}
+function createRulesApi(deps) {
+  const rpc = (name, args) => callRpc(deps.fetch, deps.readContext().api, name, args);
+  return {
+    async apply(kind, rule, options = {}) {
+      deps.assertActive();
+      if (!RULE_KINDS.includes(kind) || typeof rule !== "string" || !NAME3.test(rule))
+        return invalid2();
+      const key = options.key ?? deps.randomUuid();
+      if (typeof key !== "string" || key.length < 1 || key.length > 64)
+        return invalid2();
+      const row = await rpc("rules_apply", { p_kind: kind, p_rule: rule, p_key: key });
+      const unlocked = Array.isArray(row?.unlocked) ? row.unlocked.filter((v) => typeof v === "string") : [];
+      return Object.freeze({
+        ...state(row),
+        unlocked: Object.freeze(unlocked),
+        ...typeof row?.item === "string" ? { item: row.item } : {}
+      });
+    },
+    async read() {
+      deps.assertActive();
+      return Object.freeze(state(await rpc("rules_read", {})));
+    }
+  };
+}
+
+// frontend/packages/app-sdk-client/src/share.ts
+async function encodeOrRefuse(encode, source) {
+  try {
+    return await encode(source, CAPTURE_MAX_EDGE);
+  } catch (cause) {
+    console.error("app-sdk-client: share.capture could not encode the source", cause);
+    throw sdkError("INVALID_ACTION", {
+      retryable: false,
+      cause: { reason: "unreadable_source", error: cause }
+    });
+  }
+}
+function createShareApi(deps) {
+  return {
+    async capture(source) {
+      deps.assertUsable("share.capture");
+      const image = await encodeOrRefuse(deps.encode, source);
+      if (image.bytes.byteLength > CAPTURE_MAX_BYTES) {
+        throw sdkError("INVALID_ACTION", { retryable: false, cause: { reason: "too_large" } });
+      }
+      const { api } = deps.readContext();
+      let response;
+      try {
+        response = await deps.fetch(`${api.url.replace(/\/+$/, "")}/functions/v1/app-capture`, {
+          method: "POST",
+          headers: { apikey: api.key, "x-launch": api.launchToken, "content-type": image.type },
+          body: image.bytes
+        });
+      } catch (cause) {
+        console.error("app-sdk-client: share.capture failed to reach the platform", cause);
+        throw sdkError("INTERNAL", { retryable: true, cause });
+      }
+      if (!response.ok)
+        throw await refusal2(response, "share.capture");
+      const body = parseJsonObject(await response.text());
+      if (typeof body?.captureId !== "string") {
+        console.error("app-sdk-client: share.capture returned an unexpected body", body);
+        throw sdkError("INTERNAL", { retryable: true });
+      }
+      return { captureId: body.captureId };
+    }
+  };
+}
+
+// frontend/packages/app-sdk-client/src/stats.ts
+var NAME4 = /^[a-z][a-z0-9_]{0,31}$/;
+var WRITE_KEYS = new Set(["key", "deltas", "bests", "unlocks"]);
+function invalid3() {
+  throw sdkError("INVALID_ACTION", { retryable: false });
+}
+function numbers(value) {
+  if (value === undefined)
+    return {};
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    return invalid3();
+  const entries = Object.entries(value);
+  if (entries.length > STATS_MAX)
+    return invalid3();
+  for (const [name, amount] of entries) {
+    if (!NAME4.test(name) || typeof amount !== "number" || !Number.isSafeInteger(amount))
+      return invalid3();
+  }
+  return Object.fromEntries(entries);
+}
+function numberMap(value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    return {};
+  return Object.fromEntries(Object.entries(value).filter(([, v]) => typeof v === "number" && Number.isFinite(v)));
+}
+function names(value) {
+  return Array.isArray(value) ? value.filter((v) => typeof v === "string") : [];
+}
+function createStatsApi(deps) {
+  const rpc = (name, args) => callRpc(deps.fetch, deps.readContext().api, name, args);
+  return {
+    async write(input) {
+      deps.assertActive();
+      if (input === null || typeof input !== "object")
+        return invalid3();
+      if (Object.keys(input).some((key) => !WRITE_KEYS.has(key)))
+        return invalid3();
+      const deltas = numbers(input.deltas);
+      const bests = numbers(input.bests);
+      const unlocks = input.unlocks ?? [];
+      if (!Array.isArray(unlocks) || unlocks.length > 8 || unlocks.some((n) => typeof n !== "string" || !NAME4.test(n))) {
+        return invalid3();
+      }
+      if (input.key !== undefined && (typeof input.key !== "string" || input.key.length < 1 || input.key.length > 64)) {
+        return invalid3();
+      }
+      if (Object.keys(deltas).length + Object.keys(bests).length + unlocks.length === 0)
+        return invalid3();
+      const batch = { key: input.key ?? deps.randomUuid() };
+      if (Object.keys(deltas).length > 0)
+        batch.deltas = deltas;
+      if (Object.keys(bests).length > 0)
+        batch.bests = bests;
+      if (unlocks.length > 0)
+        batch.unlocks = [...unlocks];
+      const row = await rpc("stats_write", { p_batch: batch });
+      return Object.freeze({
+        stats: Object.freeze(numberMap(row?.stats)),
+        unlocked: Object.freeze(names(row?.unlocked))
+      });
+    },
+    async read() {
+      deps.assertActive();
+      const row = await rpc("stats_read", {});
+      return Object.freeze({
+        stats: Object.freeze(numberMap(row?.stats)),
+        unlocked: Object.freeze(names(row?.unlocked))
+      });
+    }
+  };
+}
+
+// frontend/packages/app-sdk-client/src/gzip.ts
+var CHUNK2 = 32768;
+function toBase64(bytes) {
+  let binary = "";
+  for (let offset = 0;offset < bytes.length; offset += CHUNK2) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + CHUNK2));
+  }
+  return btoa(binary);
+}
+function fromBase64(text) {
+  const binary = atob(text);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0;i < binary.length; i += 1)
+    bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+// frontend/packages/app-sdk-client/src/store.ts
+function asNumber3(value, fallback) {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+function blobFields(schema) {
+  if (!schema)
+    return [];
+  return Object.entries(schema.fields).filter(([, field]) => field.type === "blob").map(([name]) => name);
+}
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function requireGzip(gzip) {
+  if (!gzip)
+    throw sdkError("RUNTIME_UNSUPPORTED", { retryable: false });
+  return gzip;
+}
+async function encodeBlobs(data, fields, gzip) {
+  if (fields.length === 0 || !isRecord(data))
+    return data;
+  const encoded = { ...data };
+  for (const name of fields) {
+    const value = data[name];
+    if (value === null || value === undefined)
+      continue;
+    const json = new TextEncoder().encode(JSON.stringify(value));
+    encoded[name] = toBase64(await requireGzip(gzip).gzip(json));
+  }
+  return encoded;
+}
+async function decodeBlobs(data, fields, gzip) {
+  if (fields.length === 0 || !isRecord(data))
+    return data;
+  const decoded = { ...data };
+  let decodedBytes = 0;
+  for (const name of fields) {
+    const value = data[name];
+    if (value === null || value === undefined || value === "") {
+      decoded[name] = null;
+      continue;
+    }
+    if (typeof value !== "string")
+      continue;
+    const codec = requireGzip(gzip);
+    try {
+      const bytes = await codec.gunzip(fromBase64(value));
+      decodedBytes += bytes.byteLength;
+      if (codec.maxDecodedBytes !== undefined && decodedBytes > codec.maxDecodedBytes)
+        throw sdkError("QUOTA_EXCEEDED");
+      decoded[name] = JSON.parse(new TextDecoder().decode(bytes));
+    } catch (error) {
+      console.error(`app-sdk-client: could not read the blob field "${name}"`, error);
+      if (error instanceof SdkError2)
+        throw error;
+      throw sdkError("INTERNAL", { retryable: false, cause: error });
+    }
+  }
+  return decoded;
+}
+function createStoreApi(deps) {
+  const writes = createRateLimiter(STORE_WRITES_PER_MINUTE, 60000, deps.clock);
+  return {
+    async get() {
+      deps.assertUsable("store.read");
+      const row = await callRpc(deps.fetch, deps.readContext().api, "store_get", {});
+      return {
+        data: await decodeBlobs(row?.data ?? null, blobFields(deps.readSchema()), deps.gzip),
+        revision: asNumber3(row?.revision, 0),
+        schemaVersion: asNumber3(row?.schema_version, 1)
+      };
+    },
+    async set(input) {
+      deps.assertUsable("store.write");
+      const data = await encodeBlobs(input.data, blobFields(deps.readSchema()), deps.gzip);
+      if (jsonByteLength(data) > STORE_MAX_BYTES) {
+        throw sdkError("INVALID_ACTION", { retryable: false });
+      }
+      if (!writes.tryConsume()) {
+        throw sdkError("RATE_LIMITED", { retryable: true });
+      }
+      const row = await callRpc(deps.fetch, deps.readContext().api, "store_set", {
+        p_data: data,
+        p_expected_revision: input.expectedRevision,
+        p_request_id: input.requestId
+      });
+      return {
+        revision: asNumber3(row?.revision, 0),
+        schemaVersion: asNumber3(row?.schema_version, 1)
+      };
+    }
+  };
+}
+
+// frontend/packages/app-sdk-client/src/telemetry.ts
+function createTelemetryApi(deps) {
+  const daily = createRateLimiter(TELEMETRY_REPORTS_PER_LAUNCH_PER_DAY, 24 * 3600 * 1000, deps.clock);
+  let lastAt = null;
+  return {
+    declaration() {
+      return deps.facts?.()?.analytics ?? null;
+    },
+    async report(report, options = {}) {
+      deps.assertActive();
+      const facts = deps.facts?.() ?? null;
+      if (!facts)
+        throw sdkError("RUNTIME_UNSUPPORTED", { retryable: false });
+      const parsed = telemetryBatchSchema.safeParse({
+        ...report,
+        environment: facts.environment,
+        platform: facts.platform,
+        deviceClass: facts.deviceClass,
+        session: { ...report.session, ...facts.session }
+      });
+      if (!parsed.success || jsonByteLength(parsed.data) > TELEMETRY_BATCH_MAX_BYTES) {
+        throw sdkError("INVALID_ACTION", { retryable: false });
+      }
+      const now = deps.clock.now();
+      if (!options.final) {
+        if (lastAt !== null && now - lastAt < TELEMETRY_REPORT_INTERVAL_S * 1000) {
+          throw sdkError("RATE_LIMITED", { retryable: true });
+        }
+        if (!daily.tryConsume())
+          throw sdkError("RATE_LIMITED", { retryable: true });
+      }
+      lastAt = now;
+      const row = await callRpc(deps.fetch, deps.readContext().api, "telemetry_report", { p_batch: parsed.data }, options.final ? { keepalive: true } : {});
+      return Object.freeze({
+        accepted: row?.accepted === true,
+        nextAfterS: typeof row?.next_after_s === "number" ? row.next_after_s : TELEMETRY_REPORT_INTERVAL_S
+      });
+    }
+  };
+}
+
+// frontend/packages/app-sdk-client/src/godot.ts
+var noAvatars = {
+  resolve: () => Promise.resolve(null),
+  receive() {},
+  dispose() {}
+};
+var passthroughCapture = async (source) => {
+  const image = source;
+  if (!(image.bytes instanceof ArrayBuffer))
+    throw new Error("capture source is not image bytes");
+  if (image.type !== "image/jpeg" && image.type !== "image/png" && image.type !== "image/webp")
+    throw new Error("capture source has an unsupported type");
+  return { bytes: image.bytes, type: image.type };
+};
+var codeOf = (error) => error instanceof SdkError2 ? error.code : error && typeof error === "object" && typeof error.code === "string" ? error.code : "INTERNAL";
+function createGodotAppHost(options) {
+  let disposed = false;
+  let sequence = Promise.resolve();
+  const readContext = () => {
+    if (disposed)
+      throw sdkError("FORBIDDEN");
+    return options.readContext();
+  };
+  const usable = (capability) => {
+    if (disposed)
+      throw sdkError("FORBIDDEN");
+    assertUsable(options.readContext(), capability);
+  };
+  const space = createGodotSpaceHost({
+    readContext: options.readContext,
+    assertUsable: () => assertUsable(options.readContext(), "space.connect"),
+    clock: options.clock,
+    send: options.send,
+    onEnded: options.onSpaceEnded,
+    ...options.onVoiceRoutes ? { onVoiceRoutes: options.onVoiceRoutes } : {}
+  });
+  const store = createStoreApi({
+    fetch: options.fetch,
+    clock: options.clock,
+    gzip: options.gzip,
+    readContext,
+    readSchema: options.schema,
+    assertUsable: usable
+  });
+  const active = () => {
+    if (disposed)
+      throw sdkError("FORBIDDEN");
+    assertActive(options.readContext());
+  };
+  const shared = {
+    fetch: options.fetch,
+    clock: options.clock,
+    randomUuid: options.randomUuid,
+    readContext,
+    assertUsable: usable
+  };
+  const documents = createDocumentsApi({ ...shared, avatars: noAvatars });
+  const handlers = options.handlers ?? {};
+  const aiControls = new Map;
+  const ui = {
+    async openAiBudget() {
+      throw sdkError("RUNTIME_UNSUPPORTED", { retryable: false });
+    },
+    async openInvite(payload) {
+      usable("ui.openInvite");
+      if (!handlers.openInvite)
+        throw sdkError("INVALID_ACTION", { retryable: false });
+      await handlers.openInvite(payload);
+    },
+    async openShare(payload) {
+      usable("ui.openShare");
+      if (!handlers.openShare)
+        throw sdkError("INVALID_ACTION", { retryable: false });
+      await handlers.openShare(payload);
+    },
+    async openCredits() {
+      usable("ai.chat");
+      if (!handlers.openCredits)
+        throw sdkError("INVALID_ACTION", { retryable: false });
+      await handlers.openCredits();
+    }
+  };
+  const graphicsListeners = new Set;
+  let lastGraphics = JSON.stringify(options.readContext().graphics ?? null);
+  const graphics = {
+    get: () => readContext().graphics ?? null,
+    async save(preference) {
+      if (disposed)
+        throw sdkError("FORBIDDEN");
+      if (!handlers.saveGraphics)
+        throw sdkError("RUNTIME_UNSUPPORTED", { retryable: false });
+      lastGraphics = JSON.stringify(preference);
+      await handlers.saveGraphics(preference);
+    },
+    onChange(listener) {
+      graphicsListeners.add(listener);
+      return () => graphicsListeners.delete(listener);
+    }
+  };
+  const lobbyListeners = new Set;
+  const lobby = {
+    async command(command) {
+      if (disposed)
+        throw sdkError("FORBIDDEN");
+      usable("space.connect");
+      if (!handlers.lobby)
+        throw sdkError("RUNTIME_UNSUPPORTED", { retryable: false });
+      return lobbyStateSchema.parse(await handlers.lobby.command(lobbyCommandSchema.parse(command)));
+    },
+    onChange(listener) {
+      lobbyListeners.add(listener);
+      return () => lobbyListeners.delete(listener);
+    }
+  };
+  const voiceListeners = new Set;
+  let voiceState = VOICE_GAME_STATE_OFF;
+  const voice = {
+    get state() {
+      return voiceState;
+    },
+    onChange(listener) {
+      voiceListeners.add(listener);
+      return () => voiceListeners.delete(listener);
+    },
+    setPositions(positions) {
+      if (disposed)
+        throw sdkError("FORBIDDEN");
+      usable("space.connect");
+      handlers.voicePositions?.(voicePositionsSchema.parse(positions));
+    }
+  };
+  const ops = createGodotOps({
+    apis: {
+      graphics,
+      lobby,
+      voice,
+      documents: documents.api,
+      leaderboard: createLeaderboardApi({ ...shared, avatars: noAvatars }),
+      stats: createStatsApi({ ...shared, assertActive: active }),
+      rules: createRulesApi({ ...shared, assertActive: active }),
+      telemetry: createTelemetryApi({
+        fetch: options.fetch,
+        clock: options.clock,
+        readContext,
+        assertActive: active,
+        facts: options.telemetryFacts
+      }),
+      ai: createAiApi(shared),
+      aiActions: {
+        mount(raw) {
+          usable("ai.chat");
+          const input = aiActionMountSchema.parse(raw);
+          if (!handlers.mountAiAction)
+            throw sdkError("RUNTIME_UNSUPPORTED");
+          if (aiControls.has(input.controlId) || aiControls.size >= 16)
+            throw sdkError("INVALID_ACTION");
+          aiControls.set(input.controlId, handlers.mountAiAction(input, (event) => {
+            if (!disposed && aiControls.has(input.controlId))
+              options.send(aiActionEventSchema.parse(event)).catch((error) => console.error("godot: AI action event failed", error));
+          }));
+        },
+        update(raw) {
+          usable("ai.chat");
+          const input = aiActionMountSchema.parse(raw);
+          if (!aiControls.has(input.controlId) || !handlers.updateAiAction)
+            throw sdkError("INVALID_ACTION");
+          handlers.updateAiAction(input);
+        },
+        unmount(controlId) {
+          aiControls.get(controlId)?.();
+          aiControls.delete(controlId);
+        }
+      },
+      commerce: createCommerceApi({
+        ...shared,
+        requestOp: (payload) => {
+          if (!handlers.requestPurchase)
+            return Promise.reject(sdkError("INVALID_ACTION", { retryable: false }));
+          return handlers.requestPurchase(payload);
+        }
+      }),
+      share: createShareApi({ ...shared, encode: passthroughCapture }),
+      ui,
+      ...options.debug ? { debug: options.debug } : {},
+      ...options.regions ? { regions: options.regions } : {}
+    },
+    emit: (event) => {
+      if (disposed)
+        return;
+      options.send(event).catch((error) => console.error("godot: event transport failed", error));
+    }
+  });
+  async function handle(serialized) {
+    let request;
+    try {
+      request = JSON.parse(serialized);
+    } catch (error) {
+      console.error("godot: malformed app request", error);
+      return;
+    }
+    if (!request || typeof request !== "object")
+      return;
+    const raw = request;
+    if (!Number.isSafeInteger(raw.id) || Number(raw.id) < 1)
+      return;
+    if (disposed)
+      return;
+    try {
+      let result;
+      switch (raw.op) {
+        case "space.join":
+        case "space.send":
+        case "space.input":
+        case "space.leave": {
+          const session = raw.op === "space.join" ? raw.id : space.sessionId();
+          try {
+            await space.command(raw);
+          } catch (error) {
+            console.error("godot: space request failed", error);
+            if (!disposed)
+              await options.send({
+                type: "space",
+                event: "error",
+                session,
+                id: raw.id,
+                code: codeOf(error)
+              });
+          }
+          return;
+        }
+        case "store.get":
+          result = await store.get();
+          break;
+        case "store.set": {
+          if (!Number.isSafeInteger(raw.expectedRevision) || Number(raw.expectedRevision) < 0)
+            throw sdkError("INVALID_ACTION");
+          result = await store.set({
+            data: raw.data,
+            expectedRevision: Number(raw.expectedRevision),
+            requestId: options.randomUuid()
+          });
+          break;
+        }
+        case "identity.get": {
+          const context = options.readContext();
+          if (context.paused)
+            throw sdkError("FORBIDDEN");
+          result = { ...context.identity, capabilities: context.capabilities };
+          break;
+        }
+        default:
+          result = await ops.handle(raw);
+      }
+      if (!disposed)
+        await options.send({ type: "reply", id: raw.id, ok: true, result });
+    } catch (error) {
+      console.error("godot: app request failed", { op: raw.op, error });
+      if (!disposed)
+        await options.send({ type: "reply", id: raw.id, ok: false, code: codeOf(error) });
+    }
+  }
+  return {
+    command(serialized) {
+      const op = (() => {
+        try {
+          return JSON.parse(serialized)?.op;
+        } catch {
+          return null;
+        }
+      })();
+      if (typeof op === "string" && (op.startsWith("space.") || op.startsWith("ai.") || op.startsWith("lobby.") || op === "debug.action" || op === "debug.result"))
+        return handle(serialized);
+      const next = sequence.then(() => handle(serialized));
+      sequence = next.catch((error) => console.error("godot: response transport failed", error));
+      return next;
+    },
+    voiceChanged(state) {
+      if (disposed)
+        return;
+      voiceState = Object.freeze(voiceGameStateSchema.parse(state));
+      for (const listener of voiceListeners)
+        listener(voiceState);
+    },
+    lobbyChanged(state) {
+      if (disposed)
+        return;
+      const parsed = lobbyStateSchema.parse(state);
+      for (const listener of lobbyListeners)
+        listener(parsed);
+    },
+    contextChanged() {
+      if (disposed)
+        return Promise.resolve();
+      space.contextChanged().catch((error) => console.error("godot: space context update failed", error));
+      const context = options.readContext();
+      const nextGraphics = JSON.stringify(context.graphics ?? null);
+      if (context.graphics && nextGraphics !== lastGraphics) {
+        for (const listener of graphicsListeners)
+          listener(context.graphics);
+      }
+      lastGraphics = nextGraphics;
+      return options.send({
+        type: "context",
+        paused: context.paused,
+        executionMode: context.executionMode,
+        identity: context.identity
+      });
+    },
+    dispose() {
+      disposed = true;
+      graphicsListeners.clear();
+      lobbyListeners.clear();
+      voiceListeners.clear();
+      for (const remove of aiControls.values())
+        remove();
+      aiControls.clear();
+      ops.dispose();
+      documents.dispose();
+      space.dispose();
+    }
+  };
+}
+
+// frontend/packages/creator-kit/src/platform-debug.ts
+var HOST = "127.0.0.1";
+var MAX_REQUEST_BYTES = 2 * 1024 * 1024;
+var MAX_DECODED_BYTES = 8 * 1024 * 1024;
+var operations = new Set([
+  "identity.get",
+  "store.get",
+  "store.set",
+  "leaderboard.submit",
+  "leaderboard.list",
+  "leaderboard.aroundMe",
+  "leaderboard.me"
+]);
+var rpcs = new Set([
+  "store_get",
+  "store_set",
+  "leaderboard_submit",
+  "leaderboard_list",
+  "leaderboard_around_me",
+  "leaderboard_me"
+]);
+var capabilities = new Set([
+  "store.read",
+  "store.write",
+  "leaderboard.read",
+  "leaderboard.write"
+]);
+function parseLaunch(value) {
+  const identity = value.identity;
+  const expires = typeof value.expires_at === "string" ? Date.parse(value.expires_at) : NaN;
+  if (typeof value.launch_id !== "string" || typeof value.app_version_id !== "string" || !Number.isFinite(expires) || typeof identity?.participant_id !== "string" || typeof identity.display_name !== "string" || !Array.isArray(value.capabilities)) {
+    throw new Error("TOKOYO returned an invalid local debug session.");
+  }
+  return {
+    id: value.launch_id,
+    version: value.app_version_id,
+    expires,
+    schema: value.store_schema == null ? null : storeSchemaSchema.parse(value.store_schema),
+    identity: { displayName: identity.display_name, participantId: identity.participant_id },
+    capabilities: value.capabilities.filter((entry) => capabilities.has(entry))
+  };
+}
+async function readCommand(request) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+    const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += bytes.byteLength;
+    if (size > MAX_REQUEST_BYTES) {
+      request.resume();
+      return null;
+    }
+    chunks.push(bytes);
+  }
+  try {
+    const value = JSON.parse(Buffer.concat(chunks, size).toString("utf8"));
+    if (!value || typeof value !== "object" || Array.isArray(value))
+      return null;
+    const command = value;
+    if (typeof command.op !== "string" || !Number.isSafeInteger(command.id) || Number(command.id) < 1)
+      return null;
+    return command;
+  } catch {
+    return null;
+  }
+}
+function answer(response, status, body) {
+  response.writeHead(status, {
+    "Content-Type": "application/json",
+    "Cache-Control": "no-store"
+  });
+  response.end(JSON.stringify(body));
+}
+async function openPlatformDebug(options) {
+  const { client, appId, sessionId } = options;
+  const directory = join20(options.project, ".godot");
+  const file = join20(directory, "tokoyo-platform-debug.json");
+  const open = async (version) => {
+    try {
+      return parseLaunch(await client.call("open_local_debug", {
+        app_id: appId,
+        session_id: sessionId,
+        ...version ? { app_version_id: version } : {}
+      }));
+    } catch (error) {
+      if (error instanceof CreatorToolError && error.detail.reason === "local_debug_validated_version_required")
+        throw new Error("No validated version for this workspace. Push a build, wait for validation, and restart Platform debug.");
+      throw error;
+    }
+  };
+  let launch = await open();
+  const version = launch.version;
+  const key = randomBytes3(32).toString("hex");
+  const authorization = Buffer.from(`Bearer ${key}`);
+  const pending = new Map;
+  let nextId = 0;
+  const host = createGodotAppHost({
+    readContext: () => ({
+      executionMode: "playtest",
+      launchId: launch.id,
+      identity: launch.identity,
+      capabilities: launch.capabilities,
+      paused: false,
+      api: { url: "http://127.0.0.1", key: "", launchToken: "" }
+    }),
+    schema: () => launch.schema,
+    clock: {
+      now: () => performance.now(),
+      setTimeout: (handler, ms) => Number(delay(handler, ms)),
+      clearTimeout: (id) => clearTimeout(id)
+    },
+    gzip: {
+      maxDecodedBytes: MAX_DECODED_BYTES,
+      gzip: promisify2(gzip),
+      gunzip: (bytes) => promisify2(gunzip)(bytes, { maxOutputLength: MAX_DECODED_BYTES })
+    },
+    randomUuid: randomUUID5,
+    send: async (event) => pending.get(Number(event.id))?.(event),
+    fetch: async (url, init) => {
+      const operation = url.split("/").at(-1);
+      if (!operation || !rpcs.has(operation))
+        return Response.json({ message: "RUNTIME_UNSUPPORTED" }, { status: 400 });
+      if (typeof init.body !== "string")
+        return Response.json({ message: "INVALID_ACTION" }, { status: 400 });
+      const params = JSON.parse(init.body);
+      const invoke = () => client.call("local_debug_operation", {
+        launch_id: launch.id,
+        operation,
+        params
+      });
+      try {
+        if (Date.now() >= launch.expires)
+          launch = await open(version);
+        let result;
+        try {
+          result = await invoke();
+        } catch (error) {
+          if (!(error instanceof CreatorToolError) || error.code !== "SESSION_EXPIRED")
+            throw error;
+          launch = await open(version);
+          result = await invoke();
+        }
+        return Response.json(result.result ?? null);
+      } catch (error) {
+        if (error instanceof CreatorToolError && isErrorCode(error.code))
+          return Response.json({ message: error.code }, { status: 400 });
+        throw error;
+      }
+    }
+  });
+  async function dispatch(request, response) {
+    const header = Buffer.from(request.headers.authorization ?? "");
+    if (request.headers.origin !== undefined || request.headers.host !== `${HOST}:${port}` || header.length !== authorization.length || !timingSafeEqual2(header, authorization)) {
+      answer(response, 403, { ok: false, code: "FORBIDDEN" });
+      return;
+    }
+    if (request.method !== "POST" || request.url !== "/command") {
+      answer(response, 404, { ok: false, code: "INVALID_ACTION" });
+      return;
+    }
+    const command = await readCommand(request);
+    if (!command) {
+      answer(response, 400, { ok: false, code: "INVALID_ACTION" });
+      return;
+    }
+    if (!operations.has(String(command.op))) {
+      answer(response, 200, { ok: false, code: "RUNTIME_UNSUPPORTED" });
+      return;
+    }
+    if (pending.size >= 16) {
+      answer(response, 429, { ok: false, code: "RATE_LIMITED" });
+      return;
+    }
+    const id = ++nextId;
+    let result = { ok: false, code: "INTERNAL" };
+    pending.set(id, (value) => {
+      result = value;
+    });
+    try {
+      await host.command(JSON.stringify({ ...command, id }));
+      answer(response, 200, { ...result, id: command.id });
+    } finally {
+      pending.delete(id);
+    }
+  }
+  let port = 0;
+  let registered;
+  let closing;
+  const server = createServer4({ requestTimeout: 20000, headersTimeout: 1e4 }, (request, response) => {
+    dispatch(request, response).catch(() => {
+      console.error("TOKOYO local debug: could not handle a local request");
+      if (!response.headersSent)
+        answer(response, 500, { ok: false, code: "INTERNAL" });
+      else
+        response.end();
+    });
+  });
+  const close = () => {
+    closing ??= (async () => {
+      if (server.listening)
+        await new Promise((done) => server.close(() => done()));
+      host.dispose();
+      try {
+        if (registered && await readFile16(file, "utf8") === registered)
+          await unlink(file);
+      } catch (error) {
+        if (error.code !== "ENOENT")
+          throw error;
+      } finally {
+        try {
+          await client.call("local_debug_operation", {
+            launch_id: launch.id,
+            operation: "close",
+            params: {}
+          });
+        } catch (error) {
+          if (!(error instanceof CreatorToolError) || error.code !== "SESSION_EXPIRED")
+            console.error("TOKOYO local debug: the server session will expire automatically");
+        }
+      }
+    })();
+    return closing;
+  };
+  try {
+    await new Promise((done, fail) => {
+      server.once("error", fail);
+      server.listen(0, HOST, () => {
+        server.off("error", fail);
+        done();
+      });
+    });
+    const address = server.address();
+    if (!address || typeof address === "string")
+      throw new Error("Local debug could not bind.");
+    port = address.port;
+    await mkdir10(directory, { recursive: true });
+    if (!(await lstat6(directory)).isDirectory())
+      throw new Error("The project .godot path must be a directory without a symlink.");
+    const contents = JSON.stringify({ port, key });
+    await writeFile8(file, contents, { flag: "wx", mode: 384 });
+    registered = contents;
+    return { version, close };
+  } catch (error) {
+    await close();
+    if (error.code === "EEXIST")
+      throw new Error("Local debug is already configured. Stop the other bridge, or remove .godot/tokoyo-platform-debug.json if it was left after a crash.");
+    throw error;
+  }
+}
+
 // frontend/packages/creator-kit/src/push.ts
 var TERMINAL = new Set(["ready", "failed", "cancelled"]);
 var WAIT_MS = 3000;
@@ -50022,7 +52634,7 @@ class CommandError extends Error {
 }
 function defaultConfigDir() {
   const xdg = process.env.XDG_CONFIG_HOME;
-  return join20(xdg && xdg !== "" ? xdg : join20(homedir(), ".config"), "tokoyo");
+  return join21(xdg && xdg !== "" ? xdg : join21(homedir(), ".config"), "tokoyo");
 }
 async function readStdin() {
   const chunks = [];
@@ -50084,7 +52696,7 @@ async function runCommand(args, context) {
       case "pull":
         return await pull(context, flags);
       case "resume": {
-        const manifest = parseHandoffManifest(await readFile16(resolve4(context.cwd, flags["inputs-file"]), "utf8"));
+        const manifest = parseHandoffManifest(await readFile17(resolve4(context.cwd, flags["inputs-file"]), "utf8"));
         print(context, await resumeHandoff(manifest, {
           directory: resolve4(context.cwd, flags.directory),
           kitRoot: context.kitRoot,
@@ -50096,8 +52708,8 @@ async function runCommand(args, context) {
         return;
       }
       case "finalize-resume": {
-        const acceptance = parseAcceptance(JSON.parse(await readFile16(resolve4(context.cwd, flags["acceptance-file"]), "utf8")));
-        const current = JSON.parse(await readFile16(resolve4(context.cwd, flags["state-file"]), "utf8"));
+        const acceptance = parseAcceptance(JSON.parse(await readFile17(resolve4(context.cwd, flags["acceptance-file"]), "utf8")));
+        const current = JSON.parse(await readFile17(resolve4(context.cwd, flags["state-file"]), "utf8"));
         const directory = resolve4(context.cwd, flags.directory ?? ".");
         await finalizeHandoff(directory, acceptance, current, context.git);
         await writeAgentFiles(directory, (await readConfig(directory)).kit_root);
@@ -50111,7 +52723,7 @@ async function runCommand(args, context) {
         return;
       }
       case "recover-cancel": {
-        const recovery = JSON.parse(await readFile16(resolve4(context.cwd, flags["recovery-file"]), "utf8"));
+        const recovery = JSON.parse(await readFile17(resolve4(context.cwd, flags["recovery-file"]), "utf8"));
         const config = await recoverCancelledHandoff(resolve4(context.cwd, flags.directory ?? "."), recovery);
         print(context, { state: "cancelled", writer_epoch: config.execution?.writer_epoch });
         return;
@@ -50171,7 +52783,7 @@ async function runCommand(args, context) {
         try {
           print(context, await saveSourceCheckpoint({
             directory,
-            context: JSON.parse(await readFile16(resolve4(context.cwd, flags["context-file"]), "utf8")),
+            context: JSON.parse(await readFile17(resolve4(context.cwd, flags["context-file"]), "utf8")),
             client,
             git: context.git,
             fetch: context.fetch
@@ -50218,6 +52830,8 @@ async function runCommand(args, context) {
         return await openEditor(context, flags);
       case "editor":
         return await openGodotEditor(context, flags);
+      case "debug-platform":
+        return await debugPlatform(context);
       case "blender":
         return await openBlender(context, flags);
       case "lsp":
@@ -50244,37 +52858,37 @@ async function setup(context, flags) {
     releaseId: flags["release-id"],
     download: context.download
   });
-  print(context, { status, sdk: join20(context.kitRoot, SDK_DIR) });
+  print(context, { status, sdk: join21(context.kitRoot, SDK_DIR) });
 }
 async function kitVersion(kitRoot) {
-  const manifest = join20(kitRoot, ".claude-plugin", "plugin.json");
+  const manifest = join21(kitRoot, ".claude-plugin", "plugin.json");
   if (!existsSync11(manifest))
     throw new CommandError(`${manifest} is missing; reinstall the Creator Kit`);
-  const version = JSON.parse(await readFile16(manifest, "utf8")).version;
+  const version = JSON.parse(await readFile17(manifest, "utf8")).version;
   if (typeof version !== "string")
     throw new CommandError(`${manifest} has no version`);
   return version;
 }
 async function readConfig(workdir) {
-  return parseConfig(await readFile16(join20(workdir, CONFIG_FILE), "utf8"));
+  return parseConfig(await readFile17(join21(workdir, CONFIG_FILE), "utf8"));
 }
 async function saveConfig(workdir, config) {
-  await writeFile8(join20(workdir, CONFIG_FILE), serializeConfig(config));
+  await writeFile9(join21(workdir, CONFIG_FILE), serializeConfig(config));
 }
-var sourceOf = (workdir) => join20(workdir, WORKDIR_DIRS.source);
+var sourceOf = (workdir) => join21(workdir, WORKDIR_DIRS.source);
 var AGENTS_TITLE = agentsMd("").split(`
 `)[0];
 async function writeAgentFiles(workdir, kitRoot) {
-  const agents = join20(workdir, "AGENTS.md");
-  if (!existsSync11(agents) || (await readFile16(agents, "utf8")).startsWith(AGENTS_TITLE)) {
-    await writeFile8(agents, agentsMd(kitRoot));
+  const agents = join21(workdir, "AGENTS.md");
+  if (!existsSync11(agents) || (await readFile17(agents, "utf8")).startsWith(AGENTS_TITLE)) {
+    await writeFile9(agents, agentsMd(kitRoot));
   }
-  const claude = join20(workdir, "CLAUDE.md");
+  const claude = join21(workdir, "CLAUDE.md");
   if (!existsSync11(claude))
-    await writeFile8(claude, CLAUDE_MD);
+    await writeFile9(claude, CLAUDE_MD);
 }
 async function copyGodotSample(kitRoot, source) {
-  const sample = join20(kitRoot, SDK_DIR, "sample-godot");
+  const sample = join21(kitRoot, SDK_DIR, "sample-godot");
   const packages = await sdkPackages(kitRoot);
   const generated = new Set([".godot", "dist", "debug-dist", "outputs", "node_modules"]);
   await cp3(sample, source, {
@@ -50282,14 +52896,14 @@ async function copyGodotSample(kitRoot, source) {
     force: true,
     filter: (path) => !relative5(sample, path).split(/[\\/]/).some((part) => generated.has(part))
   });
-  const manifest = await readFile16(join20(sample, "package.json"), "utf8");
-  await writeFile8(join20(source, "package.json"), newAppPackageJson(manifest, packages, kitRoot));
+  const manifest = await readFile17(join21(sample, "package.json"), "utf8");
+  await writeFile9(join21(source, "package.json"), newAppPackageJson(manifest, packages, kitRoot));
 }
 async function sdkPackages(kitRoot) {
   const packages = new Map;
   for (const dir of await listSdkDirs(kitRoot)) {
-    const manifest = join20(kitRoot, SDK_DIR, dir, "package.json");
-    const name = existsSync11(manifest) ? JSON.parse(await readFile16(manifest, "utf8")).name : dir;
+    const manifest = join21(kitRoot, SDK_DIR, dir, "package.json");
+    const name = existsSync11(manifest) ? JSON.parse(await readFile17(manifest, "utf8")).name : dir;
     packages.set(typeof name === "string" ? name : dir, dir);
   }
   return packages;
@@ -50323,20 +52937,20 @@ async function fetchVerified(context, name, url, sha256) {
 var PLAYTEST_REPORT = "playtest-report.json";
 var PLAYTEST_DIR = "playtest";
 async function replacePlaytest(context, workdir, playtest) {
-  const input = join20(workdir, WORKDIR_DIRS.input);
-  await rm8(join20(input, PLAYTEST_REPORT), { force: true });
-  await rm8(join20(input, PLAYTEST_DIR), { recursive: true, force: true });
+  const input = join21(workdir, WORKDIR_DIRS.input);
+  await rm8(join21(input, PLAYTEST_REPORT), { force: true });
+  await rm8(join21(input, PLAYTEST_DIR), { recursive: true, force: true });
   if (playtest === null)
     return;
   const report = JSON.parse(new TextDecoder().decode(await context.download(playtest.url)));
-  await mkdir10(join20(input, PLAYTEST_DIR), { recursive: true });
+  await mkdir11(join21(input, PLAYTEST_DIR), { recursive: true });
   const names = [];
   for (const [index, shot] of playtest.screenshots.entries()) {
     const name = `${PLAYTEST_DIR}/${index + 1}.png`;
-    await writeFile8(join20(input, name), await context.download(shot));
+    await writeFile9(join21(input, name), await context.download(shot));
     names.push(name);
   }
-  await writeFile8(join20(input, PLAYTEST_REPORT), `${JSON.stringify({ ...report, screenshots: names }, null, 2)}
+  await writeFile9(join21(input, PLAYTEST_REPORT), `${JSON.stringify({ ...report, screenshots: names }, null, 2)}
 `);
 }
 var bundleDownloader = (context) => (name, url, sha256) => fetchVerified(context, name, url, sha256);
@@ -50344,7 +52958,7 @@ var NEXT_EDIT = "change source/, git commit, then kit.mjs build → kit.mjs pack
 async function clone3(context, flags) {
   const pulled = parsePulled(flags.bundles);
   const workdir = context.cwd;
-  const path = join20(workdir, CONFIG_FILE);
+  const path = join21(workdir, CONFIG_FILE);
   if (existsSync11(path)) {
     const existing = await readConfig(workdir);
     if (existing.app_id !== pulled.app_id) {
@@ -50360,7 +52974,7 @@ async function clone3(context, flags) {
   await listSdkDirs(context.kitRoot);
   context = await snapshotContext(context, workdir);
   for (const dir of Object.values(WORKDIR_DIRS))
-    await mkdir10(join20(workdir, dir), { recursive: true });
+    await mkdir11(join21(workdir, dir), { recursive: true });
   const branch = threadBranch(pulled.thread_ref);
   await gitOk(context.git, workdir, ["init", "-q", "-b", branch, source]);
   await gitOk(context.git, source, ["lfs", "install", "--local"]);
@@ -50464,30 +53078,30 @@ async function fetchReview(context, flags) {
 }
 var BUILD_INPUTS = "build-inputs.json";
 async function sdkBuildIdentity(context) {
-  const path = join20(context.kitRoot, SDK_DIR, SDK_SHA_FILE);
+  const path = join21(context.kitRoot, SDK_DIR, SDK_SHA_FILE);
   if (!existsSync11(path))
     throw new CommandError("SDK identity missing; kit.mjs setup first");
-  const hash = (await readFile16(path, "utf8")).trim();
+  const hash = (await readFile17(path, "utf8")).trim();
   if (!/^[a-f0-9]{64}$/.test(hash))
     throw new CommandError("SDK identity invalid; kit.mjs setup again");
-  const releasePath = join20(context.kitRoot, SDK_DIR, SDK_RELEASE_FILE);
+  const releasePath = join21(context.kitRoot, SDK_DIR, SDK_RELEASE_FILE);
   if (!existsSync11(releasePath))
     throw new CommandError("SDK release identity missing; run setup --release-id <release_id> from get_sdk");
-  const releaseId = (await readFile16(releasePath, "utf8")).trim();
+  const releaseId = (await readFile17(releasePath, "utf8")).trim();
   if (!SDK_RELEASE_PATTERN.test(releaseId))
     throw new CommandError("SDK release identity invalid; run setup again");
   return { sdk_archive_hash: hash, sdk_release_id: releaseId.toLowerCase() };
 }
 async function build(context) {
   const workdir = await findWorkdir(context.cwd);
-  const receipt = join20(workdir, WORKDIR_DIRS.outputs, BUILD_INPUTS);
+  const receipt = join21(workdir, WORKDIR_DIRS.outputs, BUILD_INPUTS);
   await rm8(receipt, { force: true });
   const identity = await sdkBuildIdentity(context);
-  const result = await context.kitBuild(sourceOf(workdir), join20(context.kitRoot, SDK_DIR, "app-sdk"));
+  const result = await context.kitBuild(sourceOf(workdir), join21(context.kitRoot, SDK_DIR, "app-sdk"));
   if (JSON.stringify(identity) !== JSON.stringify(await sdkBuildIdentity(context)))
     throw new CommandError("SDK changed during build; rebuild");
-  await mkdir10(dirname8(receipt), { recursive: true });
-  await writeFile8(receipt, JSON.stringify(identity));
+  await mkdir11(dirname8(receipt), { recursive: true });
+  await writeFile9(receipt, JSON.stringify(identity));
   print(context, { dist: result.dist, artifact_hash: result.artifactHash, next: "kit.mjs pack" });
 }
 var OUTPUT_FILES = {
@@ -50530,24 +53144,24 @@ async function pack(context) {
     throw new CommandError("no new commits since the head kit.mjs pull took (base_commit_oid); git commit first");
   }
   await assertShippableTree(context.git, source, tip);
-  const outputs = join20(workdir, WORKDIR_DIRS.outputs);
+  const outputs = join21(workdir, WORKDIR_DIRS.outputs);
   await workspaceSubdirectory(workdir, WORKDIR_DIRS.outputs);
-  const reportPath = join20(outputs, "build-report.json");
+  const reportPath = join21(outputs, "build-report.json");
   if (!existsSync11(reportPath)) {
     throw new CommandError("outputs/build-report.json is missing; write it first (instructions.md §2)");
   }
   const identity = await sdkBuildIdentity(context);
-  const inputsPath = join20(workdir, WORKDIR_DIRS.outputs, BUILD_INPUTS);
+  const inputsPath = join21(workdir, WORKDIR_DIRS.outputs, BUILD_INPUTS);
   if (!existsSync11(inputsPath))
     throw new CommandError("Build SDK identity missing; kit.mjs build first");
-  const inputs = JSON.parse(await readFile16(inputsPath, "utf8"));
+  const inputs = JSON.parse(await readFile17(inputsPath, "utf8"));
   if (inputs.sdk_archive_hash !== identity.sdk_archive_hash || inputs.sdk_release_id !== identity.sdk_release_id)
     throw new CommandError("SDK changed after build; rebuild before pack");
-  const dist = join20(source, "dist");
+  const dist = join21(source, "dist");
   if (!existsSync11(dist))
     throw new CommandError("source/dist is missing; kit.mjs build first");
-  await mkdir10(outputs, { recursive: true });
-  const bundlePath = join20(outputs, "source.bundle");
+  await mkdir11(outputs, { recursive: true });
+  const bundlePath = join21(outputs, "source.bundle");
   await rm8(bundlePath, { force: true });
   await gitOk(context.git, source, [
     "bundle",
@@ -50558,21 +53172,21 @@ async function pack(context) {
     ...base === null ? [] : [`^${base}`]
   ]);
   const distArchive = buildDistArchive(await collectFiles(dist));
-  await rm8(join20(outputs, "dist.tar.gz"), { force: true });
-  await writeFile8(join20(outputs, "dist.tar.gz"), distArchive);
-  const debugDist = join20(source, "debug-dist");
+  await rm8(join21(outputs, "dist.tar.gz"), { force: true });
+  await writeFile9(join21(outputs, "dist.tar.gz"), distArchive);
+  const debugDist = join21(source, "debug-dist");
   let developmentFiles = {};
   if (existsSync11(debugDist)) {
     const archive = buildDevelopmentArchive(await collectFiles(debugDist));
-    await rm8(join20(outputs, "debug-dist.tar.gz"), { force: true });
-    await writeFile8(join20(outputs, "debug-dist.tar.gz"), archive);
+    await rm8(join21(outputs, "debug-dist.tar.gz"), { force: true });
+    await writeFile9(join21(outputs, "debug-dist.tar.gz"), archive);
     developmentFiles = { "debug-dist.tar.gz": describeFile(archive) };
   } else
-    await rm8(join20(outputs, "debug-dist.tar.gz"), { force: true });
+    await rm8(join21(outputs, "debug-dist.tar.gz"), { force: true });
   print(context, {
     files: {
       ...developmentFiles,
-      "source.bundle": describeFile(new Uint8Array(await readFile16(bundlePath))),
+      "source.bundle": describeFile(new Uint8Array(await readFile17(bundlePath))),
       "dist.tar.gz": describeFile(distArchive),
       "build-report.json": describeFile(new Uint8Array(await readWorkspaceFile(workdir, WORKDIR_DIRS.outputs, "build-report.json", 1024 * 1024)))
     },
@@ -50587,16 +53201,16 @@ async function pack(context) {
 }
 async function check(context) {
   const workdir = await findWorkdir(context.cwd);
-  const path = join20(workdir, WORKDIR_DIRS.outputs, "dist.tar.gz");
+  const path = join21(workdir, WORKDIR_DIRS.outputs, "dist.tar.gz");
   if (!existsSync11(path))
     throw new CheckFailed("outputs/dist.tar.gz is missing; run kit.mjs pack first");
-  const result = await checkDist(new Uint8Array(await readFile16(path)));
+  const result = await checkDist(new Uint8Array(await readFile17(path)));
   if (!result.passed)
     throw new CheckFailed(result.summary);
   context.stdout(result.summary);
-  const development = join20(workdir, WORKDIR_DIRS.outputs, "debug-dist.tar.gz");
+  const development = join21(workdir, WORKDIR_DIRS.outputs, "debug-dist.tar.gz");
   if (existsSync11(development)) {
-    const checked = await checkDist(new Uint8Array(await readFile16(development)), "debug");
+    const checked = await checkDist(new Uint8Array(await readFile17(development)), "debug");
     if (!checked.passed)
       throw new CheckFailed(checked.summary);
     context.stdout(checked.summary);
@@ -50623,7 +53237,7 @@ async function uploadOutputs(context, flags) {
   }
   const outputFiles = {
     ...OUTPUT_FILES,
-    ...existsSync11(join20(workdir, WORKDIR_DIRS.outputs, "debug-dist.tar.gz")) ? { "debug-dist.tar.gz": "application/gzip" } : {}
+    ...existsSync11(join21(workdir, WORKDIR_DIRS.outputs, "debug-dist.tar.gz")) ? { "debug-dist.tar.gz": "application/gzip" } : {}
   };
   if ("debug-dist.tar.gz" in outputFiles && typeof urls["debug-dist.tar.gz"] !== "string")
     throw new CommandError("--urls has no URL for debug-dist.tar.gz");
@@ -50680,7 +53294,7 @@ async function pushCommand(context, flags) {
   if (policy !== undefined && !/^\d+$/.test(policy))
     throw new CommandError("--policy-revision must be a non-negative integer");
   const timeout = timeoutMs(flags);
-  const requestKey = flags["request-key"] ?? randomUUID5();
+  const requestKey = flags["request-key"] ?? randomUUID6();
   const client = creatorClient(context, config.mcp_url);
   const steps = {
     build: (inner) => build(inner),
@@ -50743,10 +53357,10 @@ async function link(context) {
   for (const path of tracked.split("\x00")) {
     if (!(path === "package.json" || path.endsWith("/package.json")))
       continue;
-    const file = join20(source, ...path.split("/"));
+    const file = join21(source, ...path.split("/"));
     if (!existsSync11(file))
       continue;
-    await writeFile8(file, localizeSdkRefs(await readFile16(file, "utf8"), context.kitRoot, sdkDirs));
+    await writeFile9(file, localizeSdkRefs(await readFile17(file, "utf8"), context.kitRoot, sdkDirs));
     if (await gitTest(context.git, source, ["diff", "--quiet", "--", path])) {
       await gitOk(context.git, source, ["add", "--", path]);
     }
@@ -50802,9 +53416,9 @@ async function addAsset(context, flags) {
   }
   const workdir = await findWorkdir(context.cwd);
   const bytes = await fetchVerified(context, path, flags.url, flags.sha256);
-  const target = join20(sourceOf(workdir), ...segments);
-  await mkdir10(dirname8(target), { recursive: true });
-  await writeFile8(target, bytes);
+  const target = join21(sourceOf(workdir), ...segments);
+  await mkdir11(dirname8(target), { recursive: true });
+  await writeFile9(target, bytes);
   print(context, {
     path,
     ...describeFile(bytes),
@@ -50852,7 +53466,7 @@ async function openGodotEditor(context, flags) {
   if (flags.scene !== undefined) {
     if (!/\.(tscn|scn)$/i.test(flags.scene))
       throw new CommandError(`not a scene (.tscn / .scn): ${flags.scene}`);
-    const value = flags.scene.startsWith("res://") ? join20(project, flags.scene.slice("res://".length)) : flags.scene;
+    const value = flags.scene.startsWith("res://") ? join21(project, flags.scene.slice("res://".length)) : flags.scene;
     scene = `res://${(await fileInside(context, project, value, "scene")).within}`;
   }
   const binary = await pinnedGodot(context);
@@ -50862,8 +53476,46 @@ async function openGodotEditor(context, flags) {
     binary,
     project,
     ...scene ? { scene } : {},
-    next: "F5 runs the game locally (saves stay on this computer; Platform features are unavailable). Do not save in the Editor while the agent edits source/."
+    next: "F5 runs the game with local saves. Start debug-platform separately to use TOKOYO preview data. Do not save in the Editor while the agent edits source/."
   });
+}
+async function debugPlatform(context) {
+  const directory = await findWorkdir(context.cwd);
+  const config = await readConfig(directory);
+  const project = godotProjectOf(directory);
+  const runtime = await readFile17(join21(project, "tokoyo_local.gd"), "utf8");
+  if (!runtime.includes("tokoyo-platform-debug.json")) {
+    throw new CommandError("This game needs the SDK version with the local Platform debug adapter.");
+  }
+  const client = creatorClient(context, config.mcp_url);
+  try {
+    const bridge = await openPlatformDebug({
+      project,
+      appId: config.app_id,
+      sessionId: config.session_id,
+      client
+    });
+    try {
+      await new Promise((done) => {
+        const stop = () => {
+          process.off("SIGINT", stop);
+          process.off("SIGTERM", stop);
+          done();
+        };
+        process.once("SIGINT", stop);
+        process.once("SIGTERM", stop);
+        print(context, {
+          appVersionId: bridge.version,
+          data: "TOKOYO preview data",
+          next: "Keep this terminal open, then run F5 in the Godot Editor. Ctrl+C ends the connection."
+        });
+      });
+    } finally {
+      await bridge.close();
+    }
+  } finally {
+    await client.close();
+  }
 }
 async function openBlender(context, flags) {
   if (flags.script === undefined === (flags.model === undefined))
@@ -50876,9 +53528,9 @@ async function openBlender(context, flags) {
     if (!flags.script.endsWith(".py"))
       throw new CommandError(`not a bpy script (.py): ${flags.script}`);
     script = await fileInside(context, source, flags.script, "script");
-    const finished = handFinishedTarget(await readFile16(script.path, "utf8"));
+    const finished = handFinishedTarget(await readFile17(script.path, "utf8"));
     if (finished !== null) {
-      model = await fileInside(context, source, join20(source, finished), "hand-finished GLB");
+      model = await fileInside(context, source, join21(source, finished), "hand-finished GLB");
       handFinishedBy = script.within;
       script = null;
     }
@@ -50892,7 +53544,7 @@ async function openBlender(context, flags) {
   let models;
   let viewed = null;
   if (script) {
-    const out = await mkdtemp2(join20(tmpdir3(), "tokoyo-blender-view-"));
+    const out = await mkdtemp2(join21(tmpdir3(), "tokoyo-blender-view-"));
     const ran = await context.blender.run(binary, blenderScriptArgs(script.path), { OUT: out });
     if (ran.code !== 0)
       throw new CommandError(`${script.within} failed in Blender (exit ${ran.code}):
@@ -50902,7 +53554,7 @@ ${ran.output.trim().split(`
     const written = (await readdir5(out, { recursive: true })).filter((name) => /\.(glb|gltf)$/i.test(name)).map((name) => name.split("\\").join("/")).sort();
     if (written.length === 0)
       throw new CommandError(`${script.within} wrote no GLB to $OUT (${out}); nothing to open`);
-    models = written.map((name) => join20(out, name));
+    models = written.map((name) => join21(out, name));
     viewed = { view_output: out, models: written };
   } else {
     models = [model.path];
@@ -50918,10 +53570,10 @@ ${ran.output.trim().split(`
   });
 }
 async function editorAnnouncement(project) {
-  const path = join20(project, EDITOR_ANNOUNCEMENT);
+  const path = join21(project, EDITOR_ANNOUNCEMENT);
   if (!existsSync11(path))
     return null;
-  const value = JSON.parse(await readFile16(path, "utf8"));
+  const value = JSON.parse(await readFile17(path, "utf8"));
   if (!Number.isInteger(value.port) || typeof value.token !== "string")
     return null;
   return { port: value.port, token: value.token };
@@ -50960,7 +53612,7 @@ async function editorSyncHook(context) {
     const workdir = locateWorkdir(request.start);
     if (workdir === null)
       return;
-    const project = join20(workdir, WORKDIR_DIRS.source, "godot");
+    const project = join21(workdir, WORKDIR_DIRS.source, "godot");
     const editor = await editorAnnouncement(project);
     if (editor === null)
       return;
