@@ -52287,6 +52287,7 @@ function createGodotAppHost(options) {
 var HOST = "127.0.0.1";
 var MAX_REQUEST_BYTES = 2 * 1024 * 1024;
 var MAX_DECODED_BYTES = 8 * 1024 * 1024;
+var UUID3 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var operations = new Set([
   "identity.get",
   "store.get",
@@ -52294,7 +52295,20 @@ var operations = new Set([
   "leaderboard.submit",
   "leaderboard.list",
   "leaderboard.aroundMe",
-  "leaderboard.me"
+  "leaderboard.me",
+  "documents.create",
+  "documents.joinOpen",
+  "documents.get",
+  "documents.list",
+  "documents.update",
+  "documents.finish",
+  "documents.leave",
+  "documents.launchRecordId",
+  "documents.pollLocal",
+  "stats.read",
+  "stats.write",
+  "rules.read",
+  "rules.apply"
 ]);
 var rpcs = new Set([
   "store_get",
@@ -52302,13 +52316,27 @@ var rpcs = new Set([
   "leaderboard_submit",
   "leaderboard_list",
   "leaderboard_around_me",
-  "leaderboard_me"
+  "leaderboard_me",
+  "document_create",
+  "document_join_open",
+  "document_get",
+  "document_list",
+  "document_update",
+  "document_finish",
+  "document_leave",
+  "document_revision",
+  "stats_read",
+  "stats_write",
+  "rules_read",
+  "rules_apply"
 ]);
 var capabilities = new Set([
   "store.read",
   "store.write",
   "leaderboard.read",
-  "leaderboard.write"
+  "leaderboard.write",
+  "documents.read",
+  "documents.write"
 ]);
 function parseLaunch(value) {
   const identity = value.identity;
@@ -52375,6 +52403,41 @@ async function openPlatformDebug(options) {
   };
   let launch = await open();
   const version = launch.version;
+  let renewal;
+  const renew = async (previousId) => {
+    if (launch.id !== previousId)
+      return;
+    renewal ??= open(version).then((next) => {
+      launch = next;
+    }).finally(() => {
+      renewal = undefined;
+    });
+    await renewal;
+  };
+  const rpc = async (operation, params) => {
+    if (!rpcs.has(operation))
+      return Response.json({ message: "RUNTIME_UNSUPPORTED" }, { status: 400 });
+    const invoke = () => client.call("local_debug_operation", { launch_id: launch.id, operation, params });
+    try {
+      if (Date.now() >= launch.expires)
+        await renew(launch.id);
+      const previousId = launch.id;
+      let reply;
+      try {
+        reply = await invoke();
+      } catch (error) {
+        if (!(error instanceof CreatorToolError) || error.code !== "SESSION_EXPIRED")
+          throw error;
+        await renew(previousId);
+        reply = await invoke();
+      }
+      return Response.json(reply.result ?? null);
+    } catch (error) {
+      if (error instanceof CreatorToolError && isErrorCode(error.code))
+        return Response.json({ message: error.code }, { status: 400 });
+      throw error;
+    }
+  };
   const key = randomBytes3(32).toString("hex");
   const authorization = Buffer.from(`Bearer ${key}`);
   const pending = new Map;
@@ -52402,35 +52465,9 @@ async function openPlatformDebug(options) {
     randomUuid: randomUUID5,
     send: async (event) => pending.get(Number(event.id))?.(event),
     fetch: async (url, init) => {
-      const operation = url.split("/").at(-1);
-      if (!operation || !rpcs.has(operation))
-        return Response.json({ message: "RUNTIME_UNSUPPORTED" }, { status: 400 });
       if (typeof init.body !== "string")
         return Response.json({ message: "INVALID_ACTION" }, { status: 400 });
-      const params = JSON.parse(init.body);
-      const invoke = () => client.call("local_debug_operation", {
-        launch_id: launch.id,
-        operation,
-        params
-      });
-      try {
-        if (Date.now() >= launch.expires)
-          launch = await open(version);
-        let result;
-        try {
-          result = await invoke();
-        } catch (error) {
-          if (!(error instanceof CreatorToolError) || error.code !== "SESSION_EXPIRED")
-            throw error;
-          launch = await open(version);
-          result = await invoke();
-        }
-        return Response.json(result.result ?? null);
-      } catch (error) {
-        if (error instanceof CreatorToolError && isErrorCode(error.code))
-          return Response.json({ message: error.code }, { status: 400 });
-        throw error;
-      }
+      return rpc(url.split("/").at(-1) ?? "", JSON.parse(init.body));
     }
   });
   async function dispatch(request, response) {
@@ -52462,7 +52499,18 @@ async function openPlatformDebug(options) {
       result = value;
     });
     try {
-      await host.command(JSON.stringify({ ...command, id }));
+      if (command.op === "documents.pollLocal") {
+        const ids = command.recordIds;
+        if (!Array.isArray(ids) || ids.length > DOCUMENT_REVISION_POLL_MAX || ids.some((recordId) => typeof recordId !== "string" || !UUID3.test(recordId))) {
+          result = { ok: false, code: "INVALID_ACTION" };
+        } else {
+          const reply = await rpc("document_revision", { p_record_ids: ids });
+          const value = await reply.json();
+          result = reply.ok ? { ok: true, result: value } : { ok: false, code: value?.message ?? "INTERNAL" };
+        }
+      } else {
+        await host.command(JSON.stringify({ ...command, id }));
+      }
       answer(response, 200, { ...result, id: command.id });
     } finally {
       pending.delete(id);
