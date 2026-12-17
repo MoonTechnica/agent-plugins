@@ -36,6 +36,7 @@ only use what is there. A result left in this folder does not exist for the pers
 
 - **Put every result into Opusia in the turn you make it, drafts and trials included.** Text (script, storyboard, timeline HTML, comic name) goes through its tool (`put_document`, `put_composition_bundle`, the comic tools). Images, video, audio, GLBs and exports go through `create_upload_ticket` → PUT → `register_upload` (`complete_local_generation` for an image you drew).
 - **Uploading is half of it: place it where it belongs.** Pass `source_asset_id` when it came from an existing asset and `folder` for its place in the library, then confirm it on its slot, board, scene or canvas, or put it on its timeline clip. `../director/references/delivery.md` §0.5 lists the place for each kind of result.
+- **The deliverable is the Opusia timeline.** Local tools work on one asset at a time; assemble the cut only with the timeline tools. Never join or export the finished video outside Opusia (no ffmpeg concat into a final MP4, no `npx hyperframes render`): the only export is `render_composition`.
 - **Before you end a turn, take stock of this folder.** List the files you created or changed in this session. Each one is either registered and placed (say its asset id and where it opens in Opusia) or a throwaway intermediate you name as discarded. Never report work as done while a result exists only here, and never hand over a local path as the deliverable.
 
 ## Build the work in Studio as you go
@@ -73,8 +74,7 @@ only use what is there. A result left in this folder does not exist for the pers
   goes into this conversation in Opusia. Tell the person the returned `url`; it opens this conversation in Opusia.
   Do not fetch a signed asset URL or download the file just to show it. Without `session_id`, `share_asset` is refused.
 - After each scene or meaningful edit, save it in Opusia. Save captions, titles, audio and transitions as editable
-  HyperFrames layers. Read the current `head_seq` before replacing a bundle and preserve team edits. For local MP4
-  outputs, upload and `register_upload` them, then place the registered asset on the canvas and its intended clip.
+  HyperFrames layers. Read the current `head_seq` before replacing a bundle and preserve team edits.
 - On an export request, check the saved composition with HyperFrames, `record_check` for the same `head_seq`, and call
   `render_composition` with `session_id` and `executor: "desktop"` in local Codex. Use the same executor for
   `render_scene_motion`. If a queued export is unclaimed, ask the person to open the Opusia desktop app on the same Opusia account.

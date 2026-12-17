@@ -6,6 +6,10 @@
 Opusia プラグイン**のセッションで適用する。
 
 脚本・字コンテ・素材・採用状態・タイムラインは、どのセッションでも Opusia MCP で管理する。
+**成果物は Opusia のタイムライン**で、手元のファイルではない。本編の組み立ては MCP の
+タイムラインの道具だけで行い、書き出しは `render_composition` だけを使う。手元で最終の映像を
+繋いだり書き出したりしない（ffmpeg で本編を結合する・`npx hyperframes render`・手元の MP4 を
+渡して終える、はどれも禁止）。手元の加工は素材 1 つずつに限り、結果は登録してタイムラインへ置く。
 外部で作成済みの素材の取り込みと、FFmpeg などによる素材加工も各セッションから行える。
 既存素材は `get_asset_preview(asset_id).url`（署名 URL、1 時間）で取得する。
 
@@ -27,14 +31,14 @@ Opusia プラグイン**のセッションで適用する。
 
 ## 手元でやるもの（例）
 
-結合・音の差し替え・変換・整音は `python3 <SKILL_DIR>/scripts/media.py <concat|remux|convert|loudnorm>`
+素材の結合・音の差し替え・変換・整音は `python3 <SKILL_DIR>/scripts/media.py <concat|remux|convert|loudnorm>`
 （ffmpeg の引数を毎回組み立てない。`--dry-run` でコマンドだけ出る。ffmpeg が無ければ終了コード 3）。
 `media.py probe` / `md5` は手元のファイルの確認用（上げた素材の実測は `get_asset` の `qc`）。
 
 | 仕事 | やり方 | 戻し方 |
 |---|---|---|
 | 動画から**音だけ**取る / 音を差し替える | `ffmpeg -i v.mp4 -vn …` / `-i v.mp4 -i a.wav -map 0:v -map 1:a` | 同上（`params.type` は `extract` / `remux`） |
-| **結合**（カットを繋ぐ・曲を繋ぐ） | `ffmpeg -f concat -safe 0 -i list.txt -c copy out` | `source_asset_id` は主素材、`params.sources` に残り |
+| **素材の結合**（1 素材として扱う曲・環境音を繋ぐ。**本編のカットを繋ぐのはタイムライン**） | `ffmpeg -f concat -safe 0 -i list.txt -c copy out` | `source_asset_id` は主素材、`params.sources` に残り |
 | **変換**（m4a → wav、mov → mp4、png → jpg、解像度・fps） | `ffmpeg -i in … out` / `magick in -resize … out` | `params.type: "convert"` |
 | 音の**整音**（音量正規化・フェード・無音のトリム） | `ffmpeg -af loudnorm` / `afade` / `silenceremove` | `params.type: "audio_edit"` |
 | 画像の**切り抜き・リサイズ・合成・透過** | `magick in -crop … out` / `-composite` | `params.type: "crop"` / `"composite"` |
@@ -54,6 +58,7 @@ Opusia プラグイン**のセッションで適用する。
 - **元の素材から作ったら `source_asset_id` を渡す**（盤面で線が繋がる。渡さないと孤児になる）
 - `name` は人が一覧で見る名前（`<元の名前> (00:07.4-00:22.2)` のように何をしたかが分かる形）
 - 戻ってきた素材の尺・黒・無音が狙いどおりか `get_asset`（`qc`）で確かめてから使う
+- 確かめたら**すぐタイムラインへ置く**（`place_asset_clip` / 変数の束縛）。登録だけで止めない
 
 ## サーバーに任せるもの（手元に落とさない）
 

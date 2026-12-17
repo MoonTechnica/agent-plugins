@@ -119,7 +119,7 @@ Managed Agent・デスクトップの ACP・Opusia プラグインのどのセ�
 | --- | --- | --- |
 | 編集できるモーション・撮影処理 | 既存の使用箇所と版を確認してシーンを保存する。必要なら `place_previz_clip` で対象タイムラインへ置く | `get_previz_scene` で最新版、`list_previz_scene_uses` で使用箇所、`get_composition_bundle` で実際のモーション参照・開始秒を確認する |
 | 画像・音声・動画・GLBなどの素材 | Opusiaで生成した素材は返ったIDを使う。手元で作った対応形式は `create_upload_ticket` → 署名URLへのPUT → `register_upload` で登録する。同じアップロードの登録を再試行する場合は同じ `storage_path` を使う。元の素材を加工したなら `source_asset_id` を添える | `get_asset` で素材IDと対象プロジェクトを照合し、`get_asset_preview` で利用できることを確認する。採用素材は指定されたキャンバス・クリップに結ぶ |
-| 書き出したMP4などの完成ファイル | 保存済み `head_seq` に対する `record_check` を確認し、`render_composition` で対象の版を書き出す。外部ツールで書き出した対応形式は素材と同じ登録経路へ戻す | `get_render_status` の `status="succeeded"` と `output_asset_id` の両方を確認し、そのIDで `get_asset` と `get_asset_preview` を読む。出来上がった素材の再アップロードは不要 |
+| 書き出したMP4などの完成ファイル | 保存済み `head_seq` に対する `record_check` を確認し、`render_composition` で対象の版を書き出す。完成ファイルを手元で繋いだり書き出したりしない | `get_render_status` の `status="succeeded"` と `output_asset_id` の両方を確認し、そのIDで `get_asset` と `get_asset_preview` を読む。出来上がった素材の再アップロードは不要 |
 
 依頼が編集済みのモーションと完成ファイルの両方を含む場合は、両方を照合する。書き出しが承認待ち、失敗、取り込み未完了のときは、その状態と既に保存した成果物の場所を伝える。検品が別途必要なら登録済みと検品済みを分けて報告する。対応外の書き出し形式は別のMIME型で登録せず、保存済みの本編と実際に渡せる成果物を案内する。
 

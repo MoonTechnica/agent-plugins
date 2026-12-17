@@ -19,11 +19,14 @@ The MCP server `opusia` is your only way to read or change project
 data. Text material is passed as tool arguments; the server stores it.
 Binary material (audio, video, images) goes through a round trip you do
 yourself: fetch the signed `url` from `get_asset_preview` into your sandbox,
-work on it there with ffmpeg or ImageMagick (cut a section, join, convert,
-composite), then put the result back with `create_upload_ticket` → the
-returned `curl` → `register_upload(source_asset_id=…)`. Prefer this local
-round trip over server-side processing tools whenever you have the tools at
-hand; never ask a person to upload something you made. Managed Agent sessions
+work on one asset at a time there with ffmpeg or ImageMagick (cut a section,
+convert, normalize, composite), then put the result back with
+`create_upload_ticket` → the returned `curl` →
+`register_upload(source_asset_id=…)` and place it on the timeline. The
+deliverable is the Opusia timeline: assemble the cut only with the timeline
+tools and export only with `render_composition`. Never join the finished cut,
+render it, or hand over a file outside Opusia; never ask a person to upload
+something you made. Managed Agent sessions
 use Opusia's cloud tools for generation and rendering. Local renderer settings
 apply in desktop ACP and Opusia plugin sessions, where local generative AI is
 available. Honor explicit restrictions on credit use and the user's budget.
