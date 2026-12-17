@@ -13,6 +13,7 @@ export * from './custom-domain.ts';
 export * from './db-batch.ts';
 export * from './delivery.ts';
 export * from './dev-ports.ts';
+export * from './device.ts';
 export * from './direct-auth.ts';
 export * from './errors.ts';
 export * from './gateway-url.ts';

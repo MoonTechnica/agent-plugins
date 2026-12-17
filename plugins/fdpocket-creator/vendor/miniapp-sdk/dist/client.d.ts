@@ -5,6 +5,7 @@ import { type Agent } from './agent/client.ts';
 import { type Ai } from './ai/client.ts';
 import { type Connections } from './connections/client.ts';
 import type { DbClient } from './db/types.ts';
+import { type Device } from './device/client.ts';
 import { type Notifications } from './notifications/client.ts';
 import { type Profile } from './profile/client.ts';
 import { type Python } from './python/client.ts';
@@ -93,6 +94,11 @@ export interface ProjectClient<S extends SchemaDef = SchemaDef> {
      * バックグラウンドは `start` + `watch`（Realtime の `agent` channel）
      */
     readonly agent: Agent;
+    /**
+     * スリープ中も続く端末の機能（位置の記録・録音・ファイルの送信・音声の再生）。FDPocket のスマホアプリで
+     * 開いたときだけ使える（`features()` で確かめる。device-background.md §2）
+     */
+    readonly device: Device;
     /** Gateway の URL（`./react` が ZenStack のフックの endpoint に使う） */
     readonly gateway: string;
     /** 認証付きの fetch（ZenStack の TanStack Query フックの `fetch` に渡す）。失敗は `SdkError` を投げる */

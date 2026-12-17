@@ -8,6 +8,7 @@ export { type Auth, type ClientOptions, createClient, type HostWindow, type Proj
 export type { Connections } from './connections/client.ts';
 export { type AppDbClient, DB_OPERATIONS, type DbBatchOperation, type DbBatchResults, type DbClient, type DbOperation, type ModelCapabilities, } from './db/types.ts';
 export { type Desktop, DesktopError, type DesktopErrorCode, type DesktopPermission, type DesktopPermissionState, type DesktopPermissions, type DirEntry, desktop, type ExecOptions, type ExecResult, type TrayMenuItem, type TrayOptions, } from './desktop/client.ts';
+export type { Device, DeviceAudio, DeviceAudioStatus, DeviceAudioTrack, DeviceFeature, DeviceLocation, DeviceLocationStatus, DeviceRecording, DeviceRecordingStatus, DeviceStorageTarget, DeviceUpload, DeviceUploadedFile, DeviceUploads, } from './device/client.ts';
 export { SdkError } from './errors.ts';
 export type { Notifications } from './notifications/client.ts';
 export type { Profile } from './profile/client.ts';

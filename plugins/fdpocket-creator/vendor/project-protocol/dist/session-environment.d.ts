@@ -59,8 +59,8 @@ export declare const sessionEnvironmentViewSchema: z.ZodObject<{
         }>>;
         desiredReason: z.ZodNullable<z.ZodEnum<{
             user: "user";
-            capacity: "capacity";
             idle: "idle";
+            capacity: "capacity";
             retention: "retention";
         }>>;
         status: z.ZodNullable<z.ZodEnum<{
@@ -240,9 +240,9 @@ export declare const sessionEnvironmentViewSchema: z.ZodObject<{
             resetFrame: z.ZodBoolean;
             reconciliation: z.ZodNullable<z.ZodEnum<{
                 failed: "failed";
+                paused: "paused";
                 capacity: "capacity";
                 retrying: "retrying";
-                paused: "paused";
                 waiting: "waiting";
             }>>;
         }, z.core.$strip>>;

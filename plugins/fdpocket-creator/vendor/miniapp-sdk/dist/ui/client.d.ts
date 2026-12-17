@@ -40,7 +40,9 @@ export interface UiBridge {
     readonly ui: Ui;
     /** Host への op（`ui` 以外の名前空間が使う。`client.safety.report` など）。reply の `result` を返す */
     request(op: BridgeOpName, payload?: unknown): Promise<unknown>;
-    attach(port: MessagePort, safeArea: SafeAreaInsets, locale: string, colorScheme?: string | undefined): void;
+    attach(port: MessagePort, safeArea: SafeAreaInsets, locale: string, colorScheme?: string | undefined, device?: readonly string[] | undefined): void;
+    /** Host が `context.device` で渡した機能の名前（そのまま。未接続・渡さない Host では空） */
+    deviceFeatures(): readonly string[];
     setSafeArea(insets: SafeAreaInsets): void;
     setColorScheme(scheme: string): void;
     /** port に届いたメッセージのうち reply を受ける。reply だったら true */

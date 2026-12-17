@@ -14782,6 +14782,11 @@ function isAppPath(path) {
 function hasControlCharacter(value) {
   return Array.from(value).some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127);
 }
+var appPathSchema;
+var init_app_path = __esm(() => {
+  init_zod();
+  appPathSchema = exports_external.string().max(2048).refine(isAppPath);
+});
 
 // frontend/packages/project-protocol/src/connections.ts
 var CONNECTION_SERVICES, CONNECTION_SERVICE_IDS, connectionServiceSchema, CONNECTION_READ_TOOL = "fdpocket-read", connectionToolsSchema, connectionCapabilitiesSchema, connectionRequestSchema, connectionRequestResultSchema, connectionPermissionRequestResultSchema, connectionGrantResult, connectionCallSchema, connectionCallResult, connectionScopeSchema, connectionAuthorizationSchema;
@@ -16682,6 +16687,7 @@ var PROJECT_MANIFEST_VERSION = 1, APP_SLUG_SHAPE = "[a-z][a-z0-9]*(?:-[a-z0-9]+)
 }), notificationTemplateSchema, NOTIFICATION_TRIGGER_OPS, TRIGGER_FIELD_PATTERN, TRIGGER_VALUE_PATTERN, triggerField, notificationTriggerSchema, notificationsSchema, SENSITIVE_NAME_PATTERN, placeholdersOf = (text) => [...(text ?? "").matchAll(PLACEHOLDER_PATTERN)].map((m2) => m2[1]), AI_INSTRUCTIONS_KEY_PATTERN, AI_SCHEMA_KEY_PATTERN, AI_PROMPTS_PER_KIND_MAX = 8, AI_PROMPT_MAX_BYTES = 8192, AI_MAX_OUTPUT_TOKENS_DEFAULT = 16384, AI_MAX_OUTPUT_TOKENS_LIMIT = 65536, aiModelSchema, aiSchema, MCP_TOOL_NAME_PATTERN, AGENT_NAME_PATTERN, AGENTS_MAX = 8, AGENT_MAX_TURNS_LIMIT = 100, AGENT_MAX_DURATION_MIN_SECONDS = 60, AGENT_MAX_DURATION_MAX_SECONDS, AGENT_MCP_SCOPES, DURATION_UNIT_SECONDS, agentSchema, baseSchema, PYTHON_ONLY_KEYS, projectManifestSchema, normalizedNotificationTriggerSchema, byKey = (a, b2) => a < b2 ? -1 : a > b2 ? 1 : 0, sorted = (list) => [...list ?? []].sort(byKey), entryOf = (slug, kind) => `dist/${appEntryOf(slug, kind)}`;
 var init_manifest = __esm(() => {
   init_zod();
+  init_app_path();
   init_connections();
   init_limits();
   init_network();
@@ -17291,23 +17297,6 @@ var init_artifact = __esm(() => {
   });
 });
 
-// frontend/packages/project-protocol/src/safety.ts
-var safetyReportTargetSchema, safetyBlockRequestSchema, safetyBlocksResponse;
-var init_safety = __esm(() => {
-  init_zod();
-  init_contract();
-  safetyReportTargetSchema = exports_external.strictObject({
-    model: exports_external.string().max(64).regex(/^[A-Za-z][A-Za-z0-9_]*$/),
-    id: exports_external.string().min(1).max(128)
-  });
-  safetyBlockRequestSchema = exports_external.strictObject({
-    userId: exports_external.string().min(1).max(255)
-  });
-  safetyBlocksResponse = contract((o) => o.object({
-    userIds: exports_external.array(exports_external.string())
-  }));
-});
-
 // frontend/packages/project-protocol/src/token.ts
 function tierOf(environment) {
   return environment === "main" || environment === "session" ? "dev" : environment;
@@ -17466,12 +17455,260 @@ var init_token = __esm(() => {
   }));
 });
 
+// frontend/packages/project-protocol/src/storage-download.ts
+var storageDownloadClaimsSchema, storageProxyUrlSchema;
+var init_storage_download = __esm(() => {
+  init_zod();
+  init_limits();
+  init_token();
+  storageDownloadClaimsSchema = exports_external.strictObject({
+    iss: exports_external.literal(PROJECT_TOKEN_ISSUER),
+    typ: exports_external.literal("storage-download"),
+    project: projectTokenClaims.exact,
+    fileId: exports_external.uuid(),
+    versionId: exports_external.uuid().nullable(),
+    policyVersion: exports_external.string().min(1).optional(),
+    schemaRevision: exports_external.string().regex(/^[a-f0-9]{64}$/).optional(),
+    iat: exports_external.int().nonnegative(),
+    exp: exports_external.int().positive()
+  }).refine((c) => (c.versionId !== null || c.project.env === "session" && c.schemaRevision !== undefined) && c.exp > c.iat && c.exp - c.iat <= STORAGE_DOWNLOAD_URL_TTL_MAX_SECONDS && c.exp <= c.project.exp && c.iat >= c.project.iat, { message: "invalid file ticket lifetime" });
+  storageProxyUrlSchema = exports_external.string().regex(/^\/v1\/storage\/files\/[0-9a-f-]{36}\/content\?ticket=[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
+});
+
+// frontend/packages/project-protocol/src/storage.ts
+function usesMultipart(size) {
+  return size > STORAGE_SINGLE_PUT_MAX_BYTES;
+}
+function multipartPartCount(size) {
+  return Math.ceil(size / STORAGE_MULTIPART_PART_BYTES);
+}
+function multipartPartLength(size, partNumber) {
+  const count = multipartPartCount(size);
+  if (!Number.isInteger(partNumber) || partNumber < 1 || partNumber > count) {
+    throw new RangeError(`part ${partNumber} is outside 1..${count}`);
+  }
+  return partNumber < count ? STORAGE_MULTIPART_PART_BYTES : size - STORAGE_MULTIPART_PART_BYTES * (count - 1);
+}
+var FILE_VISIBILITIES, fileVisibilitySchema, STORAGE_FILE_STATUSES, isoSchema, storageBeginRequestSchema, r2UploadIdSchema, beginBase, storageSinglePutBeginResponse, storageMultipartBeginResponse, storageBeginResponse, storageSignPartsRequestSchema, storageSignPartsResponse, storageCompleteRequestSchema, storageAbortRequestSchema, storageAbortResponse, storageFile, storageCompleteResponse, storageDownloadResponse, storageDeleteResponse;
+var init_storage = __esm(() => {
+  init_zod();
+  init_contract();
+  init_limits();
+  init_storage_download();
+  FILE_VISIBILITIES = ["private", "workspace", "public"];
+  fileVisibilitySchema = exports_external.enum(FILE_VISIBILITIES);
+  STORAGE_FILE_STATUSES = [
+    "initiated",
+    "uploading",
+    "validating",
+    "active",
+    "failed",
+    "deleting",
+    "deleted"
+  ];
+  isoSchema = exports_external.iso.datetime();
+  storageBeginRequestSchema = exports_external.strictObject({
+    name: exports_external.string().min(1).max(255),
+    contentType: exports_external.string().regex(/^[a-z]+\/[a-z0-9.+-]+$/),
+    expectedSize: exports_external.int().positive().max(STORAGE_FILE_MAX_BYTES),
+    workspaceId: exports_external.string().min(1).optional(),
+    visibility: fileVisibilitySchema.optional()
+  });
+  r2UploadIdSchema = exports_external.string().regex(/^[A-Za-z0-9_\-.~+/=]{1,1024}$/);
+  beginBase = { uploadId: exports_external.uuid(), fileId: exports_external.uuid(), expiresAt: isoSchema };
+  storageSinglePutBeginResponse = contract((o) => o.object({
+    ...beginBase,
+    url: exports_external.url(),
+    headers: o.object({ "Content-Type": exports_external.string(), "Content-Length": exports_external.string() })
+  }));
+  storageMultipartBeginResponse = contract((o) => o.object({
+    ...beginBase,
+    multipart: o.invariant(o.object({
+      r2UploadId: r2UploadIdSchema,
+      partSize: exports_external.int().positive(),
+      partCount: exports_external.int().min(2).max(1e4)
+    }), (value, ctx) => {
+      if (value.partSize !== STORAGE_MULTIPART_PART_BYTES)
+        ctx.addIssue({ code: "custom", path: ["partSize"], message: "unexpected part size" });
+    })
+  }));
+  storageBeginResponse = contract((o) => exports_external.union([storageSinglePutBeginResponse.in(o), storageMultipartBeginResponse.in(o)]));
+  storageSignPartsRequestSchema = exports_external.strictObject({
+    r2UploadId: r2UploadIdSchema,
+    partNumbers: exports_external.array(exports_external.int().min(1).max(1e4)).min(1).max(STORAGE_MULTIPART_SIGN_MAX_PARTS).refine((numbers) => new Set(numbers).size === numbers.length, "duplicate part number")
+  });
+  storageSignPartsResponse = contract((o) => o.object({
+    parts: exports_external.array(o.object({
+      partNumber: exports_external.int().min(1).max(1e4),
+      url: exports_external.url(),
+      headers: o.object({ "Content-Length": exports_external.string() })
+    })),
+    expiresAt: isoSchema
+  }));
+  storageCompleteRequestSchema = exports_external.strictObject({
+    checksum: exports_external.strictObject({ sha256: exports_external.string().regex(/^[0-9a-f]{64}$/) }).optional(),
+    r2UploadId: r2UploadIdSchema.optional()
+  });
+  storageAbortRequestSchema = exports_external.strictObject({ r2UploadId: r2UploadIdSchema });
+  storageAbortResponse = contract((o) => o.object({ uploadId: exports_external.uuid(), status: o.enum(["failed"]) }));
+  storageFile = contract((o) => o.object({
+    id: exports_external.uuid(),
+    bucket: exports_external.string().min(1),
+    ownerId: exports_external.string().min(1),
+    workspaceId: exports_external.string().nullable(),
+    visibility: o.enum(FILE_VISIBILITIES),
+    status: o.enum(STORAGE_FILE_STATUSES),
+    originalName: exports_external.string().nullable(),
+    contentType: exports_external.string().nullable(),
+    sizeBytes: exports_external.int().nonnegative().nullable(),
+    publicUrl: exports_external.url().nullable(),
+    createdAt: isoSchema
+  }));
+  storageCompleteResponse = contract((o) => o.object({ fileId: exports_external.uuid(), file: storageFile.in(o) }));
+  storageDownloadResponse = contract((o) => o.object({
+    url: exports_external.union([exports_external.url(), storageProxyUrlSchema]),
+    expiresAt: isoSchema.nullable()
+  }));
+  storageDeleteResponse = contract((o) => o.object({ fileId: exports_external.uuid(), status: o.enum(["deleting", "deleted"]) }));
+});
+
+// frontend/packages/project-protocol/src/device.ts
+var DEVICE_FEATURES, reasonSchema, bucketSchema2, workspaceIdSchema, fileNameSchema, isoSchema2, countSchema, DEVICE_LOCATION_ACCURACIES, DEVICE_LOCATION_DISTANCE_MIN_METERS = 10, DEVICE_LOCATION_DISTANCE_MAX_METERS = 5000, DEVICE_LOCATION_TRACK_ID_MAX = 128, DEVICE_LOCATION_BATCH_MAX_POINTS = 200, trackIdSchema, deviceLocationStartPayload, DEVICE_START_STATUSES, deviceLocationStartResult, deviceLocationStopResult, deviceLocationStatus, deviceLocationBatch, DEVICE_RECORDING_MAX_MINUTES = 240, deviceRecordingStartPayload, deviceRecordingStartResult, storageTarget, deviceRecordingStopPayload, deviceRecordingStopResult, deviceRecordingStatus, DEVICE_UPLOAD_KINDS, DEVICE_UPLOAD_LIST_MAX = 50, deviceUploadPickPayload, deviceUploadPickResult, DEVICE_UPLOAD_SOURCES, DEVICE_UPLOAD_STATUSES, deviceUploadListResult, DEVICE_AUDIO_MAX_TRACKS = 50, trackIndexSchema, deviceAudioPlayPayload, deviceAudioSeekPayload, deviceAudioSkipPayload, DEVICE_AUDIO_STATES, deviceAudioPlayResult, deviceAudioStatus;
+var init_device = __esm(() => {
+  init_zod();
+  init_app_path();
+  init_contract();
+  init_manifest();
+  init_storage();
+  DEVICE_FEATURES = ["location", "recording", "upload", "audio"];
+  reasonSchema = exports_external.string().min(1).max(200);
+  bucketSchema2 = exports_external.string().regex(BUCKET_NAME_PATTERN);
+  workspaceIdSchema = exports_external.string().min(1);
+  fileNameSchema = exports_external.string().min(1).max(255);
+  isoSchema2 = exports_external.iso.datetime();
+  countSchema = exports_external.int().nonnegative();
+  DEVICE_LOCATION_ACCURACIES = ["balanced", "high"];
+  trackIdSchema = exports_external.string().min(1).max(DEVICE_LOCATION_TRACK_ID_MAX);
+  deviceLocationStartPayload = contract((o) => o.object({
+    reason: reasonSchema,
+    deliverTo: appPathSchema,
+    trackId: trackIdSchema.optional(),
+    accuracy: o.enum(DEVICE_LOCATION_ACCURACIES).optional(),
+    distanceMeters: exports_external.int().min(DEVICE_LOCATION_DISTANCE_MIN_METERS).max(DEVICE_LOCATION_DISTANCE_MAX_METERS).optional()
+  }));
+  DEVICE_START_STATUSES = ["started", "denied"];
+  deviceLocationStartResult = contract((o) => o.object({ status: o.enum(DEVICE_START_STATUSES) }));
+  deviceLocationStopResult = contract((o) => o.object({
+    stopped: exports_external.literal(true),
+    pending: countSchema
+  }));
+  deviceLocationStatus = contract((o) => o.object({
+    active: exports_external.boolean(),
+    trackId: trackIdSchema.optional(),
+    startedAt: isoSchema2.optional(),
+    pending: countSchema
+  }));
+  deviceLocationBatch = contract((o) => o.object({
+    batchId: exports_external.uuid(),
+    trackId: trackIdSchema.optional(),
+    dropped: countSchema.optional(),
+    points: exports_external.array(o.object({
+      latitude: exports_external.number().min(-90).max(90),
+      longitude: exports_external.number().min(-180).max(180),
+      accuracyMeters: exports_external.number().nonnegative().optional(),
+      altitudeMeters: exports_external.number().optional(),
+      speedMps: exports_external.number().nonnegative().optional(),
+      headingDegrees: exports_external.number().min(0).max(360).optional(),
+      recordedAt: isoSchema2
+    })).min(1).max(DEVICE_LOCATION_BATCH_MAX_POINTS)
+  }));
+  deviceRecordingStartPayload = contract((o) => o.object({
+    reason: reasonSchema,
+    maxMinutes: exports_external.int().min(1).max(DEVICE_RECORDING_MAX_MINUTES).optional()
+  }));
+  deviceRecordingStartResult = contract((o) => o.object({ status: o.enum(DEVICE_START_STATUSES) }));
+  storageTarget = {
+    bucket: bucketSchema2,
+    workspaceId: workspaceIdSchema.optional(),
+    visibility: fileVisibilitySchema.optional()
+  };
+  deviceRecordingStopPayload = contract((o) => o.object({ ...storageTarget, name: fileNameSchema.optional() }));
+  deviceRecordingStopResult = contract((o) => o.object({ fileId: exports_external.uuid(), durationMs: countSchema }));
+  deviceRecordingStatus = contract((o) => o.object({
+    active: exports_external.boolean(),
+    startedAt: isoSchema2.optional(),
+    durationMs: countSchema
+  }));
+  DEVICE_UPLOAD_KINDS = ["any", "image", "video", "audio"];
+  deviceUploadPickPayload = contract((o) => o.object({ ...storageTarget, kind: o.enum(DEVICE_UPLOAD_KINDS).optional() }));
+  deviceUploadPickResult = contract((o) => o.object({
+    files: exports_external.array(o.object({
+      fileId: exports_external.uuid(),
+      name: fileNameSchema,
+      contentType: exports_external.string().min(1),
+      sizeBytes: countSchema
+    }))
+  }));
+  DEVICE_UPLOAD_SOURCES = ["recording", "pick"];
+  DEVICE_UPLOAD_STATUSES = ["queued", "uploading", "done", "failed"];
+  deviceUploadListResult = contract((o) => o.object({
+    uploads: exports_external.array(o.object({
+      fileId: exports_external.uuid(),
+      bucket: exports_external.string().min(1),
+      name: fileNameSchema,
+      source: o.enum(DEVICE_UPLOAD_SOURCES),
+      status: o.enum(DEVICE_UPLOAD_STATUSES),
+      sentBytes: countSchema,
+      totalBytes: countSchema,
+      createdAt: isoSchema2
+    })).max(DEVICE_UPLOAD_LIST_MAX)
+  }));
+  trackIndexSchema = exports_external.int().min(0).max(DEVICE_AUDIO_MAX_TRACKS - 1);
+  deviceAudioPlayPayload = contract((o) => o.object({
+    tracks: exports_external.array(o.object({
+      fileId: exports_external.uuid(),
+      title: exports_external.string().min(1).max(200),
+      artist: exports_external.string().min(1).max(200).optional()
+    })).min(1).max(DEVICE_AUDIO_MAX_TRACKS),
+    startIndex: trackIndexSchema.optional()
+  }));
+  deviceAudioSeekPayload = contract((o) => o.object({ positionMs: countSchema }));
+  deviceAudioSkipPayload = contract((o) => o.object({ index: trackIndexSchema }));
+  DEVICE_AUDIO_STATES = ["idle", "loading", "playing", "paused", "ended"];
+  deviceAudioPlayResult = contract((o) => o.object({ state: o.enum(DEVICE_AUDIO_STATES) }));
+  deviceAudioStatus = contract((o) => o.object({
+    state: o.enum(DEVICE_AUDIO_STATES),
+    index: countSchema,
+    positionMs: countSchema,
+    durationMs: countSchema
+  }));
+});
+
+// frontend/packages/project-protocol/src/safety.ts
+var safetyReportTargetSchema, safetyBlockRequestSchema, safetyBlocksResponse;
+var init_safety = __esm(() => {
+  init_zod();
+  init_contract();
+  safetyReportTargetSchema = exports_external.strictObject({
+    model: exports_external.string().max(64).regex(/^[A-Za-z][A-Za-z0-9_]*$/),
+    id: exports_external.string().min(1).max(128)
+  });
+  safetyBlockRequestSchema = exports_external.strictObject({
+    userId: exports_external.string().min(1).max(255)
+  });
+  safetyBlocksResponse = contract((o) => o.object({
+    userIds: exports_external.array(exports_external.string())
+  }));
+});
+
 // frontend/packages/project-protocol/src/bridge.ts
-var nonceSchema, initMessage, helloMessage, safeAreaInsets, LOCALES, COLOR_SCHEMES, hostContext, contextMessage, contextUpdateMessage, appPathSchema, BRIDGE_OPS, bridgeOpName, none, BRIDGE_OP_PAYLOADS, bridgeOpMessage, replyMessage;
+var nonceSchema, initMessage, helloMessage, safeAreaInsets, LOCALES, COLOR_SCHEMES, hostContext, contextMessage, contextUpdateMessage, BRIDGE_OPS, bridgeOpName, none, BRIDGE_OP_PAYLOADS, bridgeOpMessage, replyMessage;
 var init_bridge = __esm(() => {
   init_zod();
+  init_app_path();
   init_connections();
   init_contract();
+  init_device();
   init_errors3();
   init_safety();
   init_token();
@@ -17501,7 +17738,8 @@ var init_bridge = __esm(() => {
     gatewayUrl: exports_external.url(),
     locale: o.enum(LOCALES),
     safeArea: safeAreaInsets.in(o),
-    colorScheme: o.enum(COLOR_SCHEMES).optional()
+    colorScheme: o.enum(COLOR_SCHEMES).optional(),
+    device: exports_external.array(o.enum(DEVICE_FEATURES)).max(32).optional()
   }));
   contextMessage = contract((o) => o.object({
     type: exports_external.literal("context"),
@@ -17516,7 +17754,6 @@ var init_bridge = __esm(() => {
     safeArea: safeAreaInsets.in(o).optional(),
     colorScheme: o.enum(COLOR_SCHEMES).optional()
   }));
-  appPathSchema = exports_external.string().max(2048).refine(isAppPath);
   BRIDGE_OPS = [
     "ui.openShare",
     "ui.close",
@@ -17526,7 +17763,22 @@ var init_bridge = __esm(() => {
     "notifications.requestPermission",
     "notifications.status",
     "notifications.openSettings",
-    "safety.report"
+    "safety.report",
+    "device.location.start",
+    "device.location.stop",
+    "device.location.status",
+    "device.recording.start",
+    "device.recording.stop",
+    "device.recording.status",
+    "device.upload.pick",
+    "device.upload.list",
+    "device.audio.play",
+    "device.audio.pause",
+    "device.audio.resume",
+    "device.audio.stop",
+    "device.audio.seek",
+    "device.audio.skip",
+    "device.audio.status"
   ];
   bridgeOpName = contract((o) => o.enum(BRIDGE_OPS));
   none = contract(() => exports_external.undefined());
@@ -17539,7 +17791,22 @@ var init_bridge = __esm(() => {
     "notifications.requestPermission": contract((o) => o.object({ reason: exports_external.string().min(1).max(200) })),
     "notifications.status": none,
     "notifications.openSettings": none,
-    "safety.report": contract((o) => o.object({ target: safetyReportTargetSchema }))
+    "safety.report": contract((o) => o.object({ target: safetyReportTargetSchema })),
+    "device.location.start": deviceLocationStartPayload,
+    "device.location.stop": none,
+    "device.location.status": none,
+    "device.recording.start": deviceRecordingStartPayload,
+    "device.recording.stop": deviceRecordingStopPayload,
+    "device.recording.status": none,
+    "device.upload.pick": deviceUploadPickPayload,
+    "device.upload.list": none,
+    "device.audio.play": deviceAudioPlayPayload,
+    "device.audio.pause": none,
+    "device.audio.resume": none,
+    "device.audio.stop": none,
+    "device.audio.seek": deviceAudioSeekPayload,
+    "device.audio.skip": deviceAudioSkipPayload,
+    "device.audio.status": none
   };
   bridgeOpMessage = contract((o) => o.object({
     type: exports_external.literal("op"),
@@ -17766,6 +18033,7 @@ function directAuthRandom() {
 var DIRECT_AUTH_TTL_SECONDS = 120, directAuthOpaqueSchema, directAuthVerifierSchema, directAuthOriginSchema, directAuthPathSchema, directAuthRequestSchema, directAuthExchangeSchema, directAuthIssueResponseSchema, directAuthResultSchema, directSessionSchema, directAuthExchangeResultSchema, directAuthResumeSchema, directAuthRevokeSchema;
 var init_direct_auth = __esm(() => {
   init_zod();
+  init_app_path();
   init_token();
   directAuthOpaqueSchema = exports_external.string().length(43).regex(/^[A-Za-z0-9_-]{43}$/);
   directAuthVerifierSchema = exports_external.string().regex(/^[A-Za-z0-9._~-]{43,128}$(?![\s\S])/);
@@ -18947,123 +19215,6 @@ var init_session_sample_plan = __esm(() => {
   }).refine((bundle) => new TextEncoder().encode(JSON.stringify(bundle)).length <= SESSION_SEED_BUNDLE_MAX_BYTES, "sample bundle is too large");
 });
 
-// frontend/packages/project-protocol/src/storage-download.ts
-var storageDownloadClaimsSchema, storageProxyUrlSchema;
-var init_storage_download = __esm(() => {
-  init_zod();
-  init_limits();
-  init_token();
-  storageDownloadClaimsSchema = exports_external.strictObject({
-    iss: exports_external.literal(PROJECT_TOKEN_ISSUER),
-    typ: exports_external.literal("storage-download"),
-    project: projectTokenClaims.exact,
-    fileId: exports_external.uuid(),
-    versionId: exports_external.uuid().nullable(),
-    policyVersion: exports_external.string().min(1).optional(),
-    schemaRevision: exports_external.string().regex(/^[a-f0-9]{64}$/).optional(),
-    iat: exports_external.int().nonnegative(),
-    exp: exports_external.int().positive()
-  }).refine((c) => (c.versionId !== null || c.project.env === "session" && c.schemaRevision !== undefined) && c.exp > c.iat && c.exp - c.iat <= STORAGE_DOWNLOAD_URL_TTL_MAX_SECONDS && c.exp <= c.project.exp && c.iat >= c.project.iat, { message: "invalid file ticket lifetime" });
-  storageProxyUrlSchema = exports_external.string().regex(/^\/v1\/storage\/files\/[0-9a-f-]{36}\/content\?ticket=[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
-});
-
-// frontend/packages/project-protocol/src/storage.ts
-function usesMultipart(size) {
-  return size > STORAGE_SINGLE_PUT_MAX_BYTES;
-}
-function multipartPartCount(size) {
-  return Math.ceil(size / STORAGE_MULTIPART_PART_BYTES);
-}
-function multipartPartLength(size, partNumber) {
-  const count = multipartPartCount(size);
-  if (!Number.isInteger(partNumber) || partNumber < 1 || partNumber > count) {
-    throw new RangeError(`part ${partNumber} is outside 1..${count}`);
-  }
-  return partNumber < count ? STORAGE_MULTIPART_PART_BYTES : size - STORAGE_MULTIPART_PART_BYTES * (count - 1);
-}
-var FILE_VISIBILITIES, fileVisibilitySchema, STORAGE_FILE_STATUSES, isoSchema, storageBeginRequestSchema, r2UploadIdSchema, beginBase, storageSinglePutBeginResponse, storageMultipartBeginResponse, storageBeginResponse, storageSignPartsRequestSchema, storageSignPartsResponse, storageCompleteRequestSchema, storageAbortRequestSchema, storageAbortResponse, storageFile, storageCompleteResponse, storageDownloadResponse, storageDeleteResponse;
-var init_storage = __esm(() => {
-  init_zod();
-  init_contract();
-  init_limits();
-  init_storage_download();
-  FILE_VISIBILITIES = ["private", "workspace", "public"];
-  fileVisibilitySchema = exports_external.enum(FILE_VISIBILITIES);
-  STORAGE_FILE_STATUSES = [
-    "initiated",
-    "uploading",
-    "validating",
-    "active",
-    "failed",
-    "deleting",
-    "deleted"
-  ];
-  isoSchema = exports_external.iso.datetime();
-  storageBeginRequestSchema = exports_external.strictObject({
-    name: exports_external.string().min(1).max(255),
-    contentType: exports_external.string().regex(/^[a-z]+\/[a-z0-9.+-]+$/),
-    expectedSize: exports_external.int().positive().max(STORAGE_FILE_MAX_BYTES),
-    workspaceId: exports_external.string().min(1).optional(),
-    visibility: fileVisibilitySchema.optional()
-  });
-  r2UploadIdSchema = exports_external.string().regex(/^[A-Za-z0-9_\-.~+/=]{1,1024}$/);
-  beginBase = { uploadId: exports_external.uuid(), fileId: exports_external.uuid(), expiresAt: isoSchema };
-  storageSinglePutBeginResponse = contract((o) => o.object({
-    ...beginBase,
-    url: exports_external.url(),
-    headers: o.object({ "Content-Type": exports_external.string(), "Content-Length": exports_external.string() })
-  }));
-  storageMultipartBeginResponse = contract((o) => o.object({
-    ...beginBase,
-    multipart: o.invariant(o.object({
-      r2UploadId: r2UploadIdSchema,
-      partSize: exports_external.int().positive(),
-      partCount: exports_external.int().min(2).max(1e4)
-    }), (value, ctx) => {
-      if (value.partSize !== STORAGE_MULTIPART_PART_BYTES)
-        ctx.addIssue({ code: "custom", path: ["partSize"], message: "unexpected part size" });
-    })
-  }));
-  storageBeginResponse = contract((o) => exports_external.union([storageSinglePutBeginResponse.in(o), storageMultipartBeginResponse.in(o)]));
-  storageSignPartsRequestSchema = exports_external.strictObject({
-    r2UploadId: r2UploadIdSchema,
-    partNumbers: exports_external.array(exports_external.int().min(1).max(1e4)).min(1).max(STORAGE_MULTIPART_SIGN_MAX_PARTS).refine((numbers) => new Set(numbers).size === numbers.length, "duplicate part number")
-  });
-  storageSignPartsResponse = contract((o) => o.object({
-    parts: exports_external.array(o.object({
-      partNumber: exports_external.int().min(1).max(1e4),
-      url: exports_external.url(),
-      headers: o.object({ "Content-Length": exports_external.string() })
-    })),
-    expiresAt: isoSchema
-  }));
-  storageCompleteRequestSchema = exports_external.strictObject({
-    checksum: exports_external.strictObject({ sha256: exports_external.string().regex(/^[0-9a-f]{64}$/) }).optional(),
-    r2UploadId: r2UploadIdSchema.optional()
-  });
-  storageAbortRequestSchema = exports_external.strictObject({ r2UploadId: r2UploadIdSchema });
-  storageAbortResponse = contract((o) => o.object({ uploadId: exports_external.uuid(), status: o.enum(["failed"]) }));
-  storageFile = contract((o) => o.object({
-    id: exports_external.uuid(),
-    bucket: exports_external.string().min(1),
-    ownerId: exports_external.string().min(1),
-    workspaceId: exports_external.string().nullable(),
-    visibility: o.enum(FILE_VISIBILITIES),
-    status: o.enum(STORAGE_FILE_STATUSES),
-    originalName: exports_external.string().nullable(),
-    contentType: exports_external.string().nullable(),
-    sizeBytes: exports_external.int().nonnegative().nullable(),
-    publicUrl: exports_external.url().nullable(),
-    createdAt: isoSchema
-  }));
-  storageCompleteResponse = contract((o) => o.object({ fileId: exports_external.uuid(), file: storageFile.in(o) }));
-  storageDownloadResponse = contract((o) => o.object({
-    url: exports_external.union([exports_external.url(), storageProxyUrlSchema]),
-    expiresAt: isoSchema.nullable()
-  }));
-  storageDeleteResponse = contract((o) => o.object({ fileId: exports_external.uuid(), status: o.enum(["deleting", "deleted"]) }));
-});
-
 // frontend/packages/project-protocol/src/storage-egress.ts
 function isPresignedStoragePut(request, policy, now = Date.now()) {
   if (request.method !== "PUT" || !isWorkerStorageScope(policy.worker, policy.storage))
@@ -19273,6 +19424,7 @@ var init_src = __esm(() => {
   init_agent();
   init_ai();
   init_api_path();
+  init_app_path();
   init_app_serving();
   init_apple_app_site_association();
   init_artifact();
@@ -19282,6 +19434,7 @@ var init_src = __esm(() => {
   init_csp();
   init_custom_domain();
   init_db_batch();
+  init_device();
   init_direct_auth();
   init_errors3();
   init_gateway_url();
@@ -115836,6 +115989,30 @@ function registerStorageRoutes(app, adapters, config5, runtime) {
     };
     return c2.json(response);
   });
+  app.post("/v1/storage/uploads/:uploadId/sign", async (c2) => {
+    const { db, resolved, claims } = await open2(c2);
+    const row = await findOwnUpload(db, c2.req.param("uploadId"), claims.sub);
+    if (!row || !inAppScope(row, claims) || !IN_PROGRESS.includes(row.status)) {
+      throw new GatewayError("NOT_FOUND", "upload not found");
+    }
+    assertCapability(resolved, claims, row.bucket, "write", "FORBIDDEN");
+    if (row.sizeBytes === null || !row.contentType || usesMultipart(row.sizeBytes)) {
+      throw new GatewayError("VALIDATION_FAILED", "upload is not a single PUT");
+    }
+    const url4 = await adapters.storage.signPut({ tier: tierOf(claims.env), area: "private", key: stagingKeyOf(row.objectKey) }, {
+      contentType: row.contentType,
+      contentLength: row.sizeBytes,
+      expiresIn: STORAGE_UPLOAD_URL_TTL_SECONDS
+    });
+    const response = {
+      uploadId: row.id,
+      fileId: row.id,
+      url: url4,
+      headers: { "Content-Type": row.contentType, "Content-Length": String(row.sizeBytes) },
+      expiresAt: new Date(adapters.clock().getTime() + STORAGE_UPLOAD_URL_TTL_SECONDS * 1000).toISOString()
+    };
+    return c2.json(response);
+  });
   app.delete("/v1/storage/uploads/:uploadId", async (c2) => {
     const { session: session2, db, resolved, claims } = await open2(c2);
     const request = storageAbortRequestSchema.safeParse(await jsonBody(c2));
@@ -116558,19 +116735,19 @@ function registerWorkspaceRoutes(app, adapters, config5) {
   }
 }
 function workspaceIdOf(c2) {
-  const parsed = workspaceIdSchema.safeParse(c2.req.param("id"));
+  const parsed = workspaceIdSchema2.safeParse(c2.req.param("id"));
   if (!parsed.success)
     throw new GatewayError("NOT_FOUND", "workspace not found");
   return parsed.data;
 }
-var WORKSPACE_COST = 1, workspaceIdSchema, INVITER_ROLES;
+var WORKSPACE_COST = 1, workspaceIdSchema2, INVITER_ROLES;
 var init_routes17 = __esm(() => {
   init_src();
   init_zod3();
   init_errors6();
   init_project_users();
   init_session();
-  workspaceIdSchema = exports_external3.uuid();
+  workspaceIdSchema2 = exports_external3.uuid();
   INVITER_ROLES = new Set(["owner", "admin"]);
 });
 
@@ -308665,6 +308842,12 @@ init_src();
 
 // frontend/packages/project-host/src/ops.ts
 init_src();
+var DEVICE_OPS_NEEDING_ACTIVATION = new Set([
+  "device.location.start",
+  "device.recording.start",
+  "device.upload.pick",
+  "device.audio.play"
+]);
 // frontend/packages/project-host/src/connections.ts
 init_src();
 // frontend/packages/project-host/src/live.ts

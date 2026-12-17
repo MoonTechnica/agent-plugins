@@ -27,6 +27,7 @@
 | 共有する、別画面へ移動する、言語や外観を合わせる | `client.ui`、埋め込み時と直接開いたときで利用できる操作が異なる | §3.4・`$fdpocket-app-pwa` |
 | 写真を撮る、声を録る、現在地を入力する | カメラ・マイク・現在地の標準 Web API。利用環境と本人の許可に応じて使う | §3.4a |
 | 利用者の PC で動かし続ける（社内のプリンタへ送る、PC のファイルを読み書きする、社内の機器やコマンドを使う、メニューバーに常駐する、ログイン時に起動する） | `desktop()`。FDPocket Desktop（デスクトップ版）で開いたときだけ使える。利用者が App ごとに許可する | §3.4b |
+| スマホがスリープしても続ける（移動中の位置を記録する、長い録音を続ける、音声を鳴らし続ける、大きなファイルを送る） | `client.device`。FDPocket のスマホアプリで開いたときだけ使える。位置と録音は利用者が App ごとに許可する | §3.4c |
 | 利用者の投稿を通報する、相手をブロックする | `client.safety` と非表示のデータポリシー | §3.5 |
 | 更新や締切を知らせる | `client.notifications` で許可を扱い、トリガーまたはサーバー SDK と通知テンプレートで送る | §3.6・`$fdpocket-app-notifications` |
 | 要約、下書き、画像の読み取り、意味検索用の変換をする | `client.ai` または実行場所に合うサーバー SDK。利用料とデータアクセスを確認する | §3.8・`$fdpocket-app-ai` |
@@ -359,7 +360,7 @@ import { client, schema, apiPath } from '@workspace/sdk' // client = createClien
 | `client.auth.session()` | 今の `Session`（無ければ null） |
 | `client.auth.onChange(listener)` | 受け取り・更新・失効で呼ぶ。戻り値で購読をやめる |
 | `client.auth.can(permission)` | **画面の出し分けだけ**に使う（ボタンを出す / 出さない）。認可は Gateway が毎回 DB で判定する。これを認可の代わりにしない |
-| `client.auth.refresh()` | 期限前の更新（SDK が自動で行う。失効は `SESSION_EXPIRED`） |
+| `client.auth.refresh()` | 期限前の更新（SDK が自動で行う。失効は `SESSION_EXPIRED`）。埋め込み中に期限が切れたら Host の渡し直しを待つ。10 秒で届かなければ `HOST_UNAVAILABLE`（再試行できる）で、セッションは保つ（放置明けに未ログインの画面を出さない） |
 | `client.auth.signOut()` | このミニアプリのトークンを失効する（スーパーアプリのログインには触れない） |
 
 `Session` は `userId`（Project 内の User.id）/ `globalUserId` / `displayName` / `isAnonymous` / `permissions`（トークン発行時の写し）/
@@ -583,6 +584,67 @@ FDPocket Desktop（デスクトップ版のシェル）で App を開いたと�
   `EIO`（その他）。`message` は利用者に見せず、`code` で文言を出し分ける（i18n）。
 - 画面を閉じるとプログラムの待ちも終わる。PC で動き続ける処理は `desktop()?.tray.set` で常駐させ、DB の変更は Realtime で受け取る
   （ポーリングしない）。データの正本はこれまでどおり `client.db`。PC のファイルに個人情報を書き出すのは用件に要るときだけにする。
+
+### 3.4c `client.device` — スリープ中も続くスマホの機能（`Device`）
+
+スマホはスリープやアプリの切り替えで画面の処理が止まる。サーバーに預けられる処理は `jobs`・`schedules`・`client.agent` に回す
+（`$fdpocket-app-integrations`）。**端末でしか出来ないこと**（位置を記録し続ける・録音を続ける・音声を鳴らし続ける・大きなファイルを送り続ける）だけ
+`client.device` を使う。ミニアプリは画面で「始める・止める」を頼むだけで、続く処理と結果の保存は FDPocket のスマホアプリが行う。
+スリープ中にミニアプリの処理が呼ばれることは無い。
+
+**使えるのは FDPocket のスマホアプリで開いたときだけ。** `client.device.features()`（同期）が、使える機能（`DeviceFeature`:
+`location` / `recording` / `upload` / `audio`）の配列を返す。ブラウザ・デスクトップ版・古いアプリ・接続前は空で、無い機能を呼ぶと
+`HOST_UNAVAILABLE`。画面は `features()` を見て出し分け、無いときは §3.4a の標準 Web API（画面を開いている間だけの現在地・録音）や
+`client.storage` の `upload`、`<audio>` で同じ用件を満たすか、「スマホアプリで開くとスリープ中も続けられます」と案内する。
+
+| API | 使い方 |
+|---|---|
+| `client.device.location.start({ reason, deliverTo, trackId, accuracy, distanceMeters })` | 位置の記録を始める（`DeviceLocation`。1 App に同時に 1 つ）。`reason` は許可の画面に出す文（1〜200 字）。`deliverTo` は自分の api App のパス（`apiPath('api', '/track')`）。`trackId` は任意（128 字まで。届く本体にそのまま入る）。`accuracy` は `balanced`（約 100 m。既定）/ `high`（約 10 m）。`distanceMeters` は 10〜5000（既定 50）。返り値は `{ status }`（`started` / `denied`） |
+| `client.device.location.stop()` | 残りを送ってから止める。`{ stopped, pending }`（`pending` はまだ届いていない点の数。次にアプリを開いたとき送り直される） |
+| `client.device.location.status()` | `DeviceLocationStatus`（`active` / `trackId` / `startedAt` / `pending`） |
+| `client.device.recording.start({ reason, maxMinutes })` | 録音を始める（`DeviceRecording`。同時に 1 つ）。`maxMinutes` は 1〜240（既定 120）で自動停止。返り値は `{ status }`（`started` / `denied`） |
+| `client.device.recording.stop({ bucket, name, workspaceId, visibility })` | 止めて Storage へ送る（置き先は `DeviceStorageTarget`。§3.3 の `upload` と同じ意味）。`{ fileId, durationMs }` |
+| `client.device.recording.status()` | `DeviceRecordingStatus`（`active` / `startedAt` / `durationMs`） |
+| `client.device.upload.pick({ bucket, kind, workspaceId, visibility })` | 利用者にファイルを選ばせて送る（`DeviceUploads`）。`kind` は `any`（既定）/ `image` / `video` / `audio`。`{ files }`（`DeviceUploadedFile` = `fileId` / `name` / `contentType` / `sizeBytes`。やめたら空） |
+| `client.device.upload.list()` | 録音と選んだファイルの送信の様子（`DeviceUpload` の配列。新しい順・7 日分・50 件まで）。`fileId` / `bucket` / `name` / `source`（`recording` / `pick`）/ `status`（`queued` / `uploading` / `done` / `failed`）/ `sentBytes` / `totalBytes` / `createdAt` |
+| `client.device.audio.play({ tracks, startIndex })` | 曲の並び（`DeviceAudioTrack` = `fileId` / `title` / `artist`。50 曲まで）を渡して再生する（`DeviceAudio`）。スリープ中も続き、次の曲へ進む。ロック画面から操作できる。`{ state }` |
+| `client.device.audio.pause()` / `resume()` / `stop()` / `seek({ positionMs })` / `skip({ index })` / `status()` | `DeviceAudioStatus`（`state` / `index` / `positionMs` / `durationMs`）。`state` は `idle` / `loading` / `playing` / `paused` / `ended` |
+
+- **始める操作は利用者のタップの中から呼ぶ**（`location.start`・`recording.start`・`upload.pick`・`audio.play`）。画面を開いた直後や
+  タイマーから呼ぶと `FORBIDDEN`。
+- **位置と録音は、利用者が App ごとに許可する。** 初めて使うときにスマホアプリが確認の画面を出し（`reason` もそこに出る）、続けて OS の権限を聞く。
+  拒否は記憶され、次からは聞かずに `{ status: 'denied' }` が返る。拒否されたら手入力などの代わりの方法を出し、許可の取り消しと
+  やり直しはスマホアプリのメニュー「この端末での許可」からできると案内する。ファイルの送信と再生は追加の許可を聞かない。
+- **`fileId` は送信が終わる前に返る。** 自分の行に `fileId` を保存し、`StorageFile.status` が `active` になってから中身を使う
+  （Realtime 節の行の変更で受け取る。`getDownloadUrl` はそれまで失敗する）。進み具合を見せるときは `client.device.upload.list()` を読む。
+  Android ではスリープ中に送信が止まることがあり、次にアプリを開いたとき続きから送られる。
+- **画面を開き直したら `status()` を読む。** 記録中・録音中の表示と停止の操作を必ず出す（止め忘れを防ぐ）。知らない `state` /
+  `status` の値は「進行中でも完了でもない」と扱う（後から値が増えうる）。
+- `audio.play` の `fileId` は Storage のファイル。再生する本人が読めるファイルだけ鳴る。
+
+**位置は api App に届く。** スマホアプリが、始めた本人として `deliverTo` へ POST する（`authorization` は本人の Project トークン。
+`asUser(request)` がそのまま使える）。api App の capability に書き込み先のモデルの `create` が要る。
+
+```ts
+// apps/api — POST /track。本体: { batchId, trackId?, dropped?, points: [{ latitude, longitude, recordedAt, … }] }
+const user = asUser(request)
+const batch = await request.json()
+await user.db.trackPoint.createMany({
+  data: batch.points.map((point, index) => ({
+    id: `${batch.batchId}:${index}`,           // 同じ束が 2 回届いても重複しない
+    trackId: batch.trackId, latitude: point.latitude, longitude: point.longitude, recordedAt: point.recordedAt,
+  })),
+  skipDuplicates: true,
+})
+return new Response(null, { status: 204 })
+```
+
+- 点は `latitude` / `longitude` / `recordedAt`（UTC の ISO 文字列）が必ずあり、`accuracyMeters` / `altitudeMeters` / `speedMps` /
+  `headingDegrees` は端末が測れたときだけ入る。1 回 200 点まで。
+- **2xx を返すと端末の控えから消える。** それ以外・届かないときは控えに残り、次の位置の更新とアプリを開いたときに同じ `batchId` で
+  送り直される。だから **`batchId`（＋束の中の順番）を一意キーにして、2 回届いても重複しないようにする**。保存できたら必ず 2xx を返す。
+- 端末の控えは 5,000 点まで。あふれて捨てた数は次の本体の `dropped` に入る（欠けを画面に示すときに使う）。
+- 重い処理（経路の集計・通知）は受け取りの中で行わず、保存してから `jobs` に回す。
 
 ### 3.5 `client.safety` — 利用者の投稿の通報とブロック（`Safety`）
 

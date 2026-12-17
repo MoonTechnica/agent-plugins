@@ -144,8 +144,8 @@ declare const activeSchema: z.ZodObject<{
         blockedUserIds: z.ZodArray<z.ZodUUID>;
         notifications: z.ZodDefault<z.ZodEnum<{
             default: "default";
-            granted: "granted";
             denied: "denied";
+            granted: "granted";
         }>>;
     }, z.core.$strict>;
     notificationTriggers: z.ZodOptional<z.ZodArray<z.ZodObject<{
@@ -339,8 +339,8 @@ export declare const gatewayResolveResultSchema: z.ZodDiscriminatedUnion<[z.ZodO
         blockedUserIds: z.ZodArray<z.ZodUUID>;
         notifications: z.ZodDefault<z.ZodEnum<{
             default: "default";
-            granted: "granted";
             denied: "denied";
+            granted: "granted";
         }>>;
     }, z.core.$strict>;
     notificationTriggers: z.ZodOptional<z.ZodArray<z.ZodObject<{

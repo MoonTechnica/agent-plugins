@@ -82,6 +82,12 @@ export declare const hostContext: Contract<z.ZodObject<{
         light: "light";
         dark: "dark";
     }>>;
+    device: z.ZodOptional<z.ZodArray<z.ZodEnum<{
+        audio: "audio";
+        location: "location";
+        recording: "recording";
+        upload: "upload";
+    }>>>;
 }, z.core.$strip>>;
 export type HostContext = z.output<typeof hostContext.exact>;
 export declare const contextMessage: Contract<z.ZodObject<{
@@ -129,6 +135,12 @@ export declare const contextMessage: Contract<z.ZodObject<{
         light: "light";
         dark: "dark";
     }>>;
+    device: z.ZodOptional<z.ZodArray<z.ZodEnum<{
+        audio: "audio";
+        location: "location";
+        recording: "recording";
+        upload: "upload";
+    }>>>;
     type: z.ZodLiteral<"context">;
     host: z.ZodEnum<{
         superapp: "superapp";
@@ -178,7 +190,7 @@ export declare const contextUpdateMessage: Contract<z.ZodObject<{
     }>>;
 }, z.core.$strip>>;
 export type ContextUpdateMessage = z.output<typeof contextUpdateMessage.exact>;
-export declare const BRIDGE_OPS: readonly ["ui.openShare", "ui.close", "ui.navigate", "ui.openCredits", "connections.requestPermission", "notifications.requestPermission", "notifications.status", "notifications.openSettings", "safety.report"];
+export declare const BRIDGE_OPS: readonly ["ui.openShare", "ui.close", "ui.navigate", "ui.openCredits", "connections.requestPermission", "notifications.requestPermission", "notifications.status", "notifications.openSettings", "safety.report", "device.location.start", "device.location.stop", "device.location.status", "device.recording.start", "device.recording.stop", "device.recording.status", "device.upload.pick", "device.upload.list", "device.audio.play", "device.audio.pause", "device.audio.resume", "device.audio.stop", "device.audio.seek", "device.audio.skip", "device.audio.status"];
 export declare const bridgeOpName: Contract<z.ZodEnum<{
     "ui.openShare": "ui.openShare";
     "ui.close": "ui.close";
@@ -189,6 +201,21 @@ export declare const bridgeOpName: Contract<z.ZodEnum<{
     "notifications.status": "notifications.status";
     "notifications.openSettings": "notifications.openSettings";
     "safety.report": "safety.report";
+    "device.location.start": "device.location.start";
+    "device.location.stop": "device.location.stop";
+    "device.location.status": "device.location.status";
+    "device.recording.start": "device.recording.start";
+    "device.recording.stop": "device.recording.stop";
+    "device.recording.status": "device.recording.status";
+    "device.upload.pick": "device.upload.pick";
+    "device.upload.list": "device.upload.list";
+    "device.audio.play": "device.audio.play";
+    "device.audio.pause": "device.audio.pause";
+    "device.audio.resume": "device.audio.resume";
+    "device.audio.stop": "device.audio.stop";
+    "device.audio.seek": "device.audio.seek";
+    "device.audio.skip": "device.audio.skip";
+    "device.audio.status": "device.audio.status";
 }>>;
 export type BridgeOpName = z.output<typeof bridgeOpName.exact>;
 /** op ごとの payload。App は送る前に `exact` で確かめ、Host は `wire` で読む */
@@ -232,6 +259,67 @@ export declare const BRIDGE_OP_PAYLOADS: {
             id: z.ZodString;
         }, z.core.$strict>;
     }, z.core.$strip>>;
+    readonly 'device.location.start': Contract<z.ZodObject<{
+        reason: z.ZodString;
+        deliverTo: z.ZodString;
+        trackId: z.ZodOptional<z.ZodString>;
+        accuracy: z.ZodOptional<z.ZodEnum<{
+            balanced: "balanced";
+            high: "high";
+        }>>;
+        distanceMeters: z.ZodOptional<z.ZodInt>;
+    }, z.core.$strip>>;
+    readonly 'device.location.stop': Contract<z.ZodUndefined>;
+    readonly 'device.location.status': Contract<z.ZodUndefined>;
+    readonly 'device.recording.start': Contract<z.ZodObject<{
+        reason: z.ZodString;
+        maxMinutes: z.ZodOptional<z.ZodInt>;
+    }, z.core.$strip>>;
+    readonly 'device.recording.stop': Contract<z.ZodObject<{
+        name: z.ZodOptional<z.ZodString>;
+        bucket: z.ZodString;
+        workspaceId: z.ZodOptional<z.ZodString>;
+        visibility: z.ZodOptional<z.ZodEnum<{
+            public: "public";
+            private: "private";
+            workspace: "workspace";
+        }>>;
+    }, z.core.$strip>>;
+    readonly 'device.recording.status': Contract<z.ZodUndefined>;
+    readonly 'device.upload.pick': Contract<z.ZodObject<{
+        kind: z.ZodOptional<z.ZodEnum<{
+            any: "any";
+            image: "image";
+            audio: "audio";
+            video: "video";
+        }>>;
+        bucket: z.ZodString;
+        workspaceId: z.ZodOptional<z.ZodString>;
+        visibility: z.ZodOptional<z.ZodEnum<{
+            public: "public";
+            private: "private";
+            workspace: "workspace";
+        }>>;
+    }, z.core.$strip>>;
+    readonly 'device.upload.list': Contract<z.ZodUndefined>;
+    readonly 'device.audio.play': Contract<z.ZodObject<{
+        tracks: z.ZodArray<z.ZodObject<{
+            fileId: z.ZodUUID;
+            title: z.ZodString;
+            artist: z.ZodOptional<z.ZodString>;
+        }, z.core.$strip>>;
+        startIndex: z.ZodOptional<z.ZodInt>;
+    }, z.core.$strip>>;
+    readonly 'device.audio.pause': Contract<z.ZodUndefined>;
+    readonly 'device.audio.resume': Contract<z.ZodUndefined>;
+    readonly 'device.audio.stop': Contract<z.ZodUndefined>;
+    readonly 'device.audio.seek': Contract<z.ZodObject<{
+        positionMs: z.ZodInt;
+    }, z.core.$strip>>;
+    readonly 'device.audio.skip': Contract<z.ZodObject<{
+        index: z.ZodInt;
+    }, z.core.$strip>>;
+    readonly 'device.audio.status': Contract<z.ZodUndefined>;
 };
 /**
  * App → Host の op。`op` は Host が知っているものだけ（知らない op は答えられないので `wire` でも閉じる）。
@@ -250,6 +338,21 @@ export declare const bridgeOpMessage: Contract<z.ZodObject<{
         "notifications.status": "notifications.status";
         "notifications.openSettings": "notifications.openSettings";
         "safety.report": "safety.report";
+        "device.location.start": "device.location.start";
+        "device.location.stop": "device.location.stop";
+        "device.location.status": "device.location.status";
+        "device.recording.start": "device.recording.start";
+        "device.recording.stop": "device.recording.stop";
+        "device.recording.status": "device.recording.status";
+        "device.upload.pick": "device.upload.pick";
+        "device.upload.list": "device.upload.list";
+        "device.audio.play": "device.audio.play";
+        "device.audio.pause": "device.audio.pause";
+        "device.audio.resume": "device.audio.resume";
+        "device.audio.stop": "device.audio.stop";
+        "device.audio.seek": "device.audio.seek";
+        "device.audio.skip": "device.audio.skip";
+        "device.audio.status": "device.audio.status";
     }>;
     payload: z.ZodOptional<z.ZodUnknown>;
 }, z.core.$strip>>;

@@ -24,6 +24,7 @@ export function createUiBridge() {
     const schemeListeners = new Set();
     let lastScheme = null;
     let stopMedia = null;
+    let device = [];
     const currentScheme = () => hostScheme ?? systemColorScheme();
     function emitScheme() {
         const next = currentScheme();
@@ -96,8 +97,10 @@ export function createUiBridge() {
                 };
             },
         },
-        attach(next, safeArea, locale, colorScheme) {
+        deviceFeatures: () => device,
+        attach(next, safeArea, locale, colorScheme, features) {
             port = next;
+            device = features ?? [];
             insets = safeArea;
             hostLocale = locale;
             setHostScheme(knownColorScheme(colorScheme));
@@ -135,6 +138,7 @@ export function createUiBridge() {
             port = null;
             insets = NO_INSETS;
             hostLocale = null;
+            device = [];
             setHostScheme(null);
             for (const waiting of pending.values()) {
                 waiting.reject(new SdkError('HOST_UNAVAILABLE', 'host bridge closed'));

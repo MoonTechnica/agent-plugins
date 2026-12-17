@@ -4,6 +4,7 @@ import { createAgent } from "./agent/client.js";
 import { createAi } from "./ai/client.js";
 import { createConnections } from "./connections/client.js";
 import { createDbClient } from "./db/client.js";
+import { createDevice } from "./device/client.js";
 import { SdkError } from "./errors.js";
 import { createNotifications } from "./notifications/client.js";
 import { createProfile } from "./profile/client.js";
@@ -72,6 +73,10 @@ export function createClient(options) {
     /**
      * 埋め込みでトークンの期限が切れたとき（スリープ明けなど）は Gateway へ送らず、Host が渡す新しい
      * トークンを待つ。Host は復帰を検知して Supabase のセッションから取り直す（project-host の refresh.ts）。
+     *
+     * 待ちきれなくてもセッションは捨てない。Host の渡し直しが遅い（回線の復帰待ちなど）だけで、利用者は
+     * ログアウトしていない。捨てると App が未ログインの画面を出してしまう。本当に使えなくなったとき
+     * （サインアウト・権限なし）は Host が自分の画面で App を覆う。
      */
     function awaitHost() {
         return new Promise((resolve, reject) => {
@@ -82,13 +87,25 @@ export function createClient(options) {
             };
             const deadline = setTimeout(() => {
                 hostWaiters.delete(done);
-                set(null);
-                reject(new SdkError('SESSION_EXPIRED', 'host did not provide a fresh token', {
-                    retryable: false,
+                reject(new SdkError('HOST_UNAVAILABLE', 'host has not provided a fresh token yet', {
+                    retryable: true,
                 }));
             }, HOST_TIMEOUT_MS);
             hostWaiters.add(done);
         });
+    }
+    /**
+     * Gateway が 401 を返した。埋め込み中の期限切れ（端末と Gateway の時計のずれ・送信中に切れた）は、
+     * トークンだけを使えない印にして Host の渡し直しを待つ（次の送信は `awaitHost`）。それ以外はセッションを捨てる。
+     */
+    function onUnauthenticated(code) {
+        if (code === 'SESSION_EXPIRED' && stopHost && held) {
+            clearTimeout(timer);
+            timer = undefined;
+            held = { ...held, expiresAt: 0 };
+            return;
+        }
+        set(null);
     }
     function refresh() {
         refreshing ??= (async () => {
@@ -146,7 +163,11 @@ export function createClient(options) {
             if (!win)
                 throw new SdkError('HOST_UNAVAILABLE', 'browser is unavailable');
             if (win.parent && win.parent !== win) {
-                await auth.fromHost();
+                // すでに Host とつながっているなら、Host が渡し直すトークンを待つ（init は 1 回しか来ない）
+                if (stopHost)
+                    await awaitHost();
+                else
+                    await auth.fromHost();
                 return;
             }
             if (!win.location)
@@ -193,7 +214,7 @@ export function createClient(options) {
                                 const next = accept(context.data.token, context.data.expiresAt, context.data.session);
                                 clearTimeout(deadline);
                                 const connected = received;
-                                bridge.attach(connected, context.data.safeArea, context.data.locale, context.data.colorScheme);
+                                bridge.attach(connected, context.data.safeArea, context.data.locale, context.data.colorScheme, context.data.device);
                                 stopHost = () => {
                                     bridge.detach();
                                     connected.close();
@@ -282,7 +303,7 @@ export function createClient(options) {
                 await refresh();
             return held?.token ?? null;
         },
-        onUnauthenticated: () => set(null),
+        onUnauthenticated,
     });
     const realtime = createRealtime(transport, gateway, options.webSocket);
     listeners.add((session) => {
@@ -311,6 +332,7 @@ export function createClient(options) {
         ai: createAi(transport, gateway),
         python: createPython(transport),
         agent: createAgent(transport, gateway, realtime),
+        device: createDevice(bridge),
         get gateway() {
             return gatewayBase(gateway);
         },

@@ -63364,6 +63364,7 @@ function isAppPath(path2) {
 function hasControlCharacter(value2) {
   return Array.from(value2).some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127);
 }
+var appPathSchema = external_exports.string().max(2048).refine(isAppPath);
 
 // frontend/packages/project-protocol/src/connections.ts
 var CONNECTION_SERVICES = [
@@ -65539,22 +65540,6 @@ var artifactIndexSchema = external_exports.strictObject({
   files: external_exports.array(artifactFileSchema)
 });
 
-// frontend/packages/project-protocol/src/safety.ts
-var safetyReportTargetSchema = external_exports.strictObject({
-  model: external_exports.string().max(64).regex(/^[A-Za-z][A-Za-z0-9_]*$/),
-  /** 通報の窓口に `{projectId}:{model}:{id}` で添えるので 128 まで */
-  id: external_exports.string().min(1).max(128)
-});
-var safetyBlockRequestSchema = external_exports.strictObject({
-  /** Project 内の User.id */
-  userId: external_exports.string().min(1).max(255)
-});
-var safetyBlocksResponse = contract(
-  (o) => o.object({
-    userIds: external_exports.array(external_exports.string())
-  })
-);
-
 // frontend/packages/project-protocol/src/token.ts
 var ENVIRONMENTS = ["main", "session", "prod"];
 var environmentSchema = external_exports.enum(ENVIRONMENTS);
@@ -65734,6 +65719,305 @@ var tokenExchangeResponse = contract(
   })
 );
 
+// frontend/packages/project-protocol/src/storage-download.ts
+var storageDownloadClaimsSchema = external_exports.strictObject({
+  iss: external_exports.literal(PROJECT_TOKEN_ISSUER),
+  typ: external_exports.literal("storage-download"),
+  project: projectTokenClaims.exact,
+  fileId: external_exports.uuid(),
+  versionId: external_exports.uuid().nullable(),
+  policyVersion: external_exports.string().min(1).optional(),
+  schemaRevision: external_exports.string().regex(/^[a-f0-9]{64}$/).optional(),
+  iat: external_exports.int().nonnegative(),
+  exp: external_exports.int().positive()
+}).refine(
+  (c) => (c.versionId !== null || c.project.env === "session" && c.schemaRevision !== void 0) && c.exp > c.iat && c.exp - c.iat <= STORAGE_DOWNLOAD_URL_TTL_MAX_SECONDS && c.exp <= c.project.exp && c.iat >= c.project.iat,
+  { message: "invalid file ticket lifetime" }
+);
+var storageProxyUrlSchema = external_exports.string().regex(
+  /^\/v1\/storage\/files\/[0-9a-f-]{36}\/content\?ticket=[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/
+);
+
+// frontend/packages/project-protocol/src/storage.ts
+var FILE_VISIBILITIES = ["private", "workspace", "public"];
+var fileVisibilitySchema = external_exports.enum(FILE_VISIBILITIES);
+var STORAGE_FILE_STATUSES = [
+  "initiated",
+  "uploading",
+  "validating",
+  "active",
+  "failed",
+  "deleting",
+  "deleted"
+];
+var isoSchema = external_exports.iso.datetime();
+var storageBeginRequestSchema = external_exports.strictObject({
+  name: external_exports.string().min(1).max(255),
+  contentType: external_exports.string().regex(/^[a-z]+\/[a-z0-9.+-]+$/),
+  expectedSize: external_exports.int().positive().max(STORAGE_FILE_MAX_BYTES),
+  workspaceId: external_exports.string().min(1).optional(),
+  visibility: fileVisibilitySchema.optional()
+});
+var r2UploadIdSchema = external_exports.string().regex(/^[A-Za-z0-9_\-.~+/=]{1,1024}$/);
+var beginBase = { uploadId: external_exports.uuid(), fileId: external_exports.uuid(), expiresAt: isoSchema };
+var storageSinglePutBeginResponse = contract(
+  (o) => o.object({
+    ...beginBase,
+    /** 署名 PUT（staging キー。10 分） */
+    url: external_exports.url(),
+    /** PUT に付けるヘッダー（署名に含まれる。変えると R2 が拒否する） */
+    headers: o.object({ "Content-Type": external_exports.string(), "Content-Length": external_exports.string() })
+  })
+);
+var storageMultipartBeginResponse = contract(
+  (o) => o.object({
+    ...beginBase,
+    /** 100 MiB 超。part の URL は `/parts` で取る。expiresAt は未完了の upload を掃除する時刻 */
+    multipart: o.invariant(
+      o.object({
+        r2UploadId: r2UploadIdSchema,
+        partSize: external_exports.int().positive(),
+        partCount: external_exports.int().min(2).max(1e4)
+      }),
+      (value2, ctx) => {
+        if (value2.partSize !== STORAGE_MULTIPART_PART_BYTES)
+          ctx.addIssue({ code: "custom", path: ["partSize"], message: "unexpected part size" });
+      }
+    )
+  })
+);
+var storageBeginResponse = contract(
+  (o) => external_exports.union([storageSinglePutBeginResponse.in(o), storageMultipartBeginResponse.in(o)])
+);
+var storageSignPartsRequestSchema = external_exports.strictObject({
+  r2UploadId: r2UploadIdSchema,
+  partNumbers: external_exports.array(external_exports.int().min(1).max(1e4)).min(1).max(STORAGE_MULTIPART_SIGN_MAX_PARTS).refine((numbers) => new Set(numbers).size === numbers.length, "duplicate part number")
+});
+var storageSignPartsResponse = contract(
+  (o) => o.object({
+    parts: external_exports.array(
+      o.object({
+        partNumber: external_exports.int().min(1).max(1e4),
+        /** 署名 UploadPart（10 分。Content-Length は署名に含まれる） */
+        url: external_exports.url(),
+        headers: o.object({ "Content-Length": external_exports.string() })
+      })
+    ),
+    expiresAt: isoSchema
+  })
+);
+var storageCompleteRequestSchema = external_exports.strictObject({
+  checksum: external_exports.strictObject({ sha256: external_exports.string().regex(/^[0-9a-f]{64}$/) }).optional(),
+  /** Multipart のときだけ */
+  r2UploadId: r2UploadIdSchema.optional()
+});
+var storageAbortRequestSchema = external_exports.strictObject({ r2UploadId: r2UploadIdSchema });
+var storageAbortResponse = contract(
+  (o) => o.object({ uploadId: external_exports.uuid(), status: o.enum(["failed"]) })
+);
+var storageFile = contract(
+  (o) => o.object({
+    id: external_exports.uuid(),
+    bucket: external_exports.string().min(1),
+    ownerId: external_exports.string().min(1),
+    workspaceId: external_exports.string().nullable(),
+    visibility: o.enum(FILE_VISIBILITIES),
+    status: o.enum(STORAGE_FILE_STATUSES),
+    originalName: external_exports.string().nullable(),
+    contentType: external_exports.string().nullable(),
+    sizeBytes: external_exports.int().nonnegative().nullable(),
+    /** visibility = public のときの CDN の URL */
+    publicUrl: external_exports.url().nullable(),
+    createdAt: isoSchema
+  })
+);
+var storageCompleteResponse = contract(
+  (o) => o.object({ fileId: external_exports.uuid(), file: storageFile.in(o) })
+);
+var storageDownloadResponse = contract(
+  (o) => o.object({
+    url: external_exports.union([external_exports.url(), storageProxyUrlSchema]),
+    /** 署名 GET の期限。public の CDN の URL は期限が無いので null */
+    expiresAt: isoSchema.nullable()
+  })
+);
+var storageDeleteResponse = contract(
+  (o) => o.object({ fileId: external_exports.uuid(), status: o.enum(["deleting", "deleted"]) })
+);
+
+// frontend/packages/project-protocol/src/device.ts
+var DEVICE_FEATURES = ["location", "recording", "upload", "audio"];
+var reasonSchema = external_exports.string().min(1).max(200);
+var bucketSchema2 = external_exports.string().regex(BUCKET_NAME_PATTERN);
+var workspaceIdSchema = external_exports.string().min(1);
+var fileNameSchema = external_exports.string().min(1).max(255);
+var isoSchema2 = external_exports.iso.datetime();
+var countSchema = external_exports.int().nonnegative();
+var DEVICE_LOCATION_ACCURACIES = ["balanced", "high"];
+var DEVICE_LOCATION_DISTANCE_MIN_METERS = 10;
+var DEVICE_LOCATION_DISTANCE_MAX_METERS = 5e3;
+var DEVICE_LOCATION_TRACK_ID_MAX = 128;
+var DEVICE_LOCATION_BATCH_MAX_POINTS = 200;
+var trackIdSchema = external_exports.string().min(1).max(DEVICE_LOCATION_TRACK_ID_MAX);
+var deviceLocationStartPayload = contract(
+  (o) => o.object({
+    reason: reasonSchema,
+    /** 位置を届ける先（自分の api App のパス。外の URL へは送らせない） */
+    deliverTo: appPathSchema,
+    /** 届く本体にそのまま入る（勤務・配達などの単位） */
+    trackId: trackIdSchema.optional(),
+    accuracy: o.enum(DEVICE_LOCATION_ACCURACIES).optional(),
+    distanceMeters: external_exports.int().min(DEVICE_LOCATION_DISTANCE_MIN_METERS).max(DEVICE_LOCATION_DISTANCE_MAX_METERS).optional()
+  })
+);
+var DEVICE_START_STATUSES = ["started", "denied"];
+var deviceLocationStartResult = contract(
+  (o) => o.object({ status: o.enum(DEVICE_START_STATUSES) })
+);
+var deviceLocationStopResult = contract(
+  (o) => o.object({
+    stopped: external_exports.literal(true),
+    /** まだ届けられていない点の数（次にアプリを開いたときに送り直す） */
+    pending: countSchema
+  })
+);
+var deviceLocationStatus = contract(
+  (o) => o.object({
+    active: external_exports.boolean(),
+    trackId: trackIdSchema.optional(),
+    startedAt: isoSchema2.optional(),
+    pending: countSchema
+  })
+);
+var deviceLocationBatch = contract(
+  (o) => o.object({
+    batchId: external_exports.uuid(),
+    trackId: trackIdSchema.optional(),
+    /** 端末の控えがあふれて捨てた点の数（前回の送信以降） */
+    dropped: countSchema.optional(),
+    points: external_exports.array(
+      o.object({
+        latitude: external_exports.number().min(-90).max(90),
+        longitude: external_exports.number().min(-180).max(180),
+        accuracyMeters: external_exports.number().nonnegative().optional(),
+        altitudeMeters: external_exports.number().optional(),
+        speedMps: external_exports.number().nonnegative().optional(),
+        headingDegrees: external_exports.number().min(0).max(360).optional(),
+        recordedAt: isoSchema2
+      })
+    ).min(1).max(DEVICE_LOCATION_BATCH_MAX_POINTS)
+  })
+);
+var DEVICE_RECORDING_MAX_MINUTES = 240;
+var deviceRecordingStartPayload = contract(
+  (o) => o.object({
+    reason: reasonSchema,
+    /** この分数で自動停止する（省略時は 120） */
+    maxMinutes: external_exports.int().min(1).max(DEVICE_RECORDING_MAX_MINUTES).optional()
+  })
+);
+var deviceRecordingStartResult = contract(
+  (o) => o.object({ status: o.enum(DEVICE_START_STATUSES) })
+);
+var storageTarget = {
+  bucket: bucketSchema2,
+  workspaceId: workspaceIdSchema.optional(),
+  visibility: fileVisibilitySchema.optional()
+};
+var deviceRecordingStopPayload = contract(
+  (o) => o.object({ ...storageTarget, name: fileNameSchema.optional() })
+);
+var deviceRecordingStopResult = contract(
+  (o) => o.object({ fileId: external_exports.uuid(), durationMs: countSchema })
+);
+var deviceRecordingStatus = contract(
+  (o) => o.object({
+    active: external_exports.boolean(),
+    startedAt: isoSchema2.optional(),
+    durationMs: countSchema
+  })
+);
+var DEVICE_UPLOAD_KINDS = ["any", "image", "video", "audio"];
+var DEVICE_UPLOAD_LIST_MAX = 50;
+var deviceUploadPickPayload = contract(
+  (o) => o.object({ ...storageTarget, kind: o.enum(DEVICE_UPLOAD_KINDS).optional() })
+);
+var deviceUploadPickResult = contract(
+  (o) => o.object({
+    files: external_exports.array(
+      o.object({
+        fileId: external_exports.uuid(),
+        name: fileNameSchema,
+        contentType: external_exports.string().min(1),
+        sizeBytes: countSchema
+      })
+    )
+  })
+);
+var DEVICE_UPLOAD_SOURCES = ["recording", "pick"];
+var DEVICE_UPLOAD_STATUSES = ["queued", "uploading", "done", "failed"];
+var deviceUploadListResult = contract(
+  (o) => o.object({
+    uploads: external_exports.array(
+      o.object({
+        fileId: external_exports.uuid(),
+        bucket: external_exports.string().min(1),
+        name: fileNameSchema,
+        source: o.enum(DEVICE_UPLOAD_SOURCES),
+        status: o.enum(DEVICE_UPLOAD_STATUSES),
+        sentBytes: countSchema,
+        totalBytes: countSchema,
+        createdAt: isoSchema2
+      })
+    ).max(DEVICE_UPLOAD_LIST_MAX)
+  })
+);
+var DEVICE_AUDIO_MAX_TRACKS = 50;
+var trackIndexSchema = external_exports.int().min(0).max(DEVICE_AUDIO_MAX_TRACKS - 1);
+var deviceAudioPlayPayload = contract(
+  (o) => o.object({
+    tracks: external_exports.array(
+      o.object({
+        /** Storage のファイル（アプリ側が本人として URL を取り直す） */
+        fileId: external_exports.uuid(),
+        title: external_exports.string().min(1).max(200),
+        artist: external_exports.string().min(1).max(200).optional()
+      })
+    ).min(1).max(DEVICE_AUDIO_MAX_TRACKS),
+    startIndex: trackIndexSchema.optional()
+  })
+);
+var deviceAudioSeekPayload = contract((o) => o.object({ positionMs: countSchema }));
+var deviceAudioSkipPayload = contract((o) => o.object({ index: trackIndexSchema }));
+var DEVICE_AUDIO_STATES = ["idle", "loading", "playing", "paused", "ended"];
+var deviceAudioPlayResult = contract(
+  (o) => o.object({ state: o.enum(DEVICE_AUDIO_STATES) })
+);
+var deviceAudioStatus = contract(
+  (o) => o.object({
+    state: o.enum(DEVICE_AUDIO_STATES),
+    index: countSchema,
+    positionMs: countSchema,
+    durationMs: countSchema
+  })
+);
+
+// frontend/packages/project-protocol/src/safety.ts
+var safetyReportTargetSchema = external_exports.strictObject({
+  model: external_exports.string().max(64).regex(/^[A-Za-z][A-Za-z0-9_]*$/),
+  /** 通報の窓口に `{projectId}:{model}:{id}` で添えるので 128 まで */
+  id: external_exports.string().min(1).max(128)
+});
+var safetyBlockRequestSchema = external_exports.strictObject({
+  /** Project 内の User.id */
+  userId: external_exports.string().min(1).max(255)
+});
+var safetyBlocksResponse = contract(
+  (o) => o.object({
+    userIds: external_exports.array(external_exports.string())
+  })
+);
+
 // frontend/packages/project-protocol/src/bridge.ts
 var nonceSchema = external_exports.string().length(32);
 var initMessage = contract(
@@ -65771,7 +66055,13 @@ var hostContext = contract(
     locale: o.enum(LOCALES),
     safeArea: safeAreaInsets.in(o),
     /** 無ければ App は端末の設定（`prefers-color-scheme`）に従う（これを送らない Host・ネイティブの版がある） */
-    colorScheme: o.enum(COLOR_SCHEMES).optional()
+    colorScheme: o.enum(COLOR_SCHEMES).optional(),
+    /**
+     * スリープ中も続く端末の機能のうち、この Host で使えるもの（device-background.md §2）。
+     * 送らない Host（Web・デスクトップ・直接開いたラッパー・古いアプリ）では `client.device` は使えない。
+     * 読む側は知らない名前を捨てる
+     */
+    device: external_exports.array(o.enum(DEVICE_FEATURES)).max(32).optional()
   })
 );
 var contextMessage = contract(
@@ -65791,7 +66081,6 @@ var contextUpdateMessage = contract(
     colorScheme: o.enum(COLOR_SCHEMES).optional()
   })
 );
-var appPathSchema = external_exports.string().max(2048).refine(isAppPath);
 var BRIDGE_OPS = [
   "ui.openShare",
   "ui.close",
@@ -65801,7 +66090,22 @@ var BRIDGE_OPS = [
   "notifications.requestPermission",
   "notifications.status",
   "notifications.openSettings",
-  "safety.report"
+  "safety.report",
+  "device.location.start",
+  "device.location.stop",
+  "device.location.status",
+  "device.recording.start",
+  "device.recording.stop",
+  "device.recording.status",
+  "device.upload.pick",
+  "device.upload.list",
+  "device.audio.play",
+  "device.audio.pause",
+  "device.audio.resume",
+  "device.audio.stop",
+  "device.audio.seek",
+  "device.audio.skip",
+  "device.audio.status"
 ];
 var bridgeOpName = contract((o) => o.enum(BRIDGE_OPS));
 var none = contract(() => external_exports.undefined());
@@ -65818,7 +66122,22 @@ var BRIDGE_OP_PAYLOADS = {
   ),
   "notifications.status": none,
   "notifications.openSettings": none,
-  "safety.report": contract((o) => o.object({ target: safetyReportTargetSchema }))
+  "safety.report": contract((o) => o.object({ target: safetyReportTargetSchema })),
+  "device.location.start": deviceLocationStartPayload,
+  "device.location.stop": none,
+  "device.location.status": none,
+  "device.recording.start": deviceRecordingStartPayload,
+  "device.recording.stop": deviceRecordingStopPayload,
+  "device.recording.status": none,
+  "device.upload.pick": deviceUploadPickPayload,
+  "device.upload.list": none,
+  "device.audio.play": deviceAudioPlayPayload,
+  "device.audio.pause": none,
+  "device.audio.resume": none,
+  "device.audio.stop": none,
+  "device.audio.seek": deviceAudioSeekPayload,
+  "device.audio.skip": deviceAudioSkipPayload,
+  "device.audio.status": none
 };
 var bridgeOpMessage = contract(
   (o) => o.object({
@@ -66758,132 +67077,6 @@ var sessionSampleBundleSchema = external_exports.strictObject({
 }).refine(
   (bundle) => new TextEncoder().encode(JSON.stringify(bundle)).length <= SESSION_SEED_BUNDLE_MAX_BYTES,
   "sample bundle is too large"
-);
-
-// frontend/packages/project-protocol/src/storage-download.ts
-var storageDownloadClaimsSchema = external_exports.strictObject({
-  iss: external_exports.literal(PROJECT_TOKEN_ISSUER),
-  typ: external_exports.literal("storage-download"),
-  project: projectTokenClaims.exact,
-  fileId: external_exports.uuid(),
-  versionId: external_exports.uuid().nullable(),
-  policyVersion: external_exports.string().min(1).optional(),
-  schemaRevision: external_exports.string().regex(/^[a-f0-9]{64}$/).optional(),
-  iat: external_exports.int().nonnegative(),
-  exp: external_exports.int().positive()
-}).refine(
-  (c) => (c.versionId !== null || c.project.env === "session" && c.schemaRevision !== void 0) && c.exp > c.iat && c.exp - c.iat <= STORAGE_DOWNLOAD_URL_TTL_MAX_SECONDS && c.exp <= c.project.exp && c.iat >= c.project.iat,
-  { message: "invalid file ticket lifetime" }
-);
-var storageProxyUrlSchema = external_exports.string().regex(
-  /^\/v1\/storage\/files\/[0-9a-f-]{36}\/content\?ticket=[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/
-);
-
-// frontend/packages/project-protocol/src/storage.ts
-var FILE_VISIBILITIES = ["private", "workspace", "public"];
-var fileVisibilitySchema = external_exports.enum(FILE_VISIBILITIES);
-var STORAGE_FILE_STATUSES = [
-  "initiated",
-  "uploading",
-  "validating",
-  "active",
-  "failed",
-  "deleting",
-  "deleted"
-];
-var isoSchema = external_exports.iso.datetime();
-var storageBeginRequestSchema = external_exports.strictObject({
-  name: external_exports.string().min(1).max(255),
-  contentType: external_exports.string().regex(/^[a-z]+\/[a-z0-9.+-]+$/),
-  expectedSize: external_exports.int().positive().max(STORAGE_FILE_MAX_BYTES),
-  workspaceId: external_exports.string().min(1).optional(),
-  visibility: fileVisibilitySchema.optional()
-});
-var r2UploadIdSchema = external_exports.string().regex(/^[A-Za-z0-9_\-.~+/=]{1,1024}$/);
-var beginBase = { uploadId: external_exports.uuid(), fileId: external_exports.uuid(), expiresAt: isoSchema };
-var storageSinglePutBeginResponse = contract(
-  (o) => o.object({
-    ...beginBase,
-    /** 署名 PUT（staging キー。10 分） */
-    url: external_exports.url(),
-    /** PUT に付けるヘッダー（署名に含まれる。変えると R2 が拒否する） */
-    headers: o.object({ "Content-Type": external_exports.string(), "Content-Length": external_exports.string() })
-  })
-);
-var storageMultipartBeginResponse = contract(
-  (o) => o.object({
-    ...beginBase,
-    /** 100 MiB 超。part の URL は `/parts` で取る。expiresAt は未完了の upload を掃除する時刻 */
-    multipart: o.invariant(
-      o.object({
-        r2UploadId: r2UploadIdSchema,
-        partSize: external_exports.int().positive(),
-        partCount: external_exports.int().min(2).max(1e4)
-      }),
-      (value2, ctx) => {
-        if (value2.partSize !== STORAGE_MULTIPART_PART_BYTES)
-          ctx.addIssue({ code: "custom", path: ["partSize"], message: "unexpected part size" });
-      }
-    )
-  })
-);
-var storageBeginResponse = contract(
-  (o) => external_exports.union([storageSinglePutBeginResponse.in(o), storageMultipartBeginResponse.in(o)])
-);
-var storageSignPartsRequestSchema = external_exports.strictObject({
-  r2UploadId: r2UploadIdSchema,
-  partNumbers: external_exports.array(external_exports.int().min(1).max(1e4)).min(1).max(STORAGE_MULTIPART_SIGN_MAX_PARTS).refine((numbers) => new Set(numbers).size === numbers.length, "duplicate part number")
-});
-var storageSignPartsResponse = contract(
-  (o) => o.object({
-    parts: external_exports.array(
-      o.object({
-        partNumber: external_exports.int().min(1).max(1e4),
-        /** 署名 UploadPart（10 分。Content-Length は署名に含まれる） */
-        url: external_exports.url(),
-        headers: o.object({ "Content-Length": external_exports.string() })
-      })
-    ),
-    expiresAt: isoSchema
-  })
-);
-var storageCompleteRequestSchema = external_exports.strictObject({
-  checksum: external_exports.strictObject({ sha256: external_exports.string().regex(/^[0-9a-f]{64}$/) }).optional(),
-  /** Multipart のときだけ */
-  r2UploadId: r2UploadIdSchema.optional()
-});
-var storageAbortRequestSchema = external_exports.strictObject({ r2UploadId: r2UploadIdSchema });
-var storageAbortResponse = contract(
-  (o) => o.object({ uploadId: external_exports.uuid(), status: o.enum(["failed"]) })
-);
-var storageFile = contract(
-  (o) => o.object({
-    id: external_exports.uuid(),
-    bucket: external_exports.string().min(1),
-    ownerId: external_exports.string().min(1),
-    workspaceId: external_exports.string().nullable(),
-    visibility: o.enum(FILE_VISIBILITIES),
-    status: o.enum(STORAGE_FILE_STATUSES),
-    originalName: external_exports.string().nullable(),
-    contentType: external_exports.string().nullable(),
-    sizeBytes: external_exports.int().nonnegative().nullable(),
-    /** visibility = public のときの CDN の URL */
-    publicUrl: external_exports.url().nullable(),
-    createdAt: isoSchema
-  })
-);
-var storageCompleteResponse = contract(
-  (o) => o.object({ fileId: external_exports.uuid(), file: storageFile.in(o) })
-);
-var storageDownloadResponse = contract(
-  (o) => o.object({
-    url: external_exports.union([external_exports.url(), storageProxyUrlSchema]),
-    /** 署名 GET の期限。public の CDN の URL は期限が無いので null */
-    expiresAt: isoSchema.nullable()
-  })
-);
-var storageDeleteResponse = contract(
-  (o) => o.object({ fileId: external_exports.uuid(), status: o.enum(["deleting", "deleted"]) })
 );
 
 // frontend/packages/project-protocol/src/storage-egress.ts

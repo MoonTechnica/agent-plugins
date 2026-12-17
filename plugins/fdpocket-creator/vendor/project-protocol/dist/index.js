@@ -13,6 +13,7 @@ export * from "./custom-domain.js";
 export * from "./db-batch.js";
 export * from "./delivery.js";
 export * from "./dev-ports.js";
+export * from "./device.js";
 export * from "./direct-auth.js";
 export * from "./errors.js";
 export * from "./gateway-url.js";

@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import { isAppPath } from "./app-path.js";
+import { appPathSchema } from "./app-path.js";
 import { connectionServiceSchema } from "./connections.js";
 import { contract } from "./contract.js";
+import { DEVICE_FEATURES, deviceAudioPlayPayload, deviceAudioSeekPayload, deviceAudioSkipPayload, deviceLocationStartPayload, deviceRecordingStartPayload, deviceRecordingStopPayload, deviceUploadPickPayload, } from "./device.js";
 import { sdkErrorCode } from "./errors.js";
 import { safetyReportTargetSchema } from "./safety.js";
 import { appSlugSchema, session } from "./token.js";
@@ -49,6 +50,12 @@ export const hostContext = contract((o) => o.object({
     safeArea: safeAreaInsets.in(o),
     /** 無ければ App は端末の設定（`prefers-color-scheme`）に従う（これを送らない Host・ネイティブの版がある） */
     colorScheme: o.enum(COLOR_SCHEMES).optional(),
+    /**
+     * スリープ中も続く端末の機能のうち、この Host で使えるもの（device-background.md §2）。
+     * 送らない Host（Web・デスクトップ・直接開いたラッパー・古いアプリ）では `client.device` は使えない。
+     * 読む側は知らない名前を捨てる
+     */
+    device: z.array(o.enum(DEVICE_FEATURES)).max(32).optional(),
 }));
 export const contextMessage = contract((o) => o.object({
     type: z.literal('context'),
@@ -63,8 +70,6 @@ export const contextUpdateMessage = contract((o) => o.object({
     safeArea: safeAreaInsets.in(o).optional(),
     colorScheme: o.enum(COLOR_SCHEMES).optional(),
 }));
-/** App 内のパス（同じオリジンの相対パスだけ。外部 URL で別サイトへ飛ばさせない） */
-const appPathSchema = z.string().max(2048).refine(isAppPath);
 export const BRIDGE_OPS = [
     'ui.openShare',
     'ui.close',
@@ -75,6 +80,21 @@ export const BRIDGE_OPS = [
     'notifications.status',
     'notifications.openSettings',
     'safety.report',
+    'device.location.start',
+    'device.location.stop',
+    'device.location.status',
+    'device.recording.start',
+    'device.recording.stop',
+    'device.recording.status',
+    'device.upload.pick',
+    'device.upload.list',
+    'device.audio.play',
+    'device.audio.pause',
+    'device.audio.resume',
+    'device.audio.stop',
+    'device.audio.seek',
+    'device.audio.skip',
+    'device.audio.status',
 ];
 export const bridgeOpName = contract((o) => o.enum(BRIDGE_OPS));
 const none = contract(() => z.undefined());
@@ -89,6 +109,21 @@ export const BRIDGE_OP_PAYLOADS = {
     'notifications.status': none,
     'notifications.openSettings': none,
     'safety.report': contract((o) => o.object({ target: safetyReportTargetSchema })),
+    'device.location.start': deviceLocationStartPayload,
+    'device.location.stop': none,
+    'device.location.status': none,
+    'device.recording.start': deviceRecordingStartPayload,
+    'device.recording.stop': deviceRecordingStopPayload,
+    'device.recording.status': none,
+    'device.upload.pick': deviceUploadPickPayload,
+    'device.upload.list': none,
+    'device.audio.play': deviceAudioPlayPayload,
+    'device.audio.pause': none,
+    'device.audio.resume': none,
+    'device.audio.stop': none,
+    'device.audio.seek': deviceAudioSeekPayload,
+    'device.audio.skip': deviceAudioSkipPayload,
+    'device.audio.status': none,
 };
 /**
  * App → Host の op。`op` は Host が知っているものだけ（知らない op は答えられないので `wire` でも閉じる）。

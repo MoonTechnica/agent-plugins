@@ -440,6 +440,12 @@ export declare const CONTRACTS: {
                 light: "light";
                 dark: "dark";
             }>>;
+            device: z.ZodOptional<z.ZodArray<z.ZodEnum<{
+                audio: "audio";
+                location: "location";
+                recording: "recording";
+                upload: "upload";
+            }>>>;
             type: z.ZodLiteral<"context">;
             host: z.ZodEnum<{
                 superapp: "superapp";
@@ -522,6 +528,21 @@ export declare const CONTRACTS: {
                 "notifications.status": "notifications.status";
                 "notifications.openSettings": "notifications.openSettings";
                 "safety.report": "safety.report";
+                "device.location.start": "device.location.start";
+                "device.location.stop": "device.location.stop";
+                "device.location.status": "device.location.status";
+                "device.recording.start": "device.recording.start";
+                "device.recording.stop": "device.recording.stop";
+                "device.recording.status": "device.recording.status";
+                "device.upload.pick": "device.upload.pick";
+                "device.upload.list": "device.upload.list";
+                "device.audio.play": "device.audio.play";
+                "device.audio.pause": "device.audio.pause";
+                "device.audio.resume": "device.audio.resume";
+                "device.audio.stop": "device.audio.stop";
+                "device.audio.seek": "device.audio.seek";
+                "device.audio.skip": "device.audio.skip";
+                "device.audio.status": "device.audio.status";
             }>;
             payload: z.ZodOptional<z.ZodUnknown>;
         }, z.core.$strip>>;
@@ -570,6 +591,207 @@ export declare const CONTRACTS: {
     readonly 'connections.grantResult': {
         readonly contract: Contract<z.ZodObject<{
             grantId: z.ZodUUID;
+        }, z.core.$strip>>;
+        readonly direction: "read";
+    };
+    readonly 'device.audioPlayPayload': {
+        readonly contract: Contract<z.ZodObject<{
+            tracks: z.ZodArray<z.ZodObject<{
+                fileId: z.ZodUUID;
+                title: z.ZodString;
+                artist: z.ZodOptional<z.ZodString>;
+            }, z.core.$strip>>;
+            startIndex: z.ZodOptional<z.ZodInt>;
+        }, z.core.$strip>>;
+        readonly direction: "write";
+    };
+    readonly 'device.audioPlayResult': {
+        readonly contract: Contract<z.ZodObject<{
+            state: z.ZodEnum<{
+                idle: "idle";
+                loading: "loading";
+                playing: "playing";
+                paused: "paused";
+                ended: "ended";
+            }>;
+        }, z.core.$strip>>;
+        readonly direction: "read";
+    };
+    readonly 'device.audioSeekPayload': {
+        readonly contract: Contract<z.ZodObject<{
+            positionMs: z.ZodInt;
+        }, z.core.$strip>>;
+        readonly direction: "write";
+    };
+    readonly 'device.audioSkipPayload': {
+        readonly contract: Contract<z.ZodObject<{
+            index: z.ZodInt;
+        }, z.core.$strip>>;
+        readonly direction: "write";
+    };
+    readonly 'device.audioStatus': {
+        readonly contract: Contract<z.ZodObject<{
+            state: z.ZodEnum<{
+                idle: "idle";
+                loading: "loading";
+                playing: "playing";
+                paused: "paused";
+                ended: "ended";
+            }>;
+            index: z.ZodInt;
+            positionMs: z.ZodInt;
+            durationMs: z.ZodInt;
+        }, z.core.$strip>>;
+        readonly direction: "read";
+    };
+    readonly 'device.locationBatch': {
+        readonly contract: Contract<z.ZodObject<{
+            batchId: z.ZodUUID;
+            trackId: z.ZodOptional<z.ZodString>;
+            dropped: z.ZodOptional<z.ZodInt>;
+            points: z.ZodArray<z.ZodObject<{
+                latitude: z.ZodNumber;
+                longitude: z.ZodNumber;
+                accuracyMeters: z.ZodOptional<z.ZodNumber>;
+                altitudeMeters: z.ZodOptional<z.ZodNumber>;
+                speedMps: z.ZodOptional<z.ZodNumber>;
+                headingDegrees: z.ZodOptional<z.ZodNumber>;
+                recordedAt: z.ZodISODateTime;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
+        readonly direction: "read";
+    };
+    readonly 'device.locationStartPayload': {
+        readonly contract: Contract<z.ZodObject<{
+            reason: z.ZodString;
+            deliverTo: z.ZodString;
+            trackId: z.ZodOptional<z.ZodString>;
+            accuracy: z.ZodOptional<z.ZodEnum<{
+                balanced: "balanced";
+                high: "high";
+            }>>;
+            distanceMeters: z.ZodOptional<z.ZodInt>;
+        }, z.core.$strip>>;
+        readonly direction: "write";
+    };
+    readonly 'device.locationStartResult': {
+        readonly contract: Contract<z.ZodObject<{
+            status: z.ZodEnum<{
+                started: "started";
+                denied: "denied";
+            }>;
+        }, z.core.$strip>>;
+        readonly direction: "read";
+    };
+    readonly 'device.locationStatus': {
+        readonly contract: Contract<z.ZodObject<{
+            active: z.ZodBoolean;
+            trackId: z.ZodOptional<z.ZodString>;
+            startedAt: z.ZodOptional<z.ZodISODateTime>;
+            pending: z.ZodInt;
+        }, z.core.$strip>>;
+        readonly direction: "read";
+    };
+    readonly 'device.locationStopResult': {
+        readonly contract: Contract<z.ZodObject<{
+            stopped: z.ZodLiteral<true>;
+            pending: z.ZodInt;
+        }, z.core.$strip>>;
+        readonly direction: "read";
+    };
+    readonly 'device.recordingStartPayload': {
+        readonly contract: Contract<z.ZodObject<{
+            reason: z.ZodString;
+            maxMinutes: z.ZodOptional<z.ZodInt>;
+        }, z.core.$strip>>;
+        readonly direction: "write";
+    };
+    readonly 'device.recordingStartResult': {
+        readonly contract: Contract<z.ZodObject<{
+            status: z.ZodEnum<{
+                started: "started";
+                denied: "denied";
+            }>;
+        }, z.core.$strip>>;
+        readonly direction: "read";
+    };
+    readonly 'device.recordingStatus': {
+        readonly contract: Contract<z.ZodObject<{
+            active: z.ZodBoolean;
+            startedAt: z.ZodOptional<z.ZodISODateTime>;
+            durationMs: z.ZodInt;
+        }, z.core.$strip>>;
+        readonly direction: "read";
+    };
+    readonly 'device.recordingStopPayload': {
+        readonly contract: Contract<z.ZodObject<{
+            name: z.ZodOptional<z.ZodString>;
+            bucket: z.ZodString;
+            workspaceId: z.ZodOptional<z.ZodString>;
+            visibility: z.ZodOptional<z.ZodEnum<{
+                public: "public";
+                private: "private";
+                workspace: "workspace";
+            }>>;
+        }, z.core.$strip>>;
+        readonly direction: "write";
+    };
+    readonly 'device.recordingStopResult': {
+        readonly contract: Contract<z.ZodObject<{
+            fileId: z.ZodUUID;
+            durationMs: z.ZodInt;
+        }, z.core.$strip>>;
+        readonly direction: "read";
+    };
+    readonly 'device.uploadListResult': {
+        readonly contract: Contract<z.ZodObject<{
+            uploads: z.ZodArray<z.ZodObject<{
+                fileId: z.ZodUUID;
+                bucket: z.ZodString;
+                name: z.ZodString;
+                source: z.ZodEnum<{
+                    recording: "recording";
+                    pick: "pick";
+                }>;
+                status: z.ZodEnum<{
+                    queued: "queued";
+                    failed: "failed";
+                    done: "done";
+                    uploading: "uploading";
+                }>;
+                sentBytes: z.ZodInt;
+                totalBytes: z.ZodInt;
+                createdAt: z.ZodISODateTime;
+            }, z.core.$strip>>;
+        }, z.core.$strip>>;
+        readonly direction: "read";
+    };
+    readonly 'device.uploadPickPayload': {
+        readonly contract: Contract<z.ZodObject<{
+            kind: z.ZodOptional<z.ZodEnum<{
+                any: "any";
+                image: "image";
+                audio: "audio";
+                video: "video";
+            }>>;
+            bucket: z.ZodString;
+            workspaceId: z.ZodOptional<z.ZodString>;
+            visibility: z.ZodOptional<z.ZodEnum<{
+                public: "public";
+                private: "private";
+                workspace: "workspace";
+            }>>;
+        }, z.core.$strip>>;
+        readonly direction: "write";
+    };
+    readonly 'device.uploadPickResult': {
+        readonly contract: Contract<z.ZodObject<{
+            files: z.ZodArray<z.ZodObject<{
+                fileId: z.ZodUUID;
+                name: z.ZodString;
+                contentType: z.ZodString;
+                sizeBytes: z.ZodInt;
+            }, z.core.$strip>>;
         }, z.core.$strip>>;
         readonly direction: "read";
     };
@@ -634,8 +856,8 @@ export declare const CONTRACTS: {
         readonly contract: Contract<z.ZodObject<{
             status: z.ZodEnum<{
                 default: "default";
-                granted: "granted";
                 denied: "denied";
+                granted: "granted";
             }>;
         }, z.core.$strip>>;
         readonly direction: "read";

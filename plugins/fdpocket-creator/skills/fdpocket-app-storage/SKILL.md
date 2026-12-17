@@ -77,5 +77,6 @@ await bucket.remove(file.id)
 
 - 1 ファイル 5 GiB まで（バケットの `maxBytes` が小さければそれまで）。100 MiB を超えるものは SDK が自動で 16 MiB ずつに分けて送る（Multipart）。呼び方は同じで、`onProgress` も全体の量を知らせる。大きなファイルは時間がかかるので、進み具合と中断を画面に出す。空のファイルと名前の無いファイルは SDK が断る。
 - 送信は Gateway を通らず、署名 URL へ直接 PUT される。`upload` が返るまで（確定まで）は一覧に出ない。
+- 動画などの大きなファイルをスマホから送るときは、スリープやアプリの切り替えで `upload` が止まる。FDPocket のスマホアプリでは `client.device.upload.pick`（spec.md §3.4c）を使うと、選択と送信をアプリ側が続ける（`client.device.features()` に `upload` があるときだけ）。
 - 利用者が上げた画像・書類を他人に見せる機能は、見える範囲を Workspace に閉じる（`$fdpocket-app-design` §4）。
 - `kit dev` ではファイルは `.kit/objects/` に置かれる（本番と同じ形の署名 URL）。

@@ -3,6 +3,7 @@ import { agentRun, agentRunAccepted, agentRunEvent, agentRunFinished, agentRunRe
 import { aiResetResponse, aiTurnEvent, aiTurnResult } from "./ai.js";
 import { bridgeOpMessage, contextMessage, contextUpdateMessage, helloMessage, initMessage, replyMessage, } from "./bridge.js";
 import { connectionCallResult, connectionGrantResult } from "./connections.js";
+import { deviceAudioPlayPayload, deviceAudioPlayResult, deviceAudioSeekPayload, deviceAudioSkipPayload, deviceAudioStatus, deviceLocationBatch, deviceLocationStartPayload, deviceLocationStartResult, deviceLocationStatus, deviceLocationStopResult, deviceRecordingStartPayload, deviceRecordingStartResult, deviceRecordingStatus, deviceRecordingStopPayload, deviceRecordingStopResult, deviceUploadListResult, deviceUploadPickPayload, deviceUploadPickResult, } from "./device.js";
 import { errorResponse } from "./errors.js";
 import { jobCancelResponse, jobScheduleResponse } from "./jobs.js";
 import { notificationSendResponse, notificationStatusResponse } from "./notifications.js";
@@ -42,6 +43,24 @@ export const CONTRACTS = {
     'bridge.reply': { contract: replyMessage, direction: 'read' },
     'connections.callResult': { contract: connectionCallResult, direction: 'read' },
     'connections.grantResult': { contract: connectionGrantResult, direction: 'read' },
+    'device.audioPlayPayload': { contract: deviceAudioPlayPayload, direction: 'write' },
+    'device.audioPlayResult': { contract: deviceAudioPlayResult, direction: 'read' },
+    'device.audioSeekPayload': { contract: deviceAudioSeekPayload, direction: 'write' },
+    'device.audioSkipPayload': { contract: deviceAudioSkipPayload, direction: 'write' },
+    'device.audioStatus': { contract: deviceAudioStatus, direction: 'read' },
+    'device.locationBatch': { contract: deviceLocationBatch, direction: 'read' },
+    'device.locationStartPayload': { contract: deviceLocationStartPayload, direction: 'write' },
+    'device.locationStartResult': { contract: deviceLocationStartResult, direction: 'read' },
+    'device.locationStatus': { contract: deviceLocationStatus, direction: 'read' },
+    'device.locationStopResult': { contract: deviceLocationStopResult, direction: 'read' },
+    'device.recordingStartPayload': { contract: deviceRecordingStartPayload, direction: 'write' },
+    'device.recordingStartResult': { contract: deviceRecordingStartResult, direction: 'read' },
+    'device.recordingStatus': { contract: deviceRecordingStatus, direction: 'read' },
+    'device.recordingStopPayload': { contract: deviceRecordingStopPayload, direction: 'write' },
+    'device.recordingStopResult': { contract: deviceRecordingStopResult, direction: 'read' },
+    'device.uploadListResult': { contract: deviceUploadListResult, direction: 'read' },
+    'device.uploadPickPayload': { contract: deviceUploadPickPayload, direction: 'write' },
+    'device.uploadPickResult': { contract: deviceUploadPickResult, direction: 'read' },
     'error.response': { contract: errorResponse, direction: 'read' },
     'jobs.cancelResponse': { contract: jobCancelResponse, direction: 'read' },
     'jobs.scheduleResponse': { contract: jobScheduleResponse, direction: 'read' },

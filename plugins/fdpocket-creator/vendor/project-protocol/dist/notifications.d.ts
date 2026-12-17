@@ -8,16 +8,16 @@ import { z } from 'zod';
 export declare const NOTIFICATION_STATUSES: readonly ["granted", "denied", "default"];
 export declare const notificationStatusSchema: z.ZodEnum<{
     default: "default";
-    granted: "granted";
     denied: "denied";
+    granted: "granted";
 }>;
 export type NotificationStatus = z.infer<typeof notificationStatusSchema>;
 /** `GET /v1/notifications/status` */
 export declare const notificationStatusResponse: import("./contract.ts").Contract<z.ZodObject<{
     status: z.ZodEnum<{
         default: "default";
-        granted: "granted";
         denied: "denied";
+        granted: "granted";
     }>;
 }, z.core.$strip>>;
 export type NotificationStatusResponse = z.output<typeof notificationStatusResponse.exact>;
@@ -25,8 +25,8 @@ export type NotificationStatusResponse = z.output<typeof notificationStatusRespo
 export declare const notificationPermissionResult: import("./contract.ts").Contract<z.ZodObject<{
     status: z.ZodEnum<{
         default: "default";
-        granted: "granted";
         denied: "denied";
+        granted: "granted";
     }>;
 }, z.core.$strip>>;
 export type NotificationPermissionResult = NotificationStatusResponse;
