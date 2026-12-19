@@ -21999,7 +21999,7 @@ var CAPABILITIES = [
   "commerce.purchase"
 ];
 var capabilitySchema = _enum(CAPABILITIES);
-var ORIENTATIONS = ["portrait", "landscape", "any"];
+var ORIENTATIONS = ["portrait", "landscape"];
 var orientationSchema = _enum(ORIENTATIONS);
 var GAMEPAD_SUPPORTS = ["full", "partial", "none"];
 var gamepadSupportSchema = _enum(GAMEPAD_SUPPORTS);
@@ -22251,7 +22251,7 @@ var manifestSchema = strictObject({
   sdkVersion: literal(SDK_VERSION),
   entrypoint: literal(GODOT_ENTRYPOINT),
   space: spaceManifestSchema.nullable().default(null),
-  orientation: orientationSchema.default("any"),
+  orientation: orientationSchema,
   gamepad: gamepadSupportSchema.default("none"),
   storeSchemaVersion: int().min(1).default(1),
   storeSchema: storeSchemaSchema.nullable().default(null),

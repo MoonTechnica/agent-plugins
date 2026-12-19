@@ -12,6 +12,15 @@
 
 ## 0. 最初にやること
 
+### 作品の向きを最初に決める
+
+画面や操作を設計する前に、作品ごとに `manifest.json` の `orientation` を **`portrait`（縦型）か `landscape`（横型）の一方** に決める。
+作者が向きを指定したらその指示を優先する。指定がなければ、制作 AI が主な操作・見せたい範囲・HUD の位置から自分で選ぶ。
+例えば片手操作や縦に進むパズルは縦型、両手で移動と視点を操作する探索や左右の見通しが要る対戦は横型が候補になる。
+ひな型の向きは例。既存作は変更指示がなければ決定済みの向きを保ち、未指定・旧 `any` は今回の版で選び直す。
+Godot では `godot/project.godot` の `[display]` にも `window/handheld/orientation=0`（横型）または `window/handheld/orientation=1`（縦型）を設定し、編集画面と書き出したゲームの向きを揃える。
+選んだ向きと理由を作者に一言伝え、試遊・本番・対戦の待機室まで同じ向きで作る。端末の向きを読んでプレイ中に切り替えない。
+
 ### ローカルとクラウドの続きを引き継ぐ
 
 `./input/handoff.json` がある場合は、そこに固定された目的・決定・試したこと・未完了作業を読んでから進める。
@@ -62,7 +71,7 @@
 | `$game-balance` | 数値（体力・速さ・出現・報酬・経済・確率・難しさの曲線）を決める/直すとき。遊ぶ時間と倒す回数から決める表、難しさの鋸の歯、headless の自動プレイで分布を測る `assets/balance_sim.gd`、成長と経済の式（`references/formulas.md`） |
 | `$game-playtest` | 遊びの核を作った/変えたとき・前の版の試遊結果（`input/playtest-report.json`）があるとき・利用者が確認を頼んだとき。自分で遊んで確かめる（ルールの検査・前の版の試遊結果。しっかりした試遊は利用者が頼んだときだけ） |
 | `$game-controls` | 新しく作るとき・操作を作る/変えるとき。PC（キーボード・マウス）とスマホ（画面の操作部・タップ・スワイプ）の両方で遊べる操作を作る。市販のコントローラー（ゲームパッド）はその上乗せで、対応度を `manifest.json` の `gamepad` に書く |
-| `$game-screen-layout` | 新しく作るとき・画面/HUD/タイトル/ポーズ/リザルトを作る/変えるとき。どの画面の形でも崩れない画面・HUD・タイトル・ポーズ・リザルト。画面の端まで描いて HUD と操作部だけをセーフエリアの内側に置く（§3.1）。結果を人に見せたくなる遊びならリザルトに「共有」（`TokoyoApp.ui`） |
+| `$game-screen-layout` | 新しく作るとき・画面/HUD/タイトル/ポーズ/リザルトを作る/変えるとき。作品の向きを宣言し、その向きで画面・HUD・タイトル・ポーズ・リザルトを作る。画面の端まで描いて HUD と操作部だけをセーフエリアの内側に置く（§3.1）。結果を人に見せたくなる遊びならリザルトに「共有」（`TokoyoApp.ui`） |
 | `$game-ux` | 新しく作るとき・手応え/文字/音/開始画面/リザルトなど体験の質を変えるとき。遊べる体験: 最初の 1 手を画面で示す・最初の課題は必ず成功できる、入力への手応え（ヒットストップ・揺れ・パーティクル・音）、読める文字とコントラスト、色だけ・音だけに頼らない、点滅と揺れの上限と揺れを止める設定、リザルトとすぐの再挑戦、効果音 / BGM の分離ミュートと設定の保存（`TokoyoApp.save`） |
 | `$game-listing` | `input/listing.json` の `missing` があるとき・タイトルや遊びが変わり掲載情報と合わなくなったとき。公開ページの掲載情報を `listing/` に用意する。トップバナーはゲームタイトルをロゴ風に組み込んだキービジュアル、アイコンは小さくても識別できる専用の構図で生成し、最終画像を開いて確認する。初回は全部作り、2 回目以降は中身と合わなくなった項目だけ直す |
 | `$game-asset-tools` | 絵や音を用意/変更するとき。現行素材の参照検索、基準画像と原型の再利用、レシピ実行と差分制作（素材ツールがあるときは必ず） |
@@ -254,6 +263,7 @@ ai/<key>.md          # ゲーム内 AI の指示文（`ai.chat` のときだけ�
    （`godot/`〔対戦は `godot/server/rules.gd`〕 / `manifest.json` / `package.json` / `debug/` / `.gitattributes`）でプロジェクトを作る。
    `.gitattributes` は画像・音・3D・フォントを Git LFS に置く規則なので必ず写す。
    土台のキューブの場面は依頼のゲームに置き換え、`godot/tokoyo_*.gd`（Platform との接続・移動スティック）はそのまま残す。
+   コピーした `manifest.json` に §0 で選んだ `orientation` を書く。空欄・`any` はビルドできない。
    ルールと調整値は GDScript の別ファイルに分ける（`$game-design` §3 の責務。TypeScript で重複して書かない）。
 2. `package.json` の依存は **ローカルパス参照**のまま変えない
    （`"@workspace/app-sdk": "file:/workspace/sdk/app-sdk"` のように、Sandbox 上の実パスへ向ける。
@@ -525,6 +535,6 @@ LFS の実体を上げ下ろしするので、最初に一度 `node <kit>/script
 
 ### ゲーム内AIの通常操作
 
-AIの許可画面・予算設定・常設残高HUDは作らない。`res://tokoyo_ai_action.gd` を通常のAI機能の場所へControlとして置き、`set_action({"kind":"hint","conversation":"guide","message":"進行状態のみ"})` を渡す。Hostがその領域にクレジット消費を明示した通常のAIボタンを描き、本人が押した1回だけ実行する。ゲームは `started`, `token(text)`, `completed(result)`, `failed(code)`, `cancelled` を受けて演出と無料フォールバックを管理する。Controlを隠す/解放すると共通操作も解除される。入力変更では旧要求を無効にし、画面回転だけなら実行中の要求を維持する。
+AIの許可画面・予算設定・常設残高HUDは作らない。`res://tokoyo_ai_action.gd` を通常のAI機能の場所へControlとして置き、`set_action({"kind":"hint","conversation":"guide","message":"進行状態のみ"})` を渡す。Hostがその領域にクレジット消費を明示した通常のAIボタンを描き、本人が押した1回だけ実行する。ゲームは `started`, `token(text)`, `completed(result)`, `failed(code)`, `cancelled` を受けて演出と無料フォールバックを管理する。Controlを隠す/解放すると共通操作も解除される。入力変更では旧要求を無効にし、表示サイズの変更だけなら実行中の要求を維持する。
 
 ゲームが `pressed` からAIを呼んだり、操作済みフラグを送って課金を開始してはいけない。旧 `TokoyoApp.ai.chat` は `FORBIDDEN`（`host_ai_action_required`）、旧 `open_ai_budget` は `RUNTIME_UNSUPPORTED`。JWTや決済キーはゲームに渡らず、通常操作の後に追加の確認クリックも要求しない。`ai.chat` capabilityとmanifestのAI設定・検証済み指示文は引き続き必要。

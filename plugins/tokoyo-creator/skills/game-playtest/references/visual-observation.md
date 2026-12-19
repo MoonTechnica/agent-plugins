@@ -27,7 +27,7 @@ Godot 4.5.1で撮る（Platformの機能は動かないので、Shellとの結�
 1. 目的の場面へ進む入力は、開発テストのカタログ（`debug/catalog.json`。`<kit>/sdk/app-sdk/spec.md` §10）の開始条件か、
    `source/godot/` の外に置く撮影用の小さなスクリプトで行う。teleportで遊べる証明にしない。
 2. `"$GODOT_BIN" --path source/godot --resolution 1280x720 --write-movie <記録先>/frame.png --fixed-fps 30 --quit-after <フレーム数>`。
-   `.png` を指定すると連番のPNGが書かれる。縦画面は `--resolution 390x660` などで別に撮る。
+   `.png` を指定すると連番のPNGが書かれる。宣言した向きで撮る。縦型なら上のコマンドの解像度を `--resolution 390x844` などに変更する。
    窓が背面に回るとポーズする作品（`$game-screen-layout`）は、撮影中は前面に置くか撮影用スクリプトで再開する。
 3. 書かれた画像を実際に読み、問題の場所/基準との差/原因/変更を記録して直し、同じ入力で撮り直す。
 
