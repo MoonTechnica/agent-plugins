@@ -1,6 +1,6 @@
 ---
 name: game-motion
-description: ゲームの「動き」を設計して作る。キャラの動作（予備動作・有効・戻りのタイミング、緩急、重さ、伸び縮み、二次動作）、2D の連番アニメ（AI で描いたコマの整列・ドット化・SpriteFrames）とカットアウト・トゥイーン、3D のアニメ（AI モーションの選び方と整形、AnimationTree の状態機械・ブレンド・上半身レイヤー・ルートモーション・足滑り対策・視線と揺れ）、キーの無い手続きの動き（バネ）、UI の動き（出入り・押した反応・段差・カウントアップ）、演出の場面（入手・勝利・ボス登場）、動きを減らす設定を扱う。新しく作るとき、キャラ・UI・演出の動きを足す・直すときに使う。motion design, animation, timing, easing, squash and stretch, sprite animation, spritesheet, AnimationTree, blend space, root motion, foot sliding, tween, spring, UI motion, reduced motion.
+description: ゲームのキャラ・UI・効果の動きを作る、直す。予備動作と戻り、緩急、2D 連番・カットアウト、3D リグと AnimationTree、足滑り、物理的な揺れ、トゥイーン、動き軽減を扱う。motion design, sprite animation, timing, tween, reduced motion.
 ---
 
 # 動きを作る（キャラ・UI・演出）
@@ -20,7 +20,8 @@ description: ゲームの「動き」を設計して作る。キャラの動作�
 | `assets/motion.gd` | 時間の定数とトゥイーンの共通部品（pop・squash・enter・exit・stagger・count_up・press_feedback・Spring）。`res://motion.gd` にコピーして使う |
 | `assets/sprites.gd` | AI で描いたコマの整列・検査・ドット化（制作時の道具。ゲームには入らない） |
 
-関係する Skill: 攻撃のフレーム数とヒットストップは `$game-combat` §1 と `$game-ux` references/feedback.md、
+場面全体の演出、視線や音と操作の受け渡しは `$game-staging`。個々の動きだけの変更ではその部分に絞る。
+攻撃のフレーム数とヒットストップは `$game-combat` §1 と `$game-ux` references/feedback.md、
 カメラの揺れ・追従は `$game-character-camera`、3D 素材のリグとリターゲットは `$game-3d-studio`、
 画面の見た目（色・文字・部品）は `$game-art-direction` references/ui-visual.md、粒子と光は同 references/vfx.md。
 
@@ -35,7 +36,7 @@ description: ゲームの「動き」を設計して作る。キャラの動作�
 | **伸び縮み（体積を保つ）** | 着地で潰れ、跳ぶと伸びる。縦を縮めたら横を広げる | 着地 縦 0.8 / 横 1.12 を 0.06 秒 → 0.16 秒で戻す |
 | **弧と崩し** | 手足・投げた物は弧を描く。打撃の瞬間だけ弧を崩すと強く見える | — |
 | **二次動作** | 髪・尻尾・布・武器は本体より遅れて揺れる。主動作を濁らせない量で | 手続きならバネ（§3）、3D は `SpringBoneSimulator3D` |
-| **止める** | 当たった瞬間に当てた側と当てられた側を止める（ヒットストップ） | 軽 3〜6F・中 6〜10F・大 10〜20F・上限 30F（`$game-ux` references/feedback.md） |
+| **止める** | 衝突に重みが要るとき当事者だけを短く止める（ヒットストップ）。操作や同期を遮らない | 軽 3〜6F・中 6〜10F・大 10〜20F・上限 30F（`$game-ux` references/feedback.md） |
 
 **入力から見た目までを遅らせない**。押したフレームのうちに何かが変わる（姿勢・音・光のどれか）。
 50〜100ms の反応はきびきび、200ms 前後は鈍く感じる。重いキャラでも最初の 1 フレームは変える。
@@ -65,7 +66,7 @@ AI が書いたゲームで動きが散らかる原因は、時間と緩急の�
 | 2D の主役・敵の歩き・攻撃（絵柄が凝っている） | AI でキー姿勢を 4〜8 コマ → `sprites.gd frames` で整列（references/sprite-2d.md） | 連番は絵柄を保てる。コマは少なく、キー姿勢から |
 | 2D の小さなドット絵（32〜64px） | 同上 + `sprites.gd pixel` | 縮小とパレットをそろえて本物のドットにする |
 | 2D の大きな一枚絵のキャラ・ボス | カットアウト（部品に分けて Node2D の階層で回す）または Polygon2D + Skeleton2D | 描き直さずに動かせる。部品の切り出しは references/sprite-2d.md §5 |
-| 2D の待機・被弾・着地・拾う | トゥイーン（`Motion.squash` / `pop`、白フラッシュ） | コマを描かずに手応えが出る |
+| 2D の待機・被弾・着地・拾う | トゥイーン（`Motion.squash` / `pop`、姿勢の変化） | コマを描かずに手応えが出る |
 | 3D 人型の待機・歩き・走り・跳び・被弾・死亡 | フリー素材のアニメ付きキャラ・Meshy / Tripo のプリセット | ループとその場の動きが最初から整っている |
 | 3D 人型の固有の一発もの | `generate_motion`（HY-Motion）→ `$game-3d-studio` §4.3.1 | ループ・その場の動きは作れないので一発ものだけ |
 | 3D 人型以外（四足・多足・蛇・水棲）の移動 | `rig_model_3d` → `animate_model_3d` のプリセット | 人型用は使えない |

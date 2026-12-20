@@ -10,7 +10,7 @@ extends SceneTree
 ##   init(seed) -> Dictionary / step(state, input, dt) -> Dictionary
 ##   アーケードは is_over(state) -> bool / score(state) -> float も持つ。
 ##   進行型は PROGRESSION を true にし、_checks() を保存・クエストの rubric へ置き換える。
-## 全部 ✓ なら終了コード 0、1 つでも ✗ なら 1。
+## 項目ごとに _expect(条件, 失敗理由) で判定する。全部 ✓ なら終了コード 0、1 つでも ✗ なら 1。
 
 const PROGRESSION := false
 const DT := 1.0 / 60.0
@@ -33,7 +33,12 @@ func _initialize() -> void:
 		printerr("✗ %s に %s が無い（static func で書く）" % [path, " / ".join(missing)])
 		quit(1)
 		return
-	for check in _checks():
+	var checks := _checks()
+	if checks.is_empty():
+		printerr("✗ 検査項目がありません。_checks() に遊びの検査を追加する")
+		quit(1)
+		return
+	for check in checks:
 		_run(check[0], check[1])
 	quit(1 if _failed else 0)
 
@@ -49,7 +54,7 @@ func _idle(_t: float, _state: Dictionary) -> Dictionary:
 	return {}
 
 
-## うまく遊ぶ人の入力（このゲームの操作に書き換える）
+## 試す入力の例（実際の操作に書き換える。初見の人の行動や理解は測れない）
 func _play(t: float, _state: Dictionary) -> Dictionary:
 	return {"right": int(t * 2.0) % 2 == 0}
 
@@ -57,6 +62,11 @@ func _play(t: float, _state: Dictionary) -> Dictionary:
 func _checks() -> Array:
 	return [
 		["開始できる", func(): _expect(_rules.init(1) is Dictionary, "init が Dictionary を返さない")],
+		# 同じ seed、同じ時刻で比べる。作品に合わせ、成立する時点と変わるべき値に絞る。
+		["最初の操作で放置時とは違う状態になる", func():
+			var idle := simulate(1, DT, _idle)
+			var active := simulate(1, DT, _play)
+			_expect(idle.state != active.state, "最初の入力と無入力で差がない。入力の形と反映時点を確認する")],
 		["何もしなくても最初の 10 秒は終わらない", func():
 			var run := simulate(1, 10.0, _idle)
 			_expect(not run.over, "%.1f 秒で終わった（最初は失敗しにくくする）" % [run.ended_at])],
@@ -125,17 +135,53 @@ func _broken_number(value: Variant, path: String) -> String:
 	return ""
 
 
+var _has_expectation := false
 var _current_failure := ""
 
 
 func _expect(condition: bool, message: String) -> void:
+	_has_expectation = true
 	if not condition and _current_failure == "":
-		_current_failure = message
+		_current_failure = message if not message.is_empty() else "条件を満たさない"
+
+
+## 本編が出力した ID を一経路ずつ渡す。対象のたびに、有効な前提のどれかが先に必要。
+## 複数の前提が全て必要なら別々に呼ぶ。実際の視認や理解は別途確かめる。
+func _expect_context(events: Array, moment: String, cues: Array, expires: Array = []) -> void:
+	for ids in [[moment], cues, expires, events]:
+		for id in ids:
+			if not id is String or id.strip_edges().is_empty():
+				_expect(false, "ID は空白だけでない文字列を使う")
+				return
+	if cues.is_empty() or expires.has(moment):
+		_expect(false, "対象と前提を指定し、失効と区別する")
+		return
+	for cue in cues:
+		if cue == moment or expires.has(cue):
+			_expect(false, "対象と前提と失効には別の ID を使う")
+			return
+	var ready := false
+	var reached := false
+	for index in events.size():
+		var event = events[index]
+		if event == moment:
+			reached = true
+			if not ready:
+				_expect(false, "%d 番目の %s に先立つ手掛かりがない。候補 %s" % [index + 1, moment, cues])
+				return
+		elif expires.has(event):
+			ready = false
+		elif cues.has(event):
+			ready = true
+	_expect(reached, "対象の %s に到達していない" % moment)
 
 
 func _run(name: String, check: Callable) -> void:
+	_has_expectation = false
 	_current_failure = ""
 	check.call()
+	if not _has_expectation:
+		_current_failure = "_expect で判定していない"
 	if _current_failure == "":
 		print("✓ %s" % name)
 	else:

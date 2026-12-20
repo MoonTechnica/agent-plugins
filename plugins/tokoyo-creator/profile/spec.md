@@ -35,7 +35,10 @@ Debug MenuのUIと試験用の処理は各ゲームの`godot/dev/`に作成し�
 │   ├── spec.md              # この文書
 │   └── instructions.md      # 作業手順と出力の約束
 ├── skills/                  # Agent Skills（名前と説明が最初から見えている。`$<名前>` で使う）
-│   ├── game-design/         # 工程の正本（企画 brief・段階と完了条件・ジャンルの下限・rules.gd / tuning.gd）
+│   ├── game-design/         # 企画と工程（面白さの仮説・最初の一周・ジャンルの下限・rules.gd / tuning.gd）
+│   ├── game-onboarding/     # 初見・新しい操作・誤操作・自力での応用・復帰とヒント
+│   ├── game-narrative/      # シナリオ・NPCの台詞・敵の登場・画面で伝える因果・伏線・選択と周回
+│   ├── game-staging/        # 場面演出（予兆・視線・音・間・結果と操作の受け渡し）
 │   ├── game-art-direction/  # 見た目の合意（コンセプト画像・スタイルガイド・素材の判定表）
 │   ├── game-level-design/   # ステージ/マップ（体験・進行・空間候補・仮組み・到達/進行検査・選定）
 │   ├── game-character-camera/ # 動きとカメラ（ジャンプの式・コヨーテタイム・2D カメラ・三人称/一人称・ロックオン）

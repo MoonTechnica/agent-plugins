@@ -7,10 +7,9 @@ extends SceneTree
 ##
 ## `godot/` の外に置く（本番の pack に入れない）。rules.gd は $game-design §3 の形
 ## （init(seed) / step(state, input, dt) / is_over(state) / score(state) の static 関数）。
-## 腕前の違う何人かの「遊ぶ人」を多数の seed で遊ばせ、終わるまでの時間と点数の分布、
+## 複数の入力方針を共通の seed 群で比べ、終了した回の時間と全試行の得点の分布、
 ## 何秒台で終わったか（難しさの山）を表で出す。TARGETS を外れた行は ✗、全部収まれば終了コード 0。
-## これは遊んだ感覚の代わりではない。「初心者が 5 秒で全員死ぬ」「上手い人が永遠に終わらない」のような
-## 壊れた数値を、触る前に見つけるための道具。
+## 測るのは入力方針ごとの振る舞い。人の腕前、初見の理解や面白さは測れない。
 
 const DT := 1.0 / 60.0
 const SEEDS := 64            # seed の数。重いルールなら 16〜32 に減らす
@@ -18,26 +17,25 @@ const MAX_SECONDS := 300.0   # これを超えたら「終わらない」とし�
 const BUCKET := 10.0         # 終わった時刻を何秒ごとに数えるか
 
 # ---------------------------------------------------------------------------
-# POLICIES: 腕前ごとの遊ぶ人。input(t, state, rng) を返す。rules.gd の input の形に合わせて書き換える。
-# 雛形は左右に動くアクション向け（ずっと同じ向き / でたらめ / 一定の間隔で切り返す）。
-# 「上手い人」は state を読んで判断してよい（危険を見て避ける等）。完璧な bot にはしない（反応の遅れを入れる）。
+# POLICIES: 入力方針の名前と input(t, state, rng)。rules.gd の入力の形に合わせて書き換える。
+# 雛形は左右に動くアクション向け。状況を読む方針では画面で分かる情報だけを使う。
 # ---------------------------------------------------------------------------
 func _policies() -> Array:
 	return [
-		["初めての人（でたらめ）", func(_t: float, _state: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+		["左右を個別にランダム入力", func(_t: float, _state: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 			return {"left": rng.randf() < 0.3, "right": rng.randf() < 0.3}],
-		["慣れた人（切り返す）", func(t: float, _state: Dictionary, _rng: RandomNumberGenerator) -> Dictionary:
+		["一定間隔で左右を交代", func(t: float, _state: Dictionary, _rng: RandomNumberGenerator) -> Dictionary:
 			return {"right": int(t * 1.5) % 2 == 0, "left": int(t * 1.5) % 2 == 1}],
 	]
 
 
-# TARGETS: 腕前ごとの狙い（brief の「1 回の長さ」「進み方」から決める）。使わない項目は消す。
+# TARGETS: 入力方針ごとの狙い（brief の「1 回の長さ」「進み方」から決める）。使わない項目は消す。
 #   min_p10 / max_p50 …… 終わるまでの秒（p10 = 下位 10%、p50 = 中央値、p90 = 上位 10%）
 #   min_unfinished / max_unfinished …… MAX_SECONDS まで終わらなかった割合（0〜1）
 func _targets() -> Dictionary:
 	return {
-		"初めての人（でたらめ）": {"min_p10": 5.0, "max_p50": 120.0},
-		"慣れた人（切り返す）": {"min_p10": 10.0, "max_unfinished": 0.5},
+		"左右を個別にランダム入力": {"min_p10": 5.0, "max_p50": 120.0},
+		"一定間隔で左右を交代": {"min_p10": 10.0, "max_unfinished": 0.5},
 	}
 
 # ---------------------------------------------------------------------------
@@ -83,9 +81,9 @@ func _report(name: String, input: Callable, target: Dictionary) -> void:
 	scores.sort()
 	var share := float(unfinished) / SEEDS
 	print("■ %s（%d 回）" % [name, SEEDS])
-	print("  終わるまで: p10 %s / p50 %s / p90 %s 秒、終わらない %d%%" % [
+	print("  終了した回のみ: p10 %s / p50 %s / p90 %s 秒、終わらない %d%%" % [
 		_fmt(_pct(ends, 0.1)), _fmt(_pct(ends, 0.5)), _fmt(_pct(ends, 0.9)), roundi(share * 100.0)])
-	print("  点数: p10 %s / p50 %s / p90 %s" % [_fmt(_pct(scores, 0.1)), _fmt(_pct(scores, 0.5)), _fmt(_pct(scores, 0.9))])
+	print("  全試行の点数: p10 %s / p50 %s / p90 %s" % [_fmt(_pct(scores, 0.1)), _fmt(_pct(scores, 0.5)), _fmt(_pct(scores, 0.9))])
 	var keys := buckets.keys()
 	keys.sort()
 	var line := PackedStringArray()
@@ -116,7 +114,7 @@ func _check(name: String, key: String, target: Dictionary, value: float, ok: Cal
 func _simulate(seed: int, input: Callable) -> Dictionary:
 	var state: Dictionary = _rules.init(seed)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed * 7919 + 1   # 遊ぶ人の乱数はルールの乱数と分ける
+	rng.seed = seed * 7919 + 1   # 入力の乱数はルールの乱数と分ける
 	var steps := roundi(MAX_SECONDS / DT)
 	for index in range(1, steps + 1):
 		state = _rules.step(state, input.call(index * DT, state, rng), DT)

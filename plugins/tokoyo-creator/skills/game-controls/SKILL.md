@@ -1,6 +1,6 @@
 ---
 name: game-controls
-description: ゲームの操作を PC（キーボード・マウス）とスマートフォン（移動スティック・画面ボタン・タップ・スワイプ・ドラッグ）の両方で遊べるように作り、市販のゲームパッド（PS5 / Xbox / Switch Pro）でも遊べるようにする。新しく作るときと操作を作る/変えるときに使う。Godot の InputMap、スターターの移動スティック tokoyo_touch_stick.gd、TouchScreenButton、ジャンル別の割り当て、最初の操作と音、メニューの「操作方法」画面、manifest の gamepad、傾き・カメラ・マイク（TokoyoDevice）を扱う。input, controls, touch, virtual joystick, gamepad, tilt, microphone.
+description: PC・スマホ・ゲームパッドの操作と「操作方法」を作る、直す。InputMap、タッチスティック、タップ・スワイプ・ドラッグ、開始と音、gamepad 宣言、傾き・カメラ・マイクを扱う。input, controls, touch, gamepad, TokoyoDevice.
 ---
 
 # ゲームの操作（PC とスマホの両対応 + ゲームパッド）
@@ -112,6 +112,8 @@ InputMap のアクションに `InputEventJoypadButton` / `InputEventJoypadMotio
 リザルト画面も同じ: 操作部を隠し（`stick.set_shown(false)`）、「タップ / クリック / Space でもう一度」。
 
 ## 4. 操作方法の画面と出し分け
+
+初めての操作は `$game-onboarding` で、操作対象と目的、成立の条件、間違えた時の戻り方を決める。プレイ中の案内と操作方法画面は同じ割り当てを使い、入力方法が変わったら両方を更新する。
 
 **操作の説明はタイトル画面に並べない。** タイトルメニューとポーズメニューに「操作方法」項目を置き、専用の画面で
 入力方法ごと（タッチ / キーボード・マウス / コントローラー）に丁寧に説明する。プレイ中は、その操作が初めて要る

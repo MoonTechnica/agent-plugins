@@ -15,6 +15,7 @@ description: 2D / 3D の画風・質感・光・影・色調・カメラを揃�
 メニュー・HUD・ボタン・アイコン・文字の見た目は [references/ui-visual.md](references/ui-visual.md)（動きは `$game-motion` references/ui-motion.md）。
 粒子・shader・光のエフェクトは [references/vfx.md](references/vfx.md) で Compatibility で使えない機能（Decal・SSAO など）と代わりを確かめてから作る。
 利用者の指定と既存の作品の基準を優先する。ジャンル名から固定プリセットを当てない。
+コンセプトの代表場面では、初見で操作する物、向かう先、行為の結果が出る場所を決める。重要な変化の前後で視線がどこを通るかは `$game-staging` と合わせる。操作の手掛かりは実際のゲーム画面でも確認する。
 
 ## 1. コンセプト（`design/concept/` と `design/style-guide.md`）
 
