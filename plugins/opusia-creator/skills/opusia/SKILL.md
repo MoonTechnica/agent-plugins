@@ -1,6 +1,6 @@
 ---
 name: opusia
-description: Start here for any Opusia work. Opusia produces short films, animation, music videos and edited footage (script, design sheets, storyboards, video, audio, final render) through the Opusia MCP server. Read this before using any Opusia tool.
+description: Start here for any Opusia work. Opusia produces short films, teasers, trailers, animation, music videos and edited footage (script, design sheets, storyboards, video, audio, final render) through the Opusia MCP server. Read this before using any Opusia tool.
 ---
 
 # Opusia
@@ -40,7 +40,6 @@ only use what is there. A result left in this folder does not exist for the pers
 - **Before you end a turn, take stock of this folder.** List the files you created or changed in this session. Each one is either registered and placed (say its asset id and where it opens in Opusia) or a throwaway intermediate you name as discarded. Never report work as done while a result exists only here, and never hand over a local path as the deliverable.
 
 ## Build the work in Studio as you go
-
 - For manga or Webtoon, read manga-creation and its references/agent-workflow.md. Use comic episode and balloon tools
   for the saved name and lettering, and apply_comic_artwork for registered candidate images. Use the bundled comic CLI
   to render the name reference, proof the saved episode, and export PDF/EPUB or CANVAS images/reader HTML.
@@ -48,6 +47,7 @@ only use what is there. A result left in this folder does not exist for the pers
   right-to-left order. Review the right page, left page, and full spread before saving. To adopt one image across
   both pages, call apply_comic_artwork with either page number and spread=true.
   Complete the comic deliverable in this workflow. The timeline/render instructions below apply to video.
+- For a teaser, trailer, reveal, 特報 or 本予告, read `../genre-playbook/references/trailers.md` and, for speech, `../genre-playbook/references/trailer-voice.md` before scripting.
 - For a mini-anime / short anime / puppet (cut-out) dialogue piece, follow director §1.5 and
   director/references/other-formats.md §1.5 (K1–K7), with genre-playbook/references/mini-anime.md for tempo, poses,
   framing, sound and fights. Draw each puppet's standing art full-body, head to feet (art-director/references/puppets.md

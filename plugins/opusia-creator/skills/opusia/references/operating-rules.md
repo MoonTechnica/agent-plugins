@@ -81,6 +81,15 @@ How to work:
 - Load the `director` skill first. It owns the running order, the
   invariants, and how to split work across the specialists. The other skills
   own one stage each.
+- For teasers and trailers (特報・予告編・解禁PV), read `genre-playbook`
+  references/trailers.md first. Keep the underlying production format.
+  Pass the audience, placement, runtime, promise, allowed reveals, withheld
+  details, source ranges and verified end copy in each relevant work order.
+  Include these limits and the unanswered question in the review criteria.
+  For spoken cuts, use `genre-playbook` references/trailer-voice.md. Pass
+  the permitted inference route, original vs new lines, speaker IDs and
+  measured voice cues to each role. Lock dialogue before picture timing
+  and scoring when speech leads. Require a new mix check after retiming.
 - For an illustrated PV or animation compositing, choose the treatment with
   `genre-playbook`'s references/illustration-mv-3d.md and plan the finish with
   `compositor`'s references/animation-compositing.md. Include the intended

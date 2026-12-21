@@ -225,9 +225,13 @@ def check_requests(draft: Draft) -> list[Finding]:
     )
 
 
+#: Seedance の系統。字幕・@Audio1・否定表現の規則は版をまたいで同じ
+SEEDANCE_MODELS = frozenset({"seedance-2.5", "seedance-2.6"})
+
+
 def check_negative(draft: Draft) -> list[Finding]:
     text = draft.prompt
-    if draft.model == "seedance-2.5":
+    if draft.model in SEEDANCE_MODELS:
         text = SEEDANCE_ALLOWED_NEGATIVE.sub("", text)
     hits = sorted({m.group(0).lower() for m in NEGATIVE.finditer(text)})
     return _when(
@@ -318,7 +322,7 @@ def check_time_of_day(draft: Draft) -> list[Finding]:
 
 def check_seedance_dialogue(draft: Draft) -> list[Finding]:
     return _when(
-        draft.model == "seedance-2.5"
+        draft.model in SEEDANCE_MODELS
         and SEEDANCE_TRAILING_DIRECTION.search(draft.prompt),
         "dialogue_subtitles",
         "Seedance は台詞のあとの括弧の演技指示で字幕が出る。感情は話者の側に書く",
@@ -342,7 +346,7 @@ def check_singing_silenced(draft: Draft) -> list[Finding]:
 
 
 def _audio_reference_wrong(draft: Draft) -> bool:
-    if draft.model == "seedance-2.5":
+    if draft.model in SEEDANCE_MODELS:
         return "@Audio1" not in draft.prompt
     if draft.model.startswith("minimax-h3"):
         return "@Audio" in draft.prompt or not re.search(r"\bAudio 1\b", draft.prompt)

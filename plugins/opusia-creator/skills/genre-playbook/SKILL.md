@@ -1,12 +1,12 @@
 ---
 name: genre-playbook
 description: >-
-  何を作るかが決まったあと、その形式の作法を引くための索引。物語の構成の型
+  形式別の作法の索引。物語の構成の型
   （セーブ・ザ・キャットの 15 ビート、ストーリーサークル 8 段、三幕構成、
   起承転結、序破急）と、尺に合わせた圧縮のしかたを references/beat-sheets.md に、
   ジャンルごとの作法をアニメ / 縦型ショートアニメ / 縦型ショートドラマ / MV /
   実写ドラマと映画 / 説明もの（サービス・製品・機能の紹介、使い方、会社紹介、
-  概念の説明）/ コントアニメの 7 篇に分けて持つ。カット数の目安、1 話の尺、登場人物の上限、
+  概念の説明）/ コントアニメ、予告編（ティザー・トレーラー）の 8 篇に分けて持つ。カット数の目安、1 話の尺、登場人物の上限、
   話数の切り方、そのジャンル特有の禁じ手を扱う。MV 篇は企画書（トリートメント）の
   書き方、6 つの型、区間ごとの役割、ビートへの合わせ方、ダンスの撮り方、
   リリックビデオ、避けるクリシェまで持つ。説明もの篇は約束 → 根拠 → CTA の
@@ -38,6 +38,9 @@ user-invocable: false
 必ず途中で作り直しになる。
 
 決めること: **尺 / 縦か横か / 1 本か連作か / 誰がどこで見るか**。
+
+**特報・本予告・解禁PV は先に [references/trailers.md](references/trailers.md) を読む。**
+構成は解禁範囲で選ぶ。§2.5 の企画書に結末があっても、予告の脚本へ自動で移さない。
 
 ## 1. 構成の型を選ぶ
 
@@ -84,6 +87,7 @@ user-invocable: false
 | **ボカロ風・静止画PVの3D演出** | [references/illustration-mv-3d.md](references/illustration-mv-3d.md) · [3Dグラフィックの作例](references/pv-graphics-recipes.md) | 人物・立体セット・歌詞から画の主役を選ぶ。モーション作例で素材を差し替え、前後関係と撮影を確認する |
 | **静かなイラストPV** | [references/illustration-pv-dawn.md](references/illustration-pv-dawn.md) | 基準画から人物・背景・前景を分け、実制作の3カット、ガラス弧、歌詞、撮影処理を再利用する |
 | **キネティックタイポグラフィ**（動く文字。2D も 3D も） | [references/kinetic-typography.md](references/kinetic-typography.md) | 読ませる / 見せるを先に分ける。意図 → 技 → 値の表、3D レシピ 14 種の使いどころ、拍への当て方、酔い・点滅・決定論の守り |
+| **ストリートファッション×アニメMVの15秒**（フラッシュカット型。劇場版アニメ調・16:9） | [references/fashion-anime-mv.md](references/fashion-anime-mv.md) | 参照画を正解資料に固定し、曲のビートで顔・指先・靴・衣装を高速モンタージュ。採用プロンプトをテンプレートとして持つ。点滅は短いアクセントに限る |
 | **MV の緩急とカメラ** | [references/mv-dynamics.md](references/mv-dynamics.md) | 区間ごとのカット数・カメラの割り当て・動きの書き方・区間別テンプレート・のっぺりチェック |
 | **実写ドラマ・映画** | [references/drama-film.md](references/drama-film.md) | カバレッジ前提の文法。生成では再現しにくい所がある |
 | **説明もの**（サービス・製品・機能の紹介 / 使い方 / 会社紹介 / 概念） | [references/explainer.md](references/explainer.md) | 物語ではなく**約束**で組む。実物の画面を近似で描かない。文字と図をナレーションの語に合わせて出し、前倒しして凍らせない |

@@ -29,14 +29,14 @@ Managed Agent はクラウドで生成する。**ACP と Opusia プラグイン*
 
 ## 0. 依頼 → 最初の一手（**まずこの表を引く**）
 
-言い回しから作業を決めるのはここ。**ただし制作そのものは §1 の工程に沿って進める** ——
-この表は入口で、**前の段がまだ無ければそこから埋める**（脚本が無いのに「絵コンテを
+言い回しから作業を決めるのはここ。**ただし制作そのものは §1 の工程に沿って進める** ——この表は入口で、**前の段がまだ無ければそこから埋める**（脚本が無いのに「絵コンテを
 描いて」と言われたら、勝手に絵から始めず、脚本とシーンが無いことを伝えて先に埋める）。
 
 | こう言われたら | 最初にやること | 担当 | 外すとどうなるか |
 |---|---|---|---|
 | **何を作るにも最初** | `list_projects` / `list_compositions` の `format` を見る。未設定なら `set_work_format`（§1 の段取りは形式で分岐する） | director | 物語ものの 9 段を MV や撮影済みに当てて、要らない設定資料と絵コンテに費用を使う |
 | **依頼を受けたら（毎回、最初の 2 手）** | `start_timeline`（無ければ）→ **`declare_deliverable`**（依頼文から尺・比率・参照・intent を起こす。形式の門番はサーバが足す）。「予算 N ドルまで」とあれば `set_thread_budget`（下げるだけ）。手順は [references/closing-the-loop.md](references/closing-the-loop.md) | director | 「できました」が自己申告になり、検品の基準も完了カードも無い |
+| **「特報」「ティザー」「予告編」「トレーラー」「解禁PV」** | genre-playbook の `references/trailers.md` で解禁範囲と見せ場を決める。素材編集は §1.3、新作は元のジャンルの工程へ。版ごとに尺・問い・末尾の表記を検品条件に入れる | screenwriter → audio-engineer → compositor | 本編を要約して答えまで見せる、告知PVをMVとして進める |
 | **「MV」「ボカロ風PV」「アニメの撮影・仕上げ」** | 曲ありのMVは `set_work_format(mv)` → 曲の地図（`measure_music` → `write_music_map`）→ `plan_scenes`（`mv_check.py` で確認、§1.2）。イラストPVは genre-playbook の `references/illustration-mv-3d.md` → compositor の `references/animation-compositing.md` → モーションの制作・本編への配置 → [クラウド登録と確認](references/delivery.md#6-モーションと出力ファイルの登録確認)。無音指定は歌詞の保持と画の変化で尺を決める | audio-engineer / genre-playbook → previz → compositor | 曲や作例の演出を一律に当てはめる、保存したモーションを置かずに終える |
 | **「この動画を編集して」「字幕を付けて」「YouTube 用に」「撮った素材から」** | `set_work_format(footage_edit)` → `generate_asset(speech_to_text, canvas_node_id)` → `read_transcript` → `plan_footage_scenes`（§1.3） | screenwriter → compositor | 生成に走って、あるものを作り直す |
 | **「サービス紹介を作って」「製品の説明動画」「使い方の動画」「会社紹介」「この機能を紹介して」「LP から動画に」「説明資料」** | `set_work_format(explainer)` → **実物（画面収録・スクショ・ロゴ・ブランド色・数字）を人に出してもらう** → 企画書とビート表（約束 → 根拠 → CTA）→ `plan_scenes`（§1.4） | screenwriter → art-director → compositor | 物語の 9 段を当てて、要らない絵コンテと人物の動画生成に費用を使う。実物を近似で描いて信用を失う |

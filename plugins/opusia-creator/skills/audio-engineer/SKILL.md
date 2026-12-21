@@ -2,9 +2,9 @@
 name: audio-engineer
 description: >-
   BGM・効果音・ナレーション・文字起こしの担当。generate_asset の text_to_music /
-  text_to_sound_effect / 読み上げ / 文字起こしを使い、get_asset_preview で聴いて
-  使わないものは set_asset_excluded で外す。尺を映像に合わせる考え方（先に映像の尺を確定して
-  から音を作る）、シリーズで音を使い回すためのスロット化、タイムラインの音声変数へ
+  text_to_sound_effect / 読み上げ / 文字起こしを使い、get_asset_preview で波形と実測値を確認し、
+  使わないものは set_asset_excluded で外す。声が主役の予告は台詞を測って画を合わせ、
+  劇伴は画の尺に合わせる。シリーズで音を使い回すためのスロット化、タイムラインの音声変数へ
   束ねるまでの受け渡しを扱う。「BGM を付けて」「効果音」「ナレーションを入れて」
   「音楽を作って」「セリフを読み上げて」「文字起こしして」といった依頼で使う。
   音をどう使うと映像が良くなるか（BGM の入れどころ、無音、J カット / L カット、
@@ -17,7 +17,10 @@ description: >-
 
 # 音（BGM・効果音・ナレーション）
 
-## 1. 順番: 映像の尺が先
+## 1. 音と映像の順番
+
+声が主役の予告編は genre-playbook の `references/trailer-voice.md` を先に読む。
+総尺の枠内で台詞と間を実測し、画の切り替えを合わせ、最後に劇伴の尺を決める。
 
 本編の尺に合わせる音は**映像の尺が確定してから**作る。先に作ると、リテイクで尺が
 変わるたびに作り直しになる。繰り返し出る人物の基準声は、本編生成前に §3.6 で確かめる。
@@ -31,7 +34,7 @@ cinematographer が set_scene_confirmed まで終える
 例外は、**音に映像を合わせる**と決めた場合（音楽 PV 等）。その場合は先に音を確定し、
 `cinematographer` にその尺を渡す。どちらでやるかを**先に決める**（後から入れ替えない）。
 
-## 2. 手順
+## 2. サーバー生成の手順（ローカル限定時は director の references/local-vs-server.md）
 
 ```
 1. list_model_catalog(task, modality)     # 使えるモデルを見る
@@ -39,7 +42,7 @@ cinematographer が set_scene_confirmed まで終える
 3. create_canvas_nodes(...)               # ★ 音も盤面の上で作る（§2.5）。座標は書かない
 4. generate_asset({ ..., canvas_node_id })  # → derivation_id
 5. get_generation_status(derivation_id)
-6. get_asset_preview(asset_id)            # ★ 必ず聴く
+6. get_asset_preview(asset_id)            # 波形と計測値を確認し、試聴の要否を伝える
 7. set_asset_excluded(asset_id, True)     # 使わないものだけ外す（削除ではない。
                                           #   人が撤回したら False で戻す）
 ```
@@ -102,6 +105,10 @@ voice.<キャラの key>.<感情>
 直すには生成し直すしかないので、**読み上げの前に用語集を書く**。台詞の表記自体は変わらない。
 
 ## 3.5 台詞を読み上げるとき（TTS）
+
+以下のモデル名と `generate_asset` はサーバー生成を使える場合の手順。ローカル限定時は
+文字起こしも含めて指定先で実行し、外部 API ノードを使わない。経路は director の
+`references/local-vs-server.md` に従う。元の収録音を使える箇所は再生成しない。
 
 台詞は `cut_lines`（誰が何を喋るか）にある。`list_cuts(scene_id)` が発話ごと返す。
 
@@ -174,7 +181,7 @@ generate_asset({
 - `delivery`（「震え声で」）は演技指示。モデルが受け取れるなら渡す。受けないモデルでは
   `prompt` に混ぜない（台詞として読み上げられる）。
 - 読み上げた音声は取り込みで実際の尺が測られる。**動画のカットの尺に収まるか**は
-  `list_cuts` の尺と見比べ、長ければ台詞を削って作り直す。
+  `list_cuts` の尺と見比べ、長ければ画の調整か、変更可能な新規台詞の短縮を検討する。
 - ACP または Opusia プラグインでローカルの読み上げを試すときは、同じ採用声・台詞で演技指定を絞ったテイクから始める。
   読みや抑揚に問題があれば、アクセント指定の有無など一項目ずつ変えて聞き比べる。
 
