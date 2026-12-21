@@ -46,8 +46,8 @@ only use what is there. A result left in this folder does not exist for the pers
   to render the name reference, proof the saved episode, and export PDF/EPUB or CANVAS images/reader HTML.
   For a manga spread, start with manga-creation/assets/spread-starter.html. Save both page numbers in one sheet in
   right-to-left order. Review the right page, left page, and full spread before saving. To adopt one image across
-  both pages, call apply_comic_artwork with either page number and spread=true.
-  Complete the comic deliverable in this workflow. The timeline/render instructions below apply to video.
+  both pages, call apply_comic_artwork with either page number and spread=true. Complete the comic deliverable in this workflow. The timeline/render instructions below apply to video.
+- For narrative, animation and trailer work, follow `../director/references/animatic.md` even on short tests. Lock character references and boards, play a timed animatic (Vコン) before Draft, then verify actual shot inputs. Reuse source frames and a rough cut for existing footage.
 - For a teaser, trailer, reveal, 特報 or 本予告, read `../genre-playbook/references/trailers.md` and, for speech, `../genre-playbook/references/trailer-voice.md` before scripting. For title cards or overlays, use `../genre-playbook/references/trailer-titles.md`.
 - For a mini-anime / short anime / puppet (cut-out) dialogue piece, follow director §1.5 and
   director/references/other-formats.md §1.5 (K1–K7), with genre-playbook/references/mini-anime.md for tempo, poses,

@@ -370,6 +370,8 @@ references/background-art.md §1）。用意されていないのではなく、
 
 ## 6. cinematographer への渡し方
 
+動画まで作るときは先にカット番号・尺・参照した設定画の版を director に渡し、Vコン（director の `references/animatic.md`）で前後の繋がりを確認する。
+
 シートとコマは**別の使い方ができる**。どちらで行くかを決めて伝える。
 
 | 渡し方 | 使うもの | 向いている場面 |

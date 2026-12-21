@@ -21,6 +21,8 @@ description: >-
 Motion Prompt の番号やカメラの作例を使うときは `film-grammar` の
 `references/motion-prompt.md` を参照し、番号を具体的なカメラ指示に変えてから生成する。
 
+物語・アニメ・予告の撮影前に絵コンテと Vコン（director の `references/animatic.md`）の確認結果を引き、人物の設定画と構図が実際の入力に渡るか確認する。Draft も同じ。
+
 ## 0. 動画の入力は「絵コンテ・プリビズ・人物資料・字コンテ・音声」
 
 **動画生成の入力は下表で組む。** 見た目は絵コンテが（設定資料から描かれている

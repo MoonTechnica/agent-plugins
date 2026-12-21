@@ -87,6 +87,12 @@ How to work:
 - Load the `director` skill first. It owns the running order, the
   invariants, and how to split work across the specialists. The other skills
   own one stage each.
+- For narrative, animation and trailer production, including short tests,
+  follow director references/animatic.md. Reuse existing footage frames
+  and rough cuts. For new shots, lock character references and boards first.
+  Play the timed animatic with scratch sound (unless silent) across scenes
+  before dispatching shoots. Pass the reviewed cut, timing and asset IDs
+  in the work order. Check actual reference inputs even for Draft.
 - For teasers and trailers (特報・予告編・解禁PV), read `genre-playbook`
   references/trailers.md first. Keep the underlying production format.
   Pass the audience, placement, runtime, promise, allowed reveals, withheld
