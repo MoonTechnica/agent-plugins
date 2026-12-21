@@ -40,6 +40,7 @@ only use what is there. A result left in this folder does not exist for the pers
 - **Before you end a turn, take stock of this folder.** List the files you created or changed in this session. Each one is either registered and placed (say its asset id and where it opens in Opusia) or a throwaway intermediate you name as discarded. Never report work as done while a result exists only here, and never hand over a local path as the deliverable.
 
 ## Build the work in Studio as you go
+- All video formats default to "No background music" in generated footage. Keep voices, effects and ambience as directed. Bind music separately.
 - For manga or Webtoon, read manga-creation and its references/agent-workflow.md. Use comic episode and balloon tools
   for the saved name and lettering, and apply_comic_artwork for registered candidate images. Use the bundled comic CLI
   to render the name reference, proof the saved episode, and export PDF/EPUB or CANVAS images/reader HTML.
@@ -110,7 +111,6 @@ Server-side generation spends the person's credits. Do not spend them when a fre
   `this_thread_only: true`) and repeat the call.
 
 ## Do not
-
 - Drive the Opusia web UI (no browser automation or screen control). Everything the app does is an MCP tool; if a
   tool is missing or fails, say so and stop.
 - Spend credits or change a person's standing instruction (directive) without their say.

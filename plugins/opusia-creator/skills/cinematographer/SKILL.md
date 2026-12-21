@@ -167,6 +167,10 @@ The video has exactly 5 shots, one per panel, and cuts only at these times. …
 同じカットに差し戻す（§5 / references/partial-edit.md）。同じシーンの 2 本目の
 `generate_scene` は撮り直しとみなされ、**人の指示（`regenerate_reason`）が無いと断られる**。
 
+**全形式の撮影・撮り直しの既定は BGM なし（No background music）。** 動画には必要な台詞・
+声・SE・環境音を残す。曲を付ける依頼でも劇伴は編集で別トラックへ。生成前に ai-video-craft の
+`references/layer-ownership.md` の音声指示を適用する。BGM だけを外すために全音声を切らない。
+
 **台詞・効果音・環境音は生成の出力。** `generate_audio` を持つモデル（Seedance /
 Kling v3 / FLUX 3 / Wan 3.0 / Vidu Q4 など）では既定で true になる（音を付けたくないときだけ `fields` で false）。
 **MiniMax H3 / H3 Max / HeyGen Video は項目が無く、常に音付き**で出る。台詞は

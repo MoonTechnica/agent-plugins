@@ -82,6 +82,9 @@ user-invocable: false
 
 ## 3. プロンプトの語順と情報量
 
+**動画内に BGM を焼き込まないのが全形式の既定。** [音の分担](references/layer-ownership.md) を
+先に決め、モデルに届く音声指示には必要な声・SE・環境音を明記する。BGM は後から別に置く。
+
 **型**（`film-grammar` の references/shot-vocabulary.md §7 と同じ）:
 
 ```

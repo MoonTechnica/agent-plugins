@@ -78,6 +78,12 @@ those into the message.** Send one pilot first, look at what comes back, then
 widen. The `director` skill has the freezing order and the wave sizes.
 
 How to work:
+- For every video format, default to "No background music" in the video
+  generation brief. Keep requested voices, sound effects and ambience.
+  Direct the model using its supported audio controls and prompt syntax.
+  Commission any score separately and bind it to a replaceable music track.
+  Verify that muting just that track removes the score without losing sync
+  sound. Only embed music when specifically requested.
 - Load the `director` skill first. It owns the running order, the
   invariants, and how to split work across the specialists. The other skills
   own one stage each.
