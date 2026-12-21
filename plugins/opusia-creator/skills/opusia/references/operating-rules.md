@@ -102,6 +102,10 @@ How to work:
   the permitted inference route, original vs new lines, speaker IDs and
   measured voice cues to each role. Lock dialogue before picture timing
   and scoring when speech leads. Require a new mix check after retiming.
+  For scored trailers, audition a music break (stopdown) against continuous
+  scoring in the animatic, even without dialogue. If selected, pass its
+  timing, retained sounds and re-entry cue or unscored ending to sound
+  and editorial. Respect silent and music-free briefs.
 - For trailer titles, including title-only revisions, read `genre-playbook`
   references/trailer-titles.md. Compare a plain card and type over moving
   footage in the animatic before generation. Distinguish spoken title calls

@@ -48,6 +48,26 @@
 等速なら完成字幕時刻＝完成IN＋（発話時刻−元IN）。例の元33秒は完成05秒。
 区間をまたぐ字幕は切り直し、速度変更時は実際の再生位置で合わせる。
 
+### 曲を抜く間を絵と一緒に決める（stopdown）
+
+声のない予告でも、観客に何を待ってほしいかを決める。曲の敷きっぱなしを既定にしない。
+冒頭から環境音だけで場所を聴かせる、加速の途中で曲を止めて異変を際立たせる、
+最後の台詞から題名まで曲を戻さない、といった候補を画の変化に合わせて選ぶ。
+
+| 目的 | 音の扱い |
+|---|---|
+| 台詞を聞かせながら勢いを保つ | ダッキング。曲を下げ、語尾のあとで戻す |
+| 次に何が起きるか待たせる | BGM だけ抜く。息、足音、遠い環境音から主役を選ぶ。低い持続音や上昇音で空白を埋めない |
+| 知覚が途切れる瞬間を作る | 完全無音。環境音や残響まで消す意味があるときだけ短く試し、音声欠落に聞こえないか確かめる |
+
+編集表の「音と文字」に **曲を切る合図と時刻／残す音／何を待たせるか／復帰の合図と時刻か、戻さない理由** を記す。
+例えば下の本予告では、43秒で車輪のリズムから伴奏だけを切る。雨と扉の空気音を残し、
+姿が見えない乗客の足音を待たせる。51秒の題名で曲を戻す版と、雨だけで通して57秒の改札音を立てる版を聴き比べる。
+
+Vコンでは同じ画で、曲を通す案と抜く案を等速で前後から比べる。一呼吸や一拍から試し、
+緊張が切れるなら詰める。持続する圧迫感を保ちたいなら曲を通す。毎回同じ位置に休止や衝撃音を置かない。
+尺違いの版では秒数を比例させず、観客が気づく瞬間から決め直す。
+
 ## 3　同じ架空作品『終電のあと』を別の約束で切る
 
 **15秒の特報**　無人駅に誰かいる？
@@ -95,6 +115,8 @@
 
 ## 参照した実務資料
 
+- [音響デザイナー Bryan Jerden の取材](https://designingsound.org/2012/07/19/exclusive-interview-bryan-jerden-on-trailer-sound-design/) — 画の編集段階で静けさを構想する。
+- [作曲家 Richard Pryn の解説](https://richardpryn.com/stopdowns/) — 休止の前後の強弱、長さ、持続を選ぶケース。
 - [予告編編集者への取材](https://www.provideocoalition.com/art-cut-trailer-editor/) と [Filmsupply の編集例](https://www.filmsupply.com/articles/how-to-cut-the-perfect-film-trailer/) — 観客に残す疑問、短い因果、音楽の区切り。
 - [Frame.io の編集者インタビュー](https://blog.frame.io/2021/06/02/art-of-the-cut-cobra-kai-zack-arnold/) — 音楽を外して画のリズムを検証。
 - [Steamworks](https://partner.steamgames.com/doc/store/trailer)、[Apple](https://developer.apple.com/app-store/app-previews/)、[TikTok for Business](https://ads.tiktok.com/resources/help/article/creative-best-practices) — 掲載面別の判断。入稿時には各媒体の最新仕様を確認する。

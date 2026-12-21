@@ -19,6 +19,10 @@ description: >-
 
 ## 1. 音と映像の順番
 
+特報・予告は声の有無を問わず genre-playbook の `references/trailers.md` §2 を読む。
+Vコンで選んだ曲の休止（stopdown）を発注表に残す。曲の終止や余韻を切る位置と再開点を渡し、
+休止をループや追加の劇伴で埋めない。曲を戻さず環境音で終える案も扱う。
+
 声が主役の予告編は genre-playbook の `references/trailer-voice.md` を先に読む。
 総尺の枠内で台詞と間を実測し、画の切り替えを合わせ、最後に劇伴の尺を決める。
 
