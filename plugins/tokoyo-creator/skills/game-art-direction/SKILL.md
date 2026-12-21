@@ -1,6 +1,6 @@
 ---
 name: game-art-direction
-description: 2D / 3D の画風・質感・光・影・色調・カメラを揃え、狙った世界観をプレイ画面で伝える。企画の次、素材の採否、照明調整、仕上げ、見た目の修正で使う。コンセプトの合意、スタイルガイド、素材一覧、Godot の照明判断、実画面の観察と修正を扱う。art direction, visual consistency, lighting, mood, textures, horror.
+description: 2D / 3D の画風・フォトリアルな質感・光・影・色調・カメラを揃え、狙った世界観をプレイ画面で伝える。企画の次、素材の採否、照明調整、仕上げ、見た目の修正で使う。コンセプトの合意、スタイルガイド、素材一覧、Godot の照明判断、実画面の観察と修正を扱う。art direction, lighting, photorealism, PBR, horror.
 ---
 
 # 見た目の方向と素材の設計
@@ -11,6 +11,7 @@ description: 2D / 3D の画風・質感・光・影・色調・カメラを揃�
 **素材の配色だけでなく、組み合わせたプレイ画面までディレクションする。** 最初に
 [references/visual-direction.md](references/visual-direction.md) の §1〜§3 を読み、2D は §4、3D は §5、仕上げは §6 を読む。
 マップ・ステージ・世界を作る作品は [references/concept-to-map.md](references/concept-to-map.md) も読み、コンセプトを変換表に書き下ろしてから素材と照明を決める。
+フォトリアル、写実、実写のような 3D や、プラスチックに見える材質の修正は [references/photoreal.md](references/photoreal.md)。実際のプレイ距離に合わせて素材を選び、標準材質・照明・接地を代表場面で合わせてから広げる。
 草原・森・川・空など屋外や自然を見せる作品は [references/nature.md](references/nature.md) で公式資料の読む場所・Compatibility の落とし穴・検証済みの部品（草・葉・地面・水の shader と MultiMesh の配置）・重さの予算を確かめてから作る。
 メニュー・HUD・ボタン・アイコン・文字の見た目は [references/ui-visual.md](references/ui-visual.md)（動きは `$game-motion` references/ui-motion.md）。
 粒子・shader・光のエフェクトは [references/vfx.md](references/vfx.md) で Compatibility で使えない機能（Decal・SSAO など）と代わりを確かめてから作る。

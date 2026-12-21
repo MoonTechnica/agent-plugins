@@ -39,7 +39,7 @@ Debug MenuのUIと試験用の処理は各ゲームの`godot/dev/`に作成し�
 │   ├── game-onboarding/     # 初見・新しい操作・誤操作・自力での応用・復帰とヒント
 │   ├── game-narrative/      # シナリオ・NPCの台詞・敵の登場・画面で伝える因果・伏線・選択と周回
 │   ├── game-staging/        # 場面演出（予兆・視線・音・間・結果と操作の受け渡し）
-│   ├── game-art-direction/  # 見た目の合意（コンセプト画像・スタイルガイド・素材の判定表）
+│   ├── game-art-direction/  # 見た目の合意・画風・写実的な材質と照明（references/photoreal.md）
 │   ├── game-level-design/   # ステージ/マップ（体験・進行・空間候補・仮組み・到達/進行検査・選定）
 │   ├── game-character-camera/ # 動きとカメラ（ジャンプの式・コヨーテタイム・2D カメラ・三人称/一人称・ロックオン）
 │   ├── game-combat/         # 戦い（予備動作と当たり判定の時間・被弾の反応・敵の役割・ボス）
@@ -51,7 +51,7 @@ Debug MenuのUIと試験用の処理は各ゲームの`godot/dev/`に作成し�
 │   ├── game-screen-layout/  # 画面の追従・HUD・タイトル / ポーズ / リザルト
 │   ├── game-asset-tools/    # 参照検索CLI・制作レシピ・画像生成と素材ツール（MCP）
 │   ├── game-godot/          # サービス内Godot制作・Web/native出力・既存SDKとプレビューの接続
-│   ├── game-3d-and-bundles/ # Godot素材・PCKの容量（64 MiB）・メモリ
+│   ├── game-3d-and-bundles/ # Godot素材・PCKの容量（64 MiB）・メモリ・WebGL 2（references/web-rendering.md）
 │   ├── game-3d-studio/      # Blender で 3D の素材を作る（モデリング・リグ・リターゲット・3D から 2D）
 │   ├── game-physics/        # Godot物理とSpaceサーバー物理の分離
 │   ├── game-open-world/     # 広い世界（チャンク・seed・地域ごとの読み込みと解放）

@@ -75,6 +75,8 @@ tint・パレット変換・全画面の color grading は形や描き方の違�
 
 ## 5. 3D: Godot
 
+写実を狙う場合は [photoreal.md](photoreal.md) の手順で、基準の材質と光を実際のプレイ距離で先に確認する。
+
 ### 直接光と環境照明
 
 - 環境の背景色 は背景色。黒くするだけでメッシュが暗くなるとは考えない。
@@ -89,7 +91,7 @@ tint・パレット変換・全画面の color grading は形や描き方の違�
 - 木・石・布を一律に金属や鏡面にしない。湿りや強い反射は作品上の理由のある物だけにする。
 - glTF の base color / emissive RGB は sRGB、metallic-roughness は linear。roughness は G、metallic は B。
   normal / occlusion 等のデータを色として補正しない。GLB の正しい loader 設定を不用意に上書きしない。
-- KTX2 変換でも color / data の性質を維持する。Godotの固定版importで読み込み、Web/native双方の実描画を確認する。
+- 色用の変換をデータにかけない。複数マップの PBR には Godot の圧縮 import を使える（`$game-asset-tools` §8）。Web/native 双方の実描画を確認する。
 - 自作シェーダーの色の uniform と色のテクスチャには必ず `source_color` を付ける（例 `uniform vec4 grass : source_color = vec4(0.36, 0.62, 0.3, 1.0);`）。
   Godot は linear で描くので、付けないと Forward+ / Mobile で色が白っぽく抜ける。Web の Compatibility では省略しても同じに見えるため、
   片方の描画だけでは気づけない。色をシェーダーのコードに数値で直書きせず、`source_color` の uniform にして engine に変換させる。

@@ -1,0 +1,40 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://art/daylight.gd" id="1_sun"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_day"]
+sky_top_color = Color(0.34, 0.51, 0.74, 1)
+sky_horizon_color = Color(0.83, 0.85, 0.87, 1)
+sky_curve = 0.25
+ground_bottom_color = Color(0.36, 0.325, 0.295, 1)
+ground_horizon_color = Color(0.83, 0.85, 0.87, 1)
+ground_curve = 0.085
+sun_angle_max = 12.0
+
+[sub_resource type="Sky" id="Sky_day"]
+radiance_size = 2
+sky_material = SubResource("SkyMaterial_day")
+
+[sub_resource type="Environment" id="Environment_day"]
+resource_local_to_scene = true
+background_mode = 2
+sky = SubResource("Sky_day")
+ambient_light_source = 3
+reflected_light_source = 2
+tonemap_mode = 1
+tonemap_white = 3.5
+
+[node name="Daylight" type="Node3D"]
+script = ExtResource("1_sun")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_day")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.68, -0.84, 0)
+light_color = Color(1, 0.925, 0.815, 1)
+light_energy = 0.75
+shadow_enabled = true
+shadow_normal_bias = 1.0
+directional_shadow_mode = 1
+directional_shadow_max_distance = 24.0

@@ -41,7 +41,7 @@ godot --headless --path <source>/godot -s $LOOK -- recolor-kit res://kit/<name>_
 
 1. **パックを選ぶ**: 形・描き込み・視点・比率が変換表に合うパックを 1 つ（2D は `$game-level-design` references/tilemaps.md §2、
    3D はキットのフォルダ取り込み）。色を見て決めない。色はあとで寄せられるが、形と描き込みは寄せられない。
-2. **色を寄せる**: パックのシート（2D）やキットの色の画像（3D。`meshlib` の出力の `textures`）を `recolor` で上書きする。
+2. **色を寄せる**: [写実の PBR](photoreal.md) は光と材質で合わせる。法線・粗さ・AO・金属度には `recolor` をかけない。その他の画風では、パックのシート（2D）やキットの色の画像（3D。`meshlib` の出力の `textures`）を `recolor` で上書きする。
    色の画像が無く材質の色だけで塗ったキットは `recolor-kit` で MeshLibrary の材質の色を寄せる。
    まず `transfer`、ドット絵で色数を揃えたいときは `map`。寄せすぎて読みにくくなったら `--strength` を下げる。
    `--import` してから塗り直し、`paint` の絵を `compare` でコンセプトと並べる。

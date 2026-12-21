@@ -1,28 +1,36 @@
 # Godot 4.5.1 practices that generated games most often get wrong
 
-Read before writing gameplay code for a new game or a changed core loop. Each rule was checked against the 4.5 manual or the 4.5.1-stable class reference/source; items marked *(unverified)* were not tested on a device. Research record (service repository, not in the sandbox): `docs/_research/2026-10-22-godot-best-practices-and-touch-controls.md`. Input and touch controls are in `$game-controls` references/godot-input.md.
+For a new game, a review or a small fix, read the sections that apply to the changed behavior. Use the [4.5 chapter map](official-engine.md) for the trade-offs and the pinned 4.5.1 class reference for signatures. The starter layout, Host and export rules are TOKOYO conventions. Choose a design that fits the game. For touch controls see `$game-controls` references/godot-input.md.
 
 ## Scenes and references
 
-- **Build the game in scenes, not in `_ready()`.** Nodes, their layout, theme overrides, groups and signal connections belong in a `.tscn` (author the text file; the editor opens it). A script that `new()`s and `add_child()`s a whole HUD cannot be inspected or tuned in the editor. Code creates only what is truly dynamic (spawned enemies, bullets, generated tiles), usually by `instantiate()`-ing a `PackedScene` exported as `@export var enemy_scene: PackedScene`.
+- Author reusable entities, stable UI, layout, groups and connections in `.tscn` scenes so they can be inspected. For dynamic content such as bullets or generated tiles, instance a `PackedScene` or create nodes in code. Prefer a typed `RefCounted` for logic with no tree lifecycle, a `Resource` for reusable Inspector data, and a `Node` for behavior that participates in the scene tree.
 - Reference scene nodes with typed `@onready var x: Label = %Name` (set `unique_name_in_owner = true` in the `.tscn`) or `$Child`. Wire signals in the scene's `[connection]` lines or in `_ready()` to **named methods**; avoid long anonymous lambdas.
 - The starter (`main.tscn` / `main.gd`) is the reference shape: scene nodes + typed script + timers for periodic work (`Timer` nodes instead of `elapsed` counters in `_process`).
 - Design scenes without outside dependencies; the parent injects what a child needs. Children notify parents with signals; parents call children directly. Siblings never reach each other; their common ancestor mediates. Avoid `get_parent().get_parent()`, absolute `/root/...` paths and `current_scene.$Player`; inject references at spawn time or use groups (`get_tree().get_first_node_in_group(&"player")`).
-- Autoloads are the starter's platform services only (`TokoyoApp`, `TokoyoDevice`, `TokoyoSpace`, `TokoyoQuality`, `TokoyoLocal`, plus `TokoyoServer` in multiplayer). Add at most one small settings/scene-flow node of your own. Everything else is a scene with its own script, a `class_name` helper with `static func`/`static var`, or a shared `Resource` — not a new global.
+- Keep the starter's platform autoloads in their existing order. Scope gameplay state to its owning scene. Add an autoload only for a service whose lifetime really spans scene changes. A static field also shares state across instances.
+- A parent enters the tree before its children, but its `_ready()` runs after theirs. Supply dependencies needed by a spawned child's `_ready()` before `add_child()`. If a child reports its initial state in `_ready()`, connect in the scene or before insertion, or query that state when the parent is ready.
 - `%UniqueName` works only inside the same owner (saved scene). Nodes created in code have no owner: keep them in typed variables.
-- `Resource` instances are shared by default. Per-instance mutable data (enemy HP stored in a Resource) must be `duplicate()`d or use `resource_local_to_scene`; otherwise hitting one enemy damages all.
+- Resources loaded from the same path are normally shared. Keep mutable stats such as HP on the instance, or use `resource_local_to_scene` before instantiation. A shallow `duplicate()` still shares nested data. Spawn two instances and change one to verify the other stays independent.
 
 ## Types
 
 - Type declarations, arguments, returns and collections (`Array[Enemy]`, `Dictionary[String, int]`; nested typed collections are not allowed). Set `debug/gdscript/warnings/untyped_declaration=1` (warn) in new projects.
-- `x as T` silently yields `null` on mismatch: test with `is` first. `var v := dict["k"]` is `Variant`; JSON and bridge values must be validated before use.
+- For object casts, `x as T` yields `null` on mismatch. Check with `is` at JSON and Host boundaries. Narrow a `Variant` to a known type before accessing its fields.
 
 ## Frame loop, movement and smoothness
 
 - Movement, collisions and rules run in `_physics_process`; visual-only follow and UI in `_process`.
 - `move_and_slide()` takes no arguments and applies the physics delta itself: set `velocity = direction * speed`, accelerate with `velocity = velocity.move_toward(target, accel * delta)`. Never multiply velocity by `delta` before `move_and_slide()`.
 - Top-down `CharacterBody2D`: `motion_mode = MOTION_MODE_FLOATING` (the default GROUNDED mode assumes a floor and slows on walls).
-- **Physics interpolation is already on in the starter** (`physics/common/physics_interpolation=true`; keep it). The rules below keep it correct. (Original guidance: enable it for action games) (`physics/common/physics_interpolation=true`). With 60 physics ticks on 90/120 Hz displays (iOS allows 120 Hz by default), motion otherwise visibly stutters. Rules when enabled: move every world object (including parents) in `_physics_process`; run world Tweens with `set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)` and AnimationPlayer with physics callback mode; call `reset_physics_interpolation()` after setting the transform of a teleported, respawned or pooled object; use `CPUParticles2D` for moving emitters (GPU particles are not interpolated). Camera2D switches itself to physics mode; Controls are excluded. Keep 60 ticks on mobile Web. *(Actual 120 Hz output in embedded LibGodot/Web is unverified.)*
+- Keep the starter's `physics/common/physics_interpolation=true`. Update interpolated world transforms, including ancestors, on physics ticks. Use physics callbacks for world tweens and animations that drive those transforms. After setting the new transform for a teleport, spawn or pool reuse, call `reset_physics_interpolation()`. Check for a streak on the first frame. Temporarily lowering the physics tick rate in a test copy makes jitter easier to spot. Restore the starter's 60 ticks for delivery.
+- When using `NavigationAgent2D/3D`, wait for the navigation map to synchronize before the first path query. Check `is_navigation_finished()` early, then call `get_next_path_position()` once per physics tick while following a path. Refresh the target when it changes enough to need a new path.
+
+## Input, pause and resume
+
+- Use `_unhandled_input` for gameplay events that UI should consume first. Global `Input` polling still sees handled events. Gate it while a modal owns input. Reserve built-in `ui_*` actions for menus. Give a visible button focus on open and restore focus on return. Test a menu press over the game with touch and keyboard.
+- For a local pause use `SceneTree.paused` and a pause menu that can still process. Signals still run, and `SceneTree.create_timer()` defaults to running during pause. Use `get_tree().create_timer(seconds, false, true)` for a one-shot delay that pauses and ticks with physics. Clear held touch state on focus loss. See `$game-screen-layout` §6.
+- Host pause is a separate signal. Gate local game input and saves with `TokoyoApp.is_paused()`. Keep receiving authoritative state in an online match. Test pause with an action held and a save pending, then resume and confirm there is no stale move, duplicate award or overwritten progress.
 
 ## Juice with engine features
 

@@ -10,7 +10,7 @@ description: 広い世界（8 km四方級まで）を局所的に読み込み、
 RPGの進行は `$game-design` references/rpg.md。SDK APIの正本は `<kit>/sdk/app-sdk/spec.md`。
 地域の役割・接続・配置・生成候補の選定は `$game-level-design`。このSkillは採用した世界の読み込み・活動範囲・保存を扱う。
 エンジンAPIは固定版Godotの公式マニュアル/API定義で確認する。8 km四方級（原点中心で±4 km）までの世界を作れる。
-起動前に届く主PCKは64 MiBまでで、地域ごとの素材は**地域ごとの追加pack**（`spec.md` §8.6）で近づいたときに取り寄せる。
+Web では主 PCK とエンジンを含む[起動前のファイル合計](../game-3d-and-bundles/references/web-rendering.md)が 64 MiB まで。地域ごとの素材は**地域ごとの追加pack**（`spec.md` §8.6）で近づいたときに取り寄せる。
 減らすのは同時にメモリへ載せる地域・活動させる処理の量と、1回のプレイで読む地域packの総量。
 雰囲気と「次に行きたい場所」の作り方は `$game-level-design` references/genre-spaces.md §5。広さそのものを面白さにしない。
 世界規模・活動NPC・生成・描画方式を決める段階で `$game-design` references/performance-risk.md を読み、

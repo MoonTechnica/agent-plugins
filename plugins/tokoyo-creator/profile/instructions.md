@@ -66,7 +66,7 @@ Godot では `godot/project.godot` の `[display]` にも `window/handheld/orien
 | `$game-onboarding` | 新作の最初の一手、新しい操作・役割・復帰、遊び方が分からない、説明が長い、ヒントが早いとき。誤操作からの回復と次の場面での自力の応用 |
 | `$game-narrative` | シナリオ・NPCの一言・依頼・敵の初登場・場面転換・謎・選択を作る／直すとき。「意味が分からない」「急に敵が出る」にも使う。本人が知ったこと、プレイヤーに示した根拠、まだ伏せる真相を分ける |
 | `$game-staging` | 看板の仕掛けや山場をどう見せるか決めるとき。予兆・視線・音・間・結果と操作の受け渡し。特定の動きの微修正は `$game-motion` |
-| `$game-art-direction` | 新しく作るとき・見た目の方向（絵柄・主役・世界観）を変えるとき・素材を選ぶとき。コンセプトの合意、スタイルガイド、素材の採否、2D / 3D の画風・材質・光・影・露出の統一、実画面と世界観の比較（`references/visual-direction.md`）。草・木・地面・水・空など屋外は `references/nature.md`（読む公式の章・Compatibility の落とし穴・検証済みの部品・重さの予算） |
+| `$game-art-direction` | 新しく作るとき・見た目の方向（絵柄・主役・世界観）を変えるとき・素材を選ぶとき。コンセプトの合意、スタイルガイド、素材の採否、2D / 3D の画風・材質・光・影・露出の統一、実画面と世界観の比較（`references/visual-direction.md`）。フォトリアル・写実的な 3D は `references/photoreal.md`（PBR・照明・画質ごとの実画面）。草・木・地面・水・空など屋外は `references/nature.md`（読む公式の章・Compatibility の落とし穴・検証済みの部品・重さの予算） |
 | `$game-level-design` | **ステージ・マップ・コース・盤面・敵/報酬の配置・マップメニューを作る/変えるとき**。体験/進行と空間の候補を検査・選定する。RPGの地域切替、メトロイドバニアの部屋/能力/再探索、実ステージと地図の対応は `references/transitions-and-map.md`。仕上げ後は影響する経路と実画面を再確認する |
 | `$game-character-camera` | 操作キャラが動く遊び（2D の横スクロール・見下ろし、3D の三人称・一人称）を作る/変えるとき・動きやカメラが「重い」「酔う」「見えない」とき。走り・ジャンプを高さと時間から決める式、コヨーテタイムと先行入力、2D カメラの遊びと先読み、三人称カメラ（`assets/orbit_camera_3d.gd`）・ロックオン・一人称 |
 | `$game-motion` | キャラ・UI・演出の動きを作る/変えるとき・動きが「硬い」「滑る」「ばらばら」なとき。予備動作と戻り・緩急・伸び縮み、時間の定数とトゥイーン部品（`assets/motion.gd`）、AI で描いた連番の整列とドット化（`assets/sprites.gd`・`references/sprite-2d.md`）、3D の AnimationTree・足滑り・AI モーションの整形（`references/3d-animation.md`）、UI の動きと演出・動きを減らす設定（`references/ui-motion.md`） |
@@ -79,7 +79,7 @@ Godot では `godot/project.godot` の `[display]` にも `window/handheld/orien
 | `$game-listing` | `input/listing.json` の `missing` があるとき・タイトルや遊びが変わり掲載情報と合わなくなったとき。公開ページの掲載情報を `listing/` に用意する。トップバナーはゲームタイトルをロゴ風に組み込んだキービジュアル、アイコンは小さくても識別できる専用の構図で生成し、最終画像を開いて確認する。初回は全部作り、2 回目以降は中身と合わなくなった項目だけ直す |
 | `$game-asset-tools` | 絵や音を用意/変更するとき。現行素材の参照検索、基準画像と原型の再利用、レシピ実行と差分制作（素材ツールがあるときは必ず） |
 | `$game-godot` | **Godotで制作・修正するとき、または既存 `manifest.json` に `godot` があるとき**。固定版の公式資料と同梱API定義を優先し、同じサービスのビルド・Artifact・Web／ネイティブ経路を使う。既存の旧エンジン作品はGodotへ移行する |
-| `$game-3d-and-bundles` | 3D で描くとき・ステージが複数あるとき・素材が大きいとき |
+| `$game-3d-and-bundles` | 3D で描くとき・ステージが複数あるとき・素材が大きいとき。Web の 3D は `references/web-rendering.md` でブラウザ向けの描画と実測方法を確認する |
 | `$game-3d-studio` | 3Dモデルを調達/生成/加工するときは references/model-quality.md（入力・用途別修復・リトポロジー/ベイク・変形と完成GLBの実再生）。Blenderでのモデリング・リグ・モーション・3Dから2Dも扱う |
 | `$game-multiplayer` | オンライン対戦（2〜8 人）のとき（§1） |
 | `$game-leaderboard` | ランキング・順位・ハイスコア・タイムアタックが遊びにあるとき（`TokoyoApp.leaderboard`） |
@@ -198,8 +198,8 @@ ai/<key>.md          # ゲーム内 AI の指示文（`ai.chat` のときだけ�
 - **素材はすべて `godot/` に置き、Godot の import と export で PCK に入れる。** ゲームのコードは `preload()` / `load()` / `ResourceLoader` で
   `res://` から読む。URL・台帳から参照する素材の経路は無い。広い世界は `godot/regions/<地域>/` に分けて地域ごとの
   追加 pack にし、近づいたら `TokoyoApp.regions.load(name)` で重ねる（`$game-open-world`、`spec.md` §8.6）。
-- **PCK は 1 つ 64 MiB まで**（iOS の組み込み runtime の上限）。Web では起動前に全部届くので、ゲーム自身の初期ファイル（Godot の Web エンジン `game.wasm`・`game.js` を除く）が 10 MiB を超えると警告になる
-  （スマートフォンの回線で起動を待たせる）。テクスチャの圧縮 import・音の圧縮・解像度で収める（`$game-3d-and-bundles`）。
+- **各 PCK は 64 MiB まで。Web はエンジン・主 PCK を含む起動前のファイル合計も 64 MiB まで**。
+  さらに `game.wasm`・`game.js` を除く初期ファイルが 10 MiB を超えると警告になる。テクスチャの圧縮 import・音の圧縮・解像度で収める（`$game-3d-and-bundles`）。
 - 絶対パス・`..`・シンボリックリンク・同じパスの重複は取り込みで落とされる。
 - ファイル名は英数字と `.` `_` `-` と `/` だけを使う。
 

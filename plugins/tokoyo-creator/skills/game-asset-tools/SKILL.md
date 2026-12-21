@@ -165,11 +165,11 @@ Smart Topologyや複数視点等を公式サイトで見つけても、現行ツ
 |---|---|---|
 | `image` | 2D のキャラ・敵・アイテム・タイル・背景の部品・UI・アイコン。**歩き・ジャンプ・攻撃の連番フレーム** | `platformer player walk` / `enemy walking` / `coin` / `tile grass` / `button` |
 | `audio` | 効果音（打撃・足音・UI・レトロ・カジノ・RPG）、ジングル、ボイス、Superpowers / Ninja Adventure の BGM | `jump` / `footstep` / `click` / `coin` / `jingles` / `laser` / `music` |
-| `model_3d` | 低ポリの 3D キット（建物・乗り物・武器・自然）、**アニメ付きのキャラクター**（idle / walk / sprint / jump / attack…）、人型のアニメ集 | `character` / `blocky character` / `car` / `tree` / `animation library` |
+| `model_3d` | Poly Haven の写実的な小物・家具、低ポリの 3D キット（建物・乗り物・武器・自然）、**アニメ付きのキャラクター**（idle / walk / sprint / jump / attack…）、人型のアニメ集 | `character` / `blocky character` / `car` / `tree` / `animation library` / `binoculars` |
 
 - **語は英語で短く**（素材の名前が英語）。1 つ目で見つからなければ語を変えて 2〜3 回まで。
   索引にあるのはファイル名・パック名・分類の語だけで、曲調・テンポ・用途（「勝利」「落ち着いた」）は無い。`win` や `calm` ではなく `jingles` / `music` / パック名で探し、候補の `pack` と `name` から選ぶ。
-- **PBR テクスチャも `image`**。Poly Haven / ambientCG を `wood color` / `stone roughness` / `brick normal` 等で探す。同じ `pack` の map を揃える。3Dで使う画像は §8 の `convert_texture` へ渡す。法線は `mode: "normal"`。一部の大きい原本は512pxへ縮小されるので、取り込み結果の寸法を使う。
+- **PBR テクスチャも `image`**。Poly Haven / ambientCG を `wood color` / `stone roughness` / `brick normal` 等で探す。同じ供給元・`pack` の map を揃える。写実なら §8 の Godot import を使う。一部の大きい原本は512pxへ縮小されるので、取り込み結果の寸法を使う。
 - 供給元は Kenney、既存固定版 Quaternius UAL、Superpowers、KayKit（Prototype Bits・Adventurers・Skeletons・Dungeon Remastered・Medieval Hexagon・City Builder・Furniture・Halloween・Restaurant・Space Base・Character Animations。すべて CC0）、Poly Haven、ambientCG、OpenGameArt（CC0 の効果音・音楽 140 パック約 2,300 本。`kind: audio` で `retro jump`・`sword`・`monster growl`・`battle theme`・`town`・`dark ambience` などを探す。zip の中の 1 本だけを取り込み時に取り出す）。人型キャラのモーションは `$game-motion` references/motion-library.md。検索は索引だけを読み、素材原本は取り込み時に取得する。HDRI・字体・SVG・CC BY の素材はこの経路にはまだ含まれない。
 - 結果は良く合う順。`pack`（パック名）が同じものは絵柄がそろっている。続きは `next_cursor` を渡す。
 - **連番フレーム**（`playerBlue_walk1` … `playerBlue_walk5`）は、同じ大きさのフレームが並ぶフォルダなら下のタイルと同じく
@@ -246,10 +246,14 @@ Smart Topologyや複数視点等を公式サイトで見つけても、現行ツ
   実装の決まりは `$game-godot` references/best-practices.md の「Audio」。
 - Artifact の上限（`<kit>/profile/instructions.md` §2）とメモリ（`$game-3d-and-bundles` §3）に素材も入る。
 
-## 8. 3D のテクスチャ（KTX2）
+## 8. 3D のテクスチャ
 
-3D の地面・壁・モデルの**テクスチャは PNG のまま同梱しない**。`convert_texture` で KTX2 にしてから同梱する
-（GPU の圧縮形式のまま読むので、メモリが PNG の約 1/4。`$game-3d-and-bundles` §2・§3）。
+**写実・複数の PBR マップ**は [Godot の圧縮 import と材質作成](../game-art-direction/references/photoreal.md) を使う。
+PNG は制作の原本。固定版 Godot でミップマップと PC・モバイル用の圧縮テクスチャを作って PCK に入れる。
+`arm` / ORM、粗さ、金属度、AO を `convert_texture` の色や法線モードに渡さない。色を塗り替える処理の対象にも含めない。
+使用中の画像の `.import` を残す。Web では [実際の書き出し](../game-3d-and-bundles/references/web-rendering.md) で容量と画面を確かめる。
+
+**単独の色・法線を KTX2 にする場合**は次の手順を使う。元画像と変換後を二重に配布しない。
 
 1. 元の画像を素材にする（内蔵の画像生成の PNG なら `upload_image` → アップロード。§3 の 2.）。
 2. `convert_texture(name, asset_id, mode, mipmaps)` を呼ぶ。色のテクスチャは `mode: "color"`（既定）、
