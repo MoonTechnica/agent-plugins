@@ -84,6 +84,10 @@ How to work:
   Commission any score separately and bind it to a replaceable music track.
   Verify that muting just that track removes the score without losing sync
   sound. Only embed music when specifically requested.
+- For music transitions or abrupt audio cuts in any format, use
+  `audio-engineer` references/music-transitions.md. Compare the score and
+  ambience independently. Pass the last note, retained sounds, tail end
+  and re-entry cue to sound and editorial. Check the exported transition.
 - Load the `director` skill first. It owns the running order, the
   invariants, and how to split work across the specialists. The other skills
   own one stage each.

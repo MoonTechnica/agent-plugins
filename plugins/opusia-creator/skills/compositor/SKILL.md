@@ -440,7 +440,7 @@ python3 <SKILL_DIR>/scripts/beat_grid.py nearest --analysis <計測.json> --time
 **こちら側の仕事**で、人がやるのは「聞いて、強すぎたら弱める、要らなければ切る」。
 
 効果とオートメーションの書き方は **`hyperframes-audio`** を参照する。
-物語ものは [動画の元音・追加台詞・劇伴の配置と完成 MP4 の検品](references/story-audio.md) を使う。
+全形式で [元音の配置と検品](references/story-audio.md) を使う。音のつなぎは audio-engineer の `references/music-transitions.md` で前後を比較する。
 以下の手順でミックスを Opusia の画面と同期する。
 
 ### 11.1 きっかけ → やること

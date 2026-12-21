@@ -40,7 +40,7 @@ only use what is there. A result left in this folder does not exist for the pers
 - **Before you end a turn, take stock of this folder.** List the files you created or changed in this session. Each one is either registered and placed (say its asset id and where it opens in Opusia) or a throwaway intermediate you name as discarded. Never report work as done while a result exists only here, and never hand over a local path as the deliverable.
 
 ## Build the work in Studio as you go
-- All video formats default to "No background music" in generated footage. Keep voices, effects and ambience as directed. Bind music separately.
+- All video formats default to "No background music" in generated footage. Keep voices, effects and ambience as directed. Bind music separately. For music transitions or abrupt audio cuts, read `../audio-engineer/references/music-transitions.md`.
 - For manga or Webtoon, read manga-creation and its references/agent-workflow.md. Use comic episode and balloon tools
   for the saved name and lettering, and apply_comic_artwork for registered candidate images. Use the bundled comic CLI
   to render the name reference, proof the saved episode, and export PDF/EPUB or CANVAS images/reader HTML.
