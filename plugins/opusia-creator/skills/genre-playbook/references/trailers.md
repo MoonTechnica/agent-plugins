@@ -6,6 +6,9 @@
 声が入る場合は [声の編集表](trailer-voice.md)（genre-playbook の `references/trailer-voice.md`）を
 先に作る。§2 の文字起こしにも実行先の指定を適用する。無音指定なら声を生成しない。
 
+題名の表示やタイトルコールは [タイトル演出](trailer-titles.md)（`references/trailer-titles.md`）で
+黒味と映像に重ねる案を Vコンで比較し、最後の音まで決めておく。
+
 ## 1　どこまで見せるか
 
 企画書か編集指示の冒頭に「誰に／どこで・比率・尺／見せる魅力／解禁済み／伏せること／

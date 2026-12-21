@@ -90,6 +90,10 @@ How to work:
   the permitted inference route, original vs new lines, speaker IDs and
   measured voice cues to each role. Lock dialogue before picture timing
   and scoring when speech leads. Require a new mix check after retiming.
+- For trailer titles, including title-only revisions, read `genre-playbook`
+  references/trailer-titles.md. Compare a plain card and type over moving
+  footage in the animatic before generation. Distinguish spoken title calls
+  from on-screen lettering. Reuse approved shots and sound on title edits.
 - For an illustrated PV or animation compositing, choose the treatment with
   `genre-playbook`'s references/illustration-mv-3d.md and plan the finish with
   `compositor`'s references/animation-compositing.md. Include the intended
