@@ -21,7 +21,8 @@ Godot 4.5.1のCompatibility rendererでWeb/native共通の描画を作る。JS/T
   テクスチャの圧縮import・解像度・音のビットレートで収め、PCKの容量を実測して超過を隠さない。
 - 広い世界・ステージの多い作品は、場所ごとの素材を`godot/regions/<地域>/`に分けて**地域ごとの追加pack**にする
   （`manifest.json`の`godot.regions`と`bundles`に同じ名前を書く。近づいたら`TokoyoApp.regions.load(name)`。`spec.md` §8.6）。
-  地域packも1つ64 MiBまで。スクリプトと複数の地域が使う素材は主PCKに置く。Godotはpackを外せないので、読む地域は利用者が近づく所だけにする。
+  地域packも1つ64 MiBまで。スクリプトと複数の地域が使う素材は主PCKに置く。近隣を先読みし、遠い地域のNode・素材の参照・ファイル利用を終える。
+  Webではその後に`TokoyoApp.regions.release(name)`でpackも手放す（`game-open-world` §3）。再訪する場合は再度`load`する。
 - 台帳から参照する素材・URLで読む経路は無い。ゲームに入れるものはすべて`godot/`に置く。
 
 影・透明描画・全画面shader・粒子・テクスチャ寸法・解像度・活動中のNode数に予算を置く。
