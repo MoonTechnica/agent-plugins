@@ -308911,6 +308911,7 @@ var ASK_A_PERSON_TOOLS = [
   "delete_issue",
   "adopt_branch",
   "publish_project",
+  "unpublish_project",
   "decide_migration_review",
   "leave_organization",
   "delete_organization_team",
@@ -314975,17 +314976,16 @@ var PLUGIN_TOOLS = new Set([
   "ensure_session",
   "connect_session",
   "disconnect_session",
-  "get_credit_breakdown",
   "generate_image",
   "get_asset",
   "begin_build",
   "submit_build",
   "get_build",
-  "cancel_build",
   "adopt_branch",
   "check_publication_compatibility",
   "list_publishable_versions",
   "publish_project",
+  "unpublish_project",
   "get_publication",
   "cancel_publication",
   "decide_migration_review",
@@ -314997,7 +314997,8 @@ var PLUGIN_TOOLS = new Set([
   "list_proposals",
   "get_proposal",
   "open_proposal",
-  "merge_proposal"
+  "merge_proposal",
+  "invite_project_collaborator"
 ]);
 function createMcpProxy(deps) {
   let catalog = null;

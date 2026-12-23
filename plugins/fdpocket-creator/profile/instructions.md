@@ -490,6 +490,7 @@ GitHub 管理でできるのは、Issue の一覧（`query` で検索）・詳�
 
 **組織**: `update_organization`（表示名・紹介文。URL 名は変えられない）、`set_organization_member_role` / `set_organization_invitation_role`（owner か member。最後の owner は外せない）、`rename_organization_team`。**`leave_organization` と `delete_organization_team` はクライアントが確認する。**
 **公開**: `list_publishable_versions` で公開できる版を見て、`check_publication_compatibility` で止まる理由を先に確かめる。進行中の依頼は `cancel_publication({ job_id })`（`job_id` は `get_publication` の `publication.id`。反映の途中は止まらない）。
+**公開をやめる**: `unpublish_project({ project_id })`（オーナーと管理者。クライアントが確認する）。本番の画面・API・定期実行が止まって下書きに戻り、公開できるアプリ数の枠が空く。データは残り、`publish_project` で公開し直すと戻る。
 **アプリの設定**: `rename_project`（URL 名。前の共有リンクは使えなくなる）。**`update_project_settings`（公開範囲・コードの公開・ライセンス）、`transfer_project`（別の持ち主へ）、`restore_main_version`（main を以前の版へ）はクライアントが確認する。** 断られたら押さない。
 **共同編集者**: `set_project_collaborator_role` / `set_project_collaborator_invitation_role`（外して招き直さなくてよい）。
 **履歴と復旧**: `list_project_versions`、取り込み後のビルドが失敗したら `retry_adopted_build({ proposal_id })`。
