@@ -22,11 +22,13 @@
 | プロパティ | 値 | 備考 |
 |---|---|---|
 | `position` | `[x, y]` px（クリップの置き場所からのずれ） | `translate` で効く |
+| `x` / `y` | px（`position` を軸ごとに分けたもの） | 横と縦で緩急やキーの時刻を変えたいとき。**`position` とは一緒に書けない**。片方だけなら、もう片方は 0 |
 | `scale` | 倍率（1 = 等倍、0 以上） | |
 | `rotation` | 度 | |
 | `opacity` | 0〜1 | 範囲外は端に丸まる |
 
-- キーは `{t, v, ease}`。`ease` は `linear`（既定）/ `ease-in` / `ease-out` / `ease-in-out` / `hold`。
+- キーは `{t, v, ease}`。`ease` は `linear`（既定）/ `ease-in` / `ease-out` / `ease-in-out` / `hold`、
+  または cubic-bezier の 4 値 `[x1, y1, x2, y2]`（x は 0〜1。人がグラフエディタで作ったカーブもこの形）。
 - **`ease` は「出発するキー」に付く**（そのキーから次のキーへの動き方）。previz の `keys.opacity`
   （到着するキーに付く）とは逆なので取り違えない。
 - 最後のキーのあとは**その値で止まる**（`forwards`）。クリップの外の時刻にキーを置かない。

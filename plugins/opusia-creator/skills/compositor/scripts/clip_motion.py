@@ -30,9 +30,12 @@
 
 - プロパティ: `anchor` (回転・拡縮の中心。要素の中心からのずれ px。`[x, y]`) /
   `position` (元の置き場所からのずれ px。`[x, y]`) /
+  `x` `y` (位置を軸ごとに分けて別々に動かす。数 px。
+  `position` とは併用しない) /
   `scale` (倍率。1 = 100%) / `rotation` (度) / `opacity` (0〜1)
 - `ease` は**そのキーから次のキーまで**に効く: `linear` /
-  `ease-in-out` (Easy Ease) / `ease-in` / `ease-out` / `hold`。省略は `linear`
+  `ease-in-out` (Easy Ease) / `ease-in` / `ease-out` / `hold`。省略は `linear`。
+  手で作るカーブは CSS の cubic-bezier の 4 値 `[x1, y1, x2, y2]` (x は 0〜1)
 - 最初のキーより前は最初の値、最後のキーより後は最後の値を保つ
 - 不透明度は 0〜1、スケールは 0 以上に収める。キーは時刻の順に並べ直す
 
@@ -73,7 +76,7 @@ from collections.abc import Callable
 from decimal import Decimal
 from typing import Any, cast
 
-PROPS = ("anchor", "position", "scale", "rotation", "opacity")
+PROPS = ("anchor", "position", "x", "y", "scale", "rotation", "opacity")
 EASES = ("linear", "ease-in-out", "ease-in", "ease-out", "hold")
 CSS_EASE = {
     "linear": "linear",
@@ -92,6 +95,7 @@ SAME_TIME = 0.001
 JS_INTEGER_LIMIT = 1e21
 JS_DECIMAL_FLOOR = 1e-6
 POINT_SIZE = 2
+CURVE_SIZE = 4
 #: `[x, y]` を値に持つプロパティ
 POINT_PROPS = ("anchor", "position")
 FNV_OFFSET = 0x811C9DC5
@@ -210,10 +214,20 @@ def check_time(prop: str, item: Any) -> float:  # noqa: ANN401
     return cast(float, time)
 
 
+def is_curve(ease: Any) -> bool:  # noqa: ANN401
+    """cubic-bezier の 4 値か (x が 0〜1 を外れると CSS が無効にする)."""
+    return (
+        isinstance(ease, list)
+        and len(ease) == CURVE_SIZE
+        and all(map(is_finite, ease))
+        and all(0 <= x <= 1 for x in ease[::2])
+    )
+
+
 def parse_key(prop: str, item: Any) -> dict[str, Any]:  # noqa: ANN401
     time = check_time(prop, item)
     ease = item.get("ease", "linear")
-    if ease not in EASES:
+    if ease not in EASES and not is_curve(ease):
         msg = f"{prop} has a key with an unknown ease: {ease}"
         raise SpecError(msg)
     value = parse_value(prop, item.get("v"))
@@ -242,6 +256,9 @@ def check_spec(spec: object) -> dict[str, Any]:
 def parse_motion(spec: object) -> Motion:
     """Spec を正規の形 (`{prop: [{t, v, ease}]}`、時刻順、既定の緩急つき) にする."""
     checked = check_spec(spec)
+    if checked.get("position") and (checked.get("x") or checked.get("y")):
+        msg = "use either position or separate x / y, not both"
+        raise SpecError(msg)
     parsed = {
         prop: parse_keys(prop, checked[prop]) for prop in PROPS if prop in checked
     }
@@ -267,21 +284,34 @@ POINT_CSS: dict[str, Callable[[str, str], str]] = {
 }
 
 
+NUMBER_CSS = {
+    "rotation": "rotate: {}deg",
+    # 縦は横の動きに足す (変数に分けると WebKit = デスクトップ版で止まる)
+    "x": "translate: {}px 0px",
+    "y": "translate: 0px {}px; animation-composition: add",
+}
+
+
 def declaration(prop: str, value: float | list[float]) -> str:
     """プロパティ 1 つぶんの CSS 宣言."""
     if prop in POINT_CSS:
         x, y = cast(list[float], value)
         return POINT_CSS[prop](fmt(x), fmt(y))
-    if prop == "rotation":
-        return f"rotate: {fmt(cast(float, value))}deg"
-    return f"{prop}: {fmt(cast(float, value))}"
+    return NUMBER_CSS.get(prop, prop + ": {}").format(fmt(cast(float, value)))
+
+
+def css_ease(ease: str | list[float]) -> str:
+    """緩急を CSS にする (名前、または cubic-bezier の 4 値)."""
+    if isinstance(ease, str):
+        return CSS_EASE[ease]
+    return "cubic-bezier({})".format(", ".join(fmt(value) for value in ease))
 
 
 def frame_value(keys: Keys, time: float) -> tuple[Any, str]:
     """その時刻のフレームの値と、次のキーへ向かう緩急."""
     at = [key for key in keys if abs(key["t"] - time) <= SAME_TIME]
     if at:
-        return at[0]["v"], CSS_EASE[at[0]["ease"]]
+        return at[0]["v"], css_ease(at[0]["ease"])
     edge = keys[0] if time <= keys[0]["t"] else keys[-1]
     return edge["v"], CSS_EASE["linear"]
 
