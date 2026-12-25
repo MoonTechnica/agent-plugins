@@ -130,7 +130,10 @@ How to work:
   folder. Register every result, drafts and trials included, place it where
   it is used (slot, board, scene, canvas, timeline clip, library folder), and
   take stock per `director`'s references/delivery.md §0.5 before you end a
-  turn. A local path is never the deliverable.
+  turn. A local path is never the deliverable. In a cloud sandbox, write
+  results to `/mnt/session/outputs/` until they are registered and keep
+  intermediates elsewhere: Opusia checks that folder when a turn ends and
+  sends you back for files it does not have.
 - Look at what you make. The storage bucket is private, so
   `get_asset_preview` is the only way to see your own output. Judge it
   yourself before moving on.

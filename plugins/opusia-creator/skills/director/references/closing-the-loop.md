@@ -50,7 +50,7 @@
 | 書き出し | L2 媒体 QC（黒・凍結・無音・音量・尺・字幕）→ L3 意図（視覚モデル。コンタクトシートだけを見る。音は聴かない） | プラットフォーム |
 | 書き出しが終わったら | `open_work(role='reviewer', target_kind='deliverable', target_id)` | director |
 | reviewer の判定 | `verifications(reviewer)`。`ok` なら `passed`、違えば `failed`（round +1） | reviewer |
-| `passed` | `report_deliverable(deliverable_id, summary)` → 完了カード（Slack にも出る） | director |
+| `passed` | `report_deliverable(deliverable_id, summary)` → 完了カード（Slack にも出る）。**この依頼で作ったモーションがどのタイムラインにも無いと断られる**: `place_previz_clip` で置く / 捨てた試作は `set_asset_excluded` で外す / わざと残すものだけ `left_unplaced` に id を渡し、理由を summary に書く | director |
 
 `failed` で round が残っていれば、落ちた基準の**層を直して**（本文なら compositor に
 `patch` させ、動画ならだめな区間を `video_edit` で直して差し替え）検品をやり直す。

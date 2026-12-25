@@ -15,18 +15,18 @@ references/puppet-scene.md。ここは**パペットそのものを作る**段�
 2. 部品に分ける           体・頭・(腕) と、顔の差分を載せる部品 (目・口・眉) に
 3. 差分を描く             edit (マスク無し・変えないものを名指し) → 目・口・眉の周りだけを
                           元の canvas 座標のまま切り抜く
-4. 組む                   fit_puppet → 下書き (保存されない)
-5. 表情とポーズを足す     下書きの doc の expressions / poses に書く (§5 の語彙と作り方)
+4. 組む                   fit_puppet（初めて組む衣装はここで保存される。saved_version）
+5. 表情とポーズを足す     patch_puppet で expressions / poses に書く (§5 の語彙と作り方)
                           → scripts/puppet_coverage.py で字コンテの名前と語彙に足りるか数える
-6. 検品                   render_puppet_sheet(doc=下書き) を開いて見る → 直す → 6 へ
-7. 確定                   put_puppet（以後は get_puppet → patch_puppet で直す）
+6. 検品                   render_puppet_sheet を開いて見る → patch_puppet で直す → 6 へ
+7. 芝居へ                 以後の直しも get_puppet → patch_puppet
 ```
 
 5 では、頭に**漫符の取り付け点**（`parts[].attach`）も置く: `crown`（頭の上）・`temple`
 （こめかみ。顔の向いている側の斜め上）・`cheek`（頬の外）。canvas 座標で、頭の絵の外側
 すぐの所に置く。シーンの漫符（`compositor` の references/puppet-scene.md §2.8）はこの点に付く。
 
-**6 を飛ばして 7 に行かない。** 下書きは検査（型と意味）を通っても、目が顔からずれる・
+**6 を飛ばして 7 に行かない。** 検査（型と意味）を通っても、目が顔からずれる・
 首に隙間が開くは検査では分からない。見るのは画像だけ。
 
 ## 2. 絵を描かせるときに守ること
@@ -54,7 +54,8 @@ references/puppet-scene.md。ここは**パペットそのものを作る**段�
 
 | | 意味 |
 |---|---|
-| `doc` | 下書き。切り抜いた絵は新しい素材になっている（ライブラリには出ない） |
+| `saved_version` | 保存した版。**無ければ未保存**（その衣装に既にパペットがある・`issues` が残っている）。`next_step` のとおりに `put_puppet` で保存する |
+| `doc` | 組んだ文書。切り抜いた絵は新しい素材になっている（ライブラリには出ない） |
 | `issues` | 検査の指摘（空なら `put_puppet` に渡せる形） |
 | `notes` | 推定に自信が無い所（親と重ならない部品の関節など）。**検品表で必ず見る** |
 

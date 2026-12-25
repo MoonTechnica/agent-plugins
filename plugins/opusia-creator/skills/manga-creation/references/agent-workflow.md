@@ -68,4 +68,4 @@ node scripts/comic.mjs deliver webtoon.html html webtoon-reader.html
 
 `reference` は作画参照PNGとプロンプトJSON、`review` は採用画像と写植を重ねたPNG。対象はページ番号または区間番号で指定し、見開き全体は `spread:` に片側のページ番号を続ける。`deliver html` は両形式で閲覧用HTMLを作る。書き出しには採用画像と必要なフォントを内包した保存済みHTMLを使う。公開先の仕様に従い、依頼された成果物を作る。 [Playwright・PDFとスクリーンショット](https://playwright.dev/docs/api/class-page) ・ [WEBTOON CANVAS・投稿手順](https://webtooncanvas.zendesk.com/hc/en-us/articles/18556588863380-How-to-Publish-on-WEBTOON)
 
-PDFをプロジェクト資料として求められた場合は `application/pdf` のアップロード券と `register_upload` を使い、話の素材IDと書き出し時の版を記録する。EPUB・CANVAS用ZIP・閲覧用HTMLは実行環境のファイル納品として共有する。汎用アップロードのZIP・HTMLはHyperFrames用の素材種別なので、漫画の納品物の登録には使わない。処理環境で指定形式を書き出せない場合は、保存済みのエピソードと完了した工程、具体的な実行環境の制約を伝える。
+書き出したファイルは必ずOpusiaに登録する。PDFは `application/pdf`、EPUBは `application/epub+zip` のアップロード券と `register_upload` を使い、話の素材IDと書き出し時の版を記録して `share_asset` で渡す。CANVAS用ZIPは中の画像を連番の名前で1枚ずつ `image/png`（JPEGなら `image/jpeg`）として1つのフォルダに登録する。閲覧用HTMLは、保存済みの話と登録した画像・PDFを正とし、手元のHTMLだけで納品を済ませない。汎用アップロードのZIP・HTMLはHyperFrames用の素材種別なので、漫画の納品物の登録には使わない。処理環境で指定形式を書き出せない場合は、保存済みのエピソードと完了した工程、具体的な実行環境の制約を伝える。

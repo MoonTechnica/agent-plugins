@@ -25,6 +25,7 @@ codex mcp login opusia
 ```
 
 Then start a new Codex session. (You can also install from `/plugins` inside Codex.)
+Run `/hooks` once and allow the Opusia check, which keeps results from being left on your machine.
 Use `codex mcp get opusia` to check that the installed plugin exposes its server. In the new session,
 ask Opusia to list your projects to verify access before starting a production request.
 
@@ -33,6 +34,14 @@ ask Opusia to list your projects to verify access before starting a production r
 Ask for what you want ("make a 30-second teaser from this script"). The agent starts an Opusia conversation, follows
 the instructions you gave the project, and the work appears in Opusia. You can see and remove what you allowed under
 **Account settings → Connected apps** at https://opusia.app.
+
+## Nothing is left behind
+
+Opusia keeps every result, so the agent registers what it makes. The plugin also runs a small shell script when a
+turn ends (`hooks/check-unregistered.sh`). **In Codex, allow it once with `/hooks`** (again after an update that
+changes it); until then it does not run. It does nothing unless the session has opened an Opusia
+conversation. If media or documents made since then are outside `tmp/`, it lists their names and asks the agent to
+register them. It sends nothing over the network.
 
 ## Credits and your own machine
 
@@ -46,6 +55,7 @@ with credits"); Opusia remembers it for the project and every agent follows it. 
 Claude Code / Codex から Opusia を使って、短編・アニメ・MV を作れます。上の手順でインストールし、
 `/mcp`（Claude Code）または `codex mcp login opusia`（Codex）でログインしてください。
 画像を手元の ComfyUI で作りたいときは、エージェントに一度そう伝えるだけで、プロジェクトに記録されます。
+Codex では、最初に `/hooks` で Opusia の検査を許可してください（作ったものの登録漏れを防ぎます）。
 接続したアプリは、アカウント設定の「接続済みのアプリ」から取り消せます。
 
 License: MIT-0 (see `LICENSE`). Bundled third-party skills: see `THIRD_PARTY_NOTICES.md`.
