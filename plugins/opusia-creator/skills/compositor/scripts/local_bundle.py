@@ -69,6 +69,12 @@ def _fill_defaults(entry: str, urls: dict[str, str]) -> tuple[str, list[str]]:
     return entry[: match.start()] + rewritten + entry[match.end() :], empty
 
 
+def _is_used(variable_id: str, texts: list[str]) -> bool:
+    """宣言の外で使われているか. モーションの層は素材の id だけで指すことがある."""
+    asset_id = variable_id.removeprefix("model_")
+    return any(asset_id in _DECLARATION.sub("", text) for text in texts)
+
+
 def _target(out: Path, name: str) -> Path:
     path = (out / name).resolve()
     if out.resolve() not in path.parents:
@@ -98,6 +104,8 @@ def write_local(source: Path, out: Path) -> tuple[int, int, list[str], str]:
         raise BundleError(msg)
     targets = {name: _target(out, name) for name in files}
     files[entry_name], empty = _fill_defaults(files.get(entry_name, ""), urls)
+    # 差し替えで残った宣言は枠ではない (使う所が無いので、空でも画に出ない)
+    empty = [i for i in empty if _is_used(i, list(files.values()))]
     for name, path in targets.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(files[name], encoding="utf-8")

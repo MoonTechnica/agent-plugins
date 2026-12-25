@@ -40,7 +40,8 @@ description: >-
 4. report_work(run_id, "deciding")
    get_work_order(run_id) を引き直して JSON に保存し、
    python3 <SKILL_DIR>/scripts/verdict_draft.py <その JSON>   # 規則で決まる部分の下書き
-   → needs_judgment の基準（intent / uses_reference）だけ自分の目で埋める
+   → needs_judgment の基準（intent / uses_reference など）だけ自分の目で埋める。
+     `--json` の `verdict` は、埋めればそのまま close_work に渡せる
    close_work(run_id, outcome="succeeded", summary, verdict)
 ```
 

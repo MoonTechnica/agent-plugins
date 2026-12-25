@@ -23,7 +23,8 @@ severity) / `verifications` だけでよい。
 
 ## 出すもの
 
-`verdict` (`ok` と `criteria[]`)・`needs_judgment`・使わなかった古い結果の数。
+`verdict` (`ok` と `criteria_results[]`。`close_work` に渡せる形)・
+`needs_judgment`・使わなかった古い結果の数。
 `ready=false` なら `close` (`outcome: failed` と理由) だけ。`ok` が `null` は
 「block に要判断が残っている」。
 
@@ -114,7 +115,7 @@ def draft(order: dict[str, Any]) -> dict[str, Any]:
     criteria = deliverable.get("criteria") or []
     results = [_result(c, _latest_by_layer(fresh)) for c in criteria]
     return {
-        "verdict": {"ok": _ok(criteria, results), "criteria": results},
+        "verdict": {"ok": _ok(criteria, results), "criteria_results": results},
         "needs_judgment": [
             r["criterion_id"] for r in results if r["status"] == "needs_judgment"
         ],
@@ -127,7 +128,7 @@ def _summary(out: dict[str, Any]) -> str:
         return f"close_work(outcome=failed): {out['close']['failure_reason']}"
     rows = [
         f"{c['criterion_id']}: {c['status']} {c['evidence']}".rstrip()
-        for c in out["verdict"]["criteria"]
+        for c in out["verdict"]["criteria_results"]
     ]
     return "\n".join(
         [f"ok = {out['verdict']['ok']} (古い結果 {out['stale']} 件を除外)", *rows]
