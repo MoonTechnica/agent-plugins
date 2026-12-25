@@ -66237,6 +66237,9 @@ var dbBatchRequestSchema = external_exports.object({
   ).min(1).max(DB_BATCH_MAX)
 }).strict();
 
+// frontend/packages/project-protocol/src/device-upload.ts
+var UPLOAD_GIVE_UP_MS = 7 * 24 * 60 * 60 * 1e3;
+
 // frontend/packages/project-protocol/src/direct-auth.ts
 var directAuthOpaqueSchema = external_exports.string().length(43).regex(/^[A-Za-z0-9_-]{43}$/);
 var directAuthVerifierSchema = external_exports.string().regex(/^[A-Za-z0-9._~-]{43,128}$(?![\s\S])/);

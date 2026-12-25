@@ -1,5 +1,6 @@
 import { type DeviceFeature, type DeviceStartStatus, type FileVisibility, type WireDeviceAudioStatus, type WireDeviceUpload } from '@workspace/project-protocol';
-import type { UiBridge } from '../ui/client.ts';
+import { type UiBridge } from '../ui/client.ts';
+import type { LocalDevice } from './browser/local.ts';
 export type { DeviceFeature };
 /** Storage の置き先（`client.storage.bucket(name).upload` の options と同じ意味） */
 export interface DeviceStorageTarget {
@@ -119,15 +120,20 @@ export interface DeviceAudio {
     status(): Promise<DeviceAudioStatus>;
 }
 /**
- * スリープ中も続く端末の機能（device-background.md §2）。FDPocket のスマホアプリで開いたときだけ使える。
- * ミニアプリは画面で「始める・止める」を頼むだけで、続く処理と結果の保存はアプリ側が行う。
+ * 端末の機能（device-background.md §2・§9）。どの環境でも同じ呼び方で使う。FDPocket のスマホアプリでは
+ * ネイティブが画面を消した後も続け、ブラウザ・デスクトップ版では SDK が開いている間だけ続ける。
  */
 export interface Device {
-    /** この Host で使える機能（同期）。未接続・Web・デスクトップ・古いアプリでは空 */
+    /** ここで使える機能（同期）。サインイン前・Host の接続前は空 */
     features(): DeviceFeature[];
+    /**
+     * 画面を消した後・アプリを切り替えた後も続くか。FDPocket のスマホアプリでは true。ブラウザ・デスクトップ版は
+     * false（開いている間だけ続く。動いている間の案内は SDK が出す）
+     */
+    runsInBackground(feature: DeviceFeature): boolean;
     readonly location: DeviceLocation;
     readonly recording: DeviceRecording;
     readonly upload: DeviceUploads;
     readonly audio: DeviceAudio;
 }
-export declare function createDevice(bridge: UiBridge): Device;
+export declare function createDevice(bridge: UiBridge, local?: LocalDevice | null): Device;

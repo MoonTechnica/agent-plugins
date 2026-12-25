@@ -1,5 +1,11 @@
 import { BRIDGE_OP_PAYLOADS, replyMessage, } from '@workspace/project-protocol';
 import { SdkError } from "../errors.js";
+/** 自分が送る op の payload の検査（`client.device` のブラウザ版も、アプリ版と同じ形だけを受ける） */
+export function assertOpPayload(op, payload) {
+    if (!BRIDGE_OP_PAYLOADS[op].exact.safeParse(payload).success) {
+        throw new SdkError('VALIDATION_FAILED', `invalid input for ${op}`);
+    }
+}
 const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 /** Host が送った値のうち、この SDK が知っている明暗だけを使う（知らない値は端末の設定に従う） */
@@ -50,8 +56,11 @@ export function createUiBridge() {
     function send(op, payload) {
         if (!port)
             return Promise.reject(new SdkError('HOST_UNAVAILABLE', 'not embedded in the super app'));
-        if (!BRIDGE_OP_PAYLOADS[op].exact.safeParse(payload).success) {
-            return Promise.reject(new SdkError('VALIDATION_FAILED', `invalid input for ${op}`));
+        try {
+            assertOpPayload(op, payload);
+        }
+        catch (error) {
+            return Promise.reject(error);
         }
         const requestId = crypto.randomUUID();
         const target = port;

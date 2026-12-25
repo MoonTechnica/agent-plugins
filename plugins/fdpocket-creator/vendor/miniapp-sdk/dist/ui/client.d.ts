@@ -1,4 +1,6 @@
 import { type BridgeOpName, type ColorScheme, type SafeAreaInsets } from '@workspace/project-protocol';
+/** 自分が送る op の payload の検査（`client.device` のブラウザ版も、アプリ版と同じ形だけを受ける） */
+export declare function assertOpPayload(op: BridgeOpName, payload: unknown): void;
 /** Host が送った値のうち、この SDK が知っている明暗だけを使う（知らない値は端末の設定に従う） */
 export declare function knownColorScheme(value: unknown): ColorScheme | null;
 export interface Ui {

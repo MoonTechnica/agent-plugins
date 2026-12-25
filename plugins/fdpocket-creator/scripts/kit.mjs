@@ -18022,6 +18022,25 @@ function allocateAppPorts(slugs, firstPort = 5173) {
   return Object.fromEntries(sorted2.map((slug, index) => [slug, firstPort + index]));
 }
 
+// frontend/packages/project-protocol/src/device-location-buffer.ts
+var init_device_location_buffer = __esm(() => {
+  init_device();
+});
+
+// frontend/packages/project-protocol/src/device-location-deliver.ts
+var init_device_location_deliver = __esm(() => {
+  init_device_location_buffer();
+  init_version();
+});
+
+// frontend/packages/project-protocol/src/device-upload.ts
+var UPLOAD_GIVE_UP_MS;
+var init_device_upload = __esm(() => {
+  init_storage();
+  init_version();
+  UPLOAD_GIVE_UP_MS = 7 * 24 * 60 * 60 * 1000;
+});
+
 // frontend/packages/project-protocol/src/direct-auth.ts
 async function pkceChallenge(verifier) {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
@@ -19435,6 +19454,9 @@ var init_src = __esm(() => {
   init_custom_domain();
   init_db_batch();
   init_device();
+  init_device_location_buffer();
+  init_device_location_deliver();
+  init_device_upload();
   init_direct_auth();
   init_errors3();
   init_gateway_url();

@@ -4,6 +4,8 @@ import { createAgent } from "./agent/client.js";
 import { createAi } from "./ai/client.js";
 import { createConnections } from "./connections/client.js";
 import { createDbClient } from "./db/client.js";
+import { browserEnv } from "./device/browser/browser-env.js";
+import { createLocalDevice } from "./device/browser/local.js";
 import { createDevice } from "./device/client.js";
 import { SdkError } from "./errors.js";
 import { createNotifications } from "./notifications/client.js";
@@ -305,6 +307,35 @@ export function createClient(options) {
         },
         onUnauthenticated,
     });
+    const env = browserEnv();
+    const local = env
+        ? createLocalDevice({
+            projectId: options.projectId,
+            app: options.app,
+            env,
+            fetch: fetchImpl,
+            session: {
+                userId: () => held?.session.userId ?? null,
+                gatewayUrl: () => gatewayBase(gateway),
+                token: async ({ fresh } = {}) => {
+                    if (!held || fresh || held.expiresAt <= Date.now())
+                        await refresh();
+                    if (!held)
+                        throw new SdkError('UNAUTHENTICATED', 'no project session');
+                    return held.token;
+                },
+                locale: () => bridge.ui.locale(),
+            },
+        })
+        : null;
+    // サインインのたびに、前に送り切れなかった分を送る。アプリ（ネイティブ）が受ける環境では控えが無い
+    let resumedFor = null;
+    listeners.add((session) => {
+        if (!session || session.userId === resumedFor)
+            return;
+        resumedFor = session.userId;
+        local?.resume();
+    });
     const realtime = createRealtime(transport, gateway, options.webSocket);
     listeners.add((session) => {
         if (!session)
@@ -332,7 +363,7 @@ export function createClient(options) {
         ai: createAi(transport, gateway),
         python: createPython(transport),
         agent: createAgent(transport, gateway, realtime),
-        device: createDevice(bridge),
+        device: createDevice(bridge, local),
         get gateway() {
             return gatewayBase(gateway);
         },

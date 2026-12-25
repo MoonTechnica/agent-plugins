@@ -1,16 +1,26 @@
 import { DEVICE_FEATURES, deviceAudioPlayResult, deviceAudioStatus, deviceLocationStartResult, deviceLocationStatus, deviceLocationStopResult, deviceRecordingStartResult, deviceRecordingStatus, deviceRecordingStopResult, deviceUploadListResult, deviceUploadPickResult, } from '@workspace/project-protocol';
 import { SdkError } from "../errors.js";
+import { assertOpPayload } from "../ui/client.js";
 const isKnownFeature = (name) => DEVICE_FEATURES.includes(name);
 /** 知らない status（後から足された値）は、始まったとは扱わない */
 const startStatus = (status) => status === 'started' ? 'started' : 'denied';
-export function createDevice(bridge) {
-    const features = () => [...new Set(bridge.deviceFeatures().filter(isKnownFeature))];
+export function createDevice(bridge, local = null) {
+    const native = () => bridge.deviceFeatures().filter(isKnownFeature);
+    const features = () => [...new Set([...native(), ...(local?.features() ?? [])])];
     /** 機能が無い Host には op を送らない（知らない op を古い Host に送らない）。結果は読む側の形で確かめる */
     async function call(feature, op, result, payload) {
-        if (!features().includes(feature)) {
+        // アプリ（ネイティブ）が受けられる機能はアプリへ、ほかはブラウザ版へ（device-background.md §9.1）
+        let answer;
+        if (native().includes(feature))
+            answer = bridge.request(op, payload);
+        else if (local?.features().includes(feature)) {
+            assertOpPayload(op, payload);
+            answer = local.request(op, payload);
+        }
+        else {
             throw new SdkError('HOST_UNAVAILABLE', `device.${feature} is not available on this host`);
         }
-        const parsed = result.wire.safeParse(await bridge.request(op, payload));
+        const parsed = result.wire.safeParse(await answer);
         if (!parsed.success) {
             throw new SdkError('HOST_UNAVAILABLE', `unexpected result for ${op}`, { retryable: true });
         }
@@ -18,6 +28,7 @@ export function createDevice(bridge) {
     }
     return {
         features,
+        runsInBackground: (feature) => native().includes(feature),
         location: {
             start: async (input) => ({
                 status: startStatus((await call('location', 'device.location.start', deviceLocationStartResult, input)).status),

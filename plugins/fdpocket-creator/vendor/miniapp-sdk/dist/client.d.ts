@@ -95,8 +95,8 @@ export interface ProjectClient<S extends SchemaDef = SchemaDef> {
      */
     readonly agent: Agent;
     /**
-     * スリープ中も続く端末の機能（位置の記録・録音・ファイルの送信・音声の再生）。FDPocket のスマホアプリで
-     * 開いたときだけ使える（`features()` で確かめる。device-background.md §2）
+     * 端末の機能（位置の記録・録音・ファイルの送信・音声の再生）。どの環境でも同じ呼び方で使う。画面を消した後も
+     * 続くのは FDPocket のスマホアプリだけ（`runsInBackground()`。device-background.md §9）
      */
     readonly device: Device;
     /** Gateway の URL（`./react` が ZenStack のフックの endpoint に使う） */

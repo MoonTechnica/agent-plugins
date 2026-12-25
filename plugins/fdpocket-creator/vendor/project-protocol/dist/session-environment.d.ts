@@ -67,8 +67,8 @@ export declare const sessionEnvironmentViewSchema: z.ZodObject<{
             queued: "queued";
             running: "running";
             failed: "failed";
-            retrying: "retrying";
             complete: "complete";
+            retrying: "retrying";
             blocked: "blocked";
             superseded: "superseded";
         }>>;
