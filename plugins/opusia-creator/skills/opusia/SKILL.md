@@ -49,17 +49,17 @@ only use what is there. A result left in this folder does not exist for the pers
   both pages, call apply_comic_artwork with either page number and spread=true. Complete the comic deliverable in this workflow. The timeline/render instructions below apply to video.
 - For narrative, animation and trailer work, follow `../director/references/animatic.md` even on short tests. Lock character references and boards, play a timed animatic (Vコン) before Draft, then verify actual shot inputs. Reuse source frames and a rough cut for existing footage.
 - For a teaser, trailer, reveal, 特報 or 本予告, read `../genre-playbook/references/trailers.md` and, for speech, `../genre-playbook/references/trailer-voice.md` before scripting. For title cards or overlays, use `../genre-playbook/references/trailer-titles.md`.
-- For a mini-anime / short anime / puppet (cut-out) dialogue piece, follow director §1.5 and
-  director/references/other-formats.md §1.5 (K1–K7), with genre-playbook/references/mini-anime.md for tempo, poses,
-  framing, sound and fights. Draw each puppet's standing art full-body, head to feet (art-director/references/puppets.md
-  §2), and give every location a full-body wide shot. Show defining actions and any skill used later as still action
-  inserts early on, and stage every climax (a fight, a reveal, a confession, a punchline) as setup, build-up,
-  one-frame change, hold and reaction, with a fight shown as one decisive blow (mini-anime.md §2.1, §8;
-  film-grammar/references/climax-staging.md). Build each scene as a motion
-  (previz) scene with puppets, draw new poses with one `nano-banana-3` image_edit (`background: transparent`;
-  puppets.md §5.2.1), place it with `place_previz_clip`, and put BGM, one ambience bed per location and a sound
-  effect for each on-screen action on their own audio tracks with `place_asset_clip`. Check puppets with
-  `render_previz_scene` + `get_asset_frames` (a local `hyperframes snapshot` does not show puppets).
+- For a mini-anime / short anime / puppet (cut-out) dialogue piece, follow director §1.5 and director/references/other-formats.md
+  §1.5 (K1–K7), with genre-playbook/references/mini-anime.md for tempo, poses, framing, sound and fights. Draw each puppet's
+  standing art full-body, head to feet (art-director/references/puppets.md §2), and give every location a full-body wide shot.
+  Show defining actions and any skill used later as still action inserts early on, and stage every climax (a fight, a reveal, a
+  confession, a punchline) as setup, build-up, one-frame change, hold and reaction, with a fight shown as one decisive blow
+  (mini-anime.md §2.1, §8; film-grammar/references/climax-staging.md). **Faces carry this format:** ten core expressions per main
+  character (puppets.md §5.1), a face for speaker and listener on every line (mini-anime.md §3.1), and no `expression_gaps` /
+  `face_gaps` left in tool replies. Build each scene as a motion (previz) scene with puppets, draw new poses with one
+  `nano-banana-3` image_edit (`background: transparent`; puppets.md §5.2.1), place it with `place_previz_clip`, and put BGM,
+  one ambience bed per location and a sound effect for each on-screen action on their own audio tracks with `place_asset_clip`.
+  Check puppets with `render_previz_scene` + `get_asset_frames` (a local `hyperframes snapshot` does not show puppets).
 - For a video request, select the target timeline or use `start_timeline`. Save scene order and timing with
   `plan_scenes` **before generating**. Place video scenes with `apply_scene_proposal`. For still-led pieces, save image
   placeholders with `put_composition_bundle` and bind the images to those variables as they are adopted. Reuse the

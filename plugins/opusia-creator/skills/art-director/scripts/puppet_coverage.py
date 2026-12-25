@@ -43,6 +43,9 @@ CORE: dict[str, list[str]] = {
         "sad",
         "troubled",
         "deadpan",
+        "embarrassed",
+        "smug",
+        "shock",
     ],
     "poses": [
         "point",
@@ -56,12 +59,9 @@ CORE: dict[str, list[str]] = {
 }
 EXTENDED: dict[str, list[str]] = {
     "expressions": [
-        "embarrassed",
-        "smug",
         "scared",
         "cry",
         "thinking",
-        "shock",
         "serious",
     ],
     "poses": [
