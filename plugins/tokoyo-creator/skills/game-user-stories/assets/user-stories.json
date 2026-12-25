@@ -1,0 +1,442 @@
+{
+  "version": 1,
+  "forms": [],
+  "experience": "",
+  "flow": [
+    {
+      "id": "launch",
+      "form": "all",
+      "screen": "起動・読み込み",
+      "shows": [],
+      "next": ["title"],
+      "reason": ""
+    },
+    {
+      "id": "title",
+      "form": "all",
+      "screen": "スタート画面",
+      "shows": [],
+      "next": ["play", "howto", "settings", "leave"],
+      "reason": ""
+    },
+    {
+      "id": "howto",
+      "form": "all",
+      "screen": "操作方法・遊び方",
+      "shows": [],
+      "next": ["title", "pause"],
+      "reason": ""
+    },
+    {
+      "id": "settings",
+      "form": "all",
+      "screen": "設定",
+      "shows": [],
+      "next": ["title", "pause"],
+      "reason": ""
+    },
+    {
+      "id": "play",
+      "form": "all",
+      "screen": "プレイ中",
+      "shows": [],
+      "next": ["pause", "result"],
+      "reason": ""
+    },
+    {
+      "id": "pause",
+      "form": "all",
+      "screen": "一時停止",
+      "shows": [],
+      "next": ["play", "howto", "settings", "title"],
+      "reason": ""
+    },
+    {
+      "id": "result",
+      "form": "all",
+      "screen": "結果・区切り",
+      "shows": [],
+      "next": ["play", "title"],
+      "reason": ""
+    },
+    {
+      "id": "leave",
+      "form": "all",
+      "screen": "終える・離れる",
+      "shows": [],
+      "next": [],
+      "reason": ""
+    },
+    {
+      "id": "lobby",
+      "form": "multiplayer",
+      "screen": "対戦の入口",
+      "shows": [],
+      "next": ["waiting", "title"],
+      "reason": ""
+    },
+    {
+      "id": "waiting",
+      "form": "multiplayer",
+      "screen": "待機室・相手探し",
+      "shows": [],
+      "next": ["play", "lobby"],
+      "reason": ""
+    },
+    {
+      "id": "disconnected",
+      "form": "multiplayer",
+      "screen": "切断・相手の離脱",
+      "shows": [],
+      "next": ["play", "lobby", "title"],
+      "reason": ""
+    },
+    {
+      "id": "resume",
+      "form": "progress",
+      "screen": "続きから・進み具合",
+      "shows": [],
+      "next": ["play", "title"],
+      "reason": ""
+    }
+  ],
+  "stories": [
+    {
+      "id": "first-look",
+      "form": "all",
+      "as": "初めて開いた人",
+      "when": "起動した直後",
+      "want": "何をするゲームかと最初の一手を知りたい",
+      "why": "面白そうか数秒で決めたいから",
+      "accept": [
+        "説明文を読まなくても、主役・目的・始める操作が画面で分かる",
+        "始める操作から余計な確認なしに遊びが始まる"
+      ],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "learn",
+      "form": "all",
+      "as": "初めての人",
+      "when": "最初の一回",
+      "want": "遊びながら操作とルールを覚えたい",
+      "why": "説明を読むより早く試したいから",
+      "accept": [
+        "最初の課題を、画面の手掛かりだけで成立させられる",
+        "間違えても同じ規則をもう一度試せる",
+        "操作方法をスタート画面と一時停止から見直せる"
+      ],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "know-state",
+      "form": "all",
+      "as": "遊んでいる人",
+      "when": "プレイ中ずっと",
+      "want": "目的・自分の状態・残りを知りたい",
+      "why": "次の手を自分で選びたいから",
+      "accept": ["目的、自分の位置や状態、危険や残りが、操作の邪魔をせずに見える"],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "fail-retry",
+      "form": "all",
+      "as": "失敗した人",
+      "when": "失敗した直後",
+      "want": "理由を知って、すぐやり直したい",
+      "why": "次はうまくやれると思えるうちに試したいから",
+      "accept": ["失敗の理由が画面で分かる", "操作1回でやり直せる"],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "celebrate",
+      "form": "all",
+      "as": "達成した人",
+      "when": "勝った・区切りに着いた時",
+      "want": "達成を味わい、結果と自分の記録を見たい",
+      "why": "頑張りが認められたと感じたいから",
+      "accept": ["そのゲームならではの演出で祝われる", "結果と、前回や自己記録との差が分かる"],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "fit-skill",
+      "form": "all",
+      "as": "苦手な人・慣れた人",
+      "when": "簡単すぎる・難しすぎる時",
+      "want": "自分に合う難しさで遊びたい",
+      "why": "退屈も挫折もしたくないから",
+      "accept": ["難しさを選べる、または腕前に応じて変わる", "変えても記録や進行を失わない"],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "come-back",
+      "form": "all",
+      "as": "また来た人",
+      "when": "別の日に開いた時",
+      "want": "前回の記録・設定・進み具合から始めたい",
+      "why": "積み重ねを無駄にしたくないから",
+      "accept": ["記録・設定・進行が残っている", "次に目指すものが見える"],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "pause-quit",
+      "form": "all",
+      "as": "用事ができた人",
+      "when": "プレイの途中",
+      "want": "止める・続ける・やり直す・やめるを選びたい",
+      "why": "自分の都合で中断したいから",
+      "accept": [
+        "一時停止から、続ける・最初から・設定・やめるを選べる",
+        "失うものがある操作の前に、何を失うか示して確かめる"
+      ],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "interrupted",
+      "form": "all",
+      "as": "離れた人",
+      "when": "通知や別のアプリで画面を離れた時",
+      "want": "戻った時に続きから遊びたい",
+      "why": "自分のせいでない負けは納得できないから",
+      "accept": [
+        "離れている間に進行や音が勝手に進まない(対戦は残り方を示す)",
+        "戻った後に操作できる"
+      ],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "any-device",
+      "form": "all",
+      "as": "スマホ・PC・コントローラーの人",
+      "when": "メニューからやめるまで",
+      "want": "手元の入力だけで全部操作したい",
+      "why": "持っている機器で遊びたいから",
+      "accept": [
+        "対応する入力それぞれで、全画面を開始から終了まで通せる",
+        "表示される操作の説明が、今の入力と一致する"
+      ],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "comfort",
+      "form": "all",
+      "as": "音を出せない・見えにくい・酔いやすい人",
+      "when": "遊ぶ前と途中",
+      "want": "音量・揺れ・点滅を自分に合わせたい",
+      "why": "無理なく最後まで遊びたいから",
+      "accept": [
+        "効果音・音楽・揺れを別々に変えられ、すぐ効き、どの閉じ方でも残る",
+        "無音でも、色の区別がつかなくても必要な情報が分かる"
+      ],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "share",
+      "form": "all",
+      "as": "見せたい人・実況者",
+      "when": "珍しい結果が出た時",
+      "want": "その場面を人に見せたい",
+      "why": "面白さを分け合いたいから",
+      "accept": ["結果や見せ場を共有でき、遊んだことのない人にも何が起きたか分かる"],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "trouble",
+      "form": "all",
+      "as": "困った人",
+      "when": "読み込み・保存・通信に失敗した時",
+      "want": "何が起きたかと次の手を知りたい",
+      "why": "壊れたのか待てばよいのか分からないから",
+      "accept": ["失敗が普段の言葉で出て、再試行か戻るを選べる", "どの画面にも行き止まりが無い"],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "mp-friends",
+      "form": "multiplayer",
+      "as": "友だちと遊ぶ人",
+      "when": "遊び始める時",
+      "want": "決まった相手だけで集まりたい",
+      "why": "知っている人と騒ぎたいから",
+      "accept": ["部屋を作る・招待する・番号で入る・全員の準備を見る、が通る"],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "mp-alone",
+      "form": "multiplayer",
+      "as": "1人で来た人",
+      "when": "相手がいない時",
+      "want": "待つか、1人で遊ぶか選びたい",
+      "why": "人が集まらなくても遊びたいから",
+      "accept": [
+        "相手探しの状態が分かり、いつでもやめられる",
+        "待つ間や相手がいない時の遊び方がある"
+      ],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "mp-rematch",
+      "form": "multiplayer",
+      "as": "対戦を終えた仲間",
+      "when": "結果を見た後",
+      "want": "同じ顔ぶれでもう一度遊びたい",
+      "why": "盛り上がりを切りたくないから",
+      "accept": ["同じ相手と続ける操作が、知らない相手を探す操作と分かれている"],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "mp-identity",
+      "form": "multiplayer",
+      "as": "対戦中の人",
+      "when": "混み合った場面",
+      "want": "自分・相手・順位を見分けたい",
+      "why": "何が起きたか分からない負けは悔しがれないから",
+      "accept": [
+        "最大人数でも自分と相手を見分けられる",
+        "名前が出ても、形や位置だけでも区別できる"
+      ],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "mp-out",
+      "form": "multiplayer",
+      "as": "先に負けた人",
+      "when": "残りの人が続けている間",
+      "want": "待つだけにならず関わりたい",
+      "why": "仲間外れに感じたくないから",
+      "accept": ["脱落後にもできること、または短い待ち時間がある"],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "mp-disconnect",
+      "form": "multiplayer",
+      "as": "切れた人・残った人",
+      "when": "通信が切れた時",
+      "want": "戻るか、残りで続けたい",
+      "why": "1人の都合で全員の試合を壊したくないから",
+      "accept": ["切れた人は戻れるか、戻れない理由が分かる", "残った人の試合が最後まで成立する"],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "mp-leave",
+      "form": "multiplayer",
+      "as": "途中でやめる人",
+      "when": "対戦の途中",
+      "want": "影響を知ってから抜けたい",
+      "why": "うっかり負けたり迷惑をかけたりしたくないから",
+      "accept": ["抜けるとどうなるかを示してから抜ける"],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "pg-resume",
+      "form": "progress",
+      "as": "続ける人",
+      "when": "起動した時",
+      "want": "保存した所から始めたい",
+      "why": "何時間もの進行を失うのが怖いから",
+      "accept": ["保存済みか、どこから始まるかが分かる", "保存に失敗したら知らせ、再試行できる"],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "pg-lost",
+      "form": "progress",
+      "as": "久しぶりの人・迷った人",
+      "when": "次に何をするか忘れた時",
+      "want": "次の目的と助けがほしい",
+      "why": "調べに行かずに遊び続けたいから",
+      "accept": ["今の目的をいつでも確かめられる", "詰まった時の助けを、答えを押し付けずに出す"],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "pg-restart",
+      "form": "progress",
+      "as": "最初から遊びたい人・クリアした人",
+      "when": "新しく始める時",
+      "want": "前の進行を守りながらやり直したい",
+      "why": "うっかり消したくないから",
+      "accept": ["上書きの前に、失う進行を示す", "クリア後にもすることが分かる"],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    },
+    {
+      "id": "pg-collection",
+      "form": "progress",
+      "as": "集める人",
+      "when": "進んだ後",
+      "want": "見つけた物・結末・達成を見返したい",
+      "why": "残りを埋める楽しみがほしいから",
+      "accept": ["一覧で、済みと残りが分かる"],
+      "status": "todo",
+      "where": "",
+      "evidence": "",
+      "reason": ""
+    }
+  ]
+}
