@@ -26,7 +26,7 @@ folder is only scratch space.
 5. **Read the `directives` and follow them.** They are what the person told this project to do, in their own words
    (for example "draw images in my local ComfyUI, never with credits"). `get_project_directives` re-reads them.
 6. **Read `references/operating-rules.md`** and the `director` skill, then the skill for each stage.
-   Use the external-plugin steps below wherever the shared skills assume an in-app worker or delegated reviewer.
+   Use the external-plugin steps below wherever the shared skills assume an in-app worker.
    Carry out those production stages in this session.
 
 ## Nothing you make stays on this machine
@@ -83,7 +83,7 @@ only use what is there. A result left in this folder does not exist for the pers
   Choose cloud export only when the person explicitly requests it. Desktop export can also save to the cloud project.
   Track `get_render_status` and use `../director/references/delivery.md` §6 to verify the saved Motion reference and
   registered output as requested. Share the registered output with `share_asset` using the external session ID.
-  Treat an export awaiting team review as **review pending**. External plugin sessions cannot call `open_work`.
+- **After the export, have the deliverable reviewed, then report it** (`../director/references/closing-the-loop.md` §3.1): `open_work` with `role: "reviewer"`, then one subagent with a fresh context judges it, then `report_deliverable`. You made it, so never judge it yourself. If you cannot start a subagent, open nothing and say the export is **review pending**.
 
 ## Local generation and credits
 

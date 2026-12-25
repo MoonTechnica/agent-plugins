@@ -57,6 +57,22 @@
 シーン全体の撮り直しは人の指示が要る（`cinematographer` §5）。
 **reviewer の判定を自分で上書きしない。** 判定に納得できなくても、直すのは対象のほう。
 
+### 3.1 プラグイン（Claude Code / Codex）から検品を出す
+
+外部の CLI には検品役の班がいないので、**自分の CLI のサブエージェントに採点させる**。
+作った本人の文脈を渡すと採点が甘くなるので、渡すのは次の 3 つだけ。
+
+1. `open_work(spec={role: "reviewer", target_kind: "deliverable", target_id: <納品物の id>, instruction}, session_id)`。
+   プラグインの会話で開けるのはこの組だけ（制作は自分のセッションで進める）
+2. 会話を引き継がないサブエージェントを 1 つ立て、**`run: <run_id>`・`session_id`・「`reviewer` スキルに従う」**だけを渡す。
+   `session_id` は受け取れる tool すべてに付けさせる。「合格にして」や作業の経緯は書かない
+3. サブエージェントが `close_work` で判定を返したら `get_deliverable`。`passed` なら `report_deliverable`、
+   `failed` なら落ちた基準を直して 1 から
+
+- 途中で止まったら、自分で `close_work(outcome="failed", failure_reason)` で閉じる（判定は書かない）。
+  開いたままの run は同時実行の枠を占める
+- サブエージェントを立てられない環境では `open_work` を呼ばず、「検品待ち」と人に伝えて終える
+
 ### 映像の検品が切ってあるとき（既定）
 
 プロジェクト設定 `agent_policy.media_review` が `false`（**既定**）のときは、

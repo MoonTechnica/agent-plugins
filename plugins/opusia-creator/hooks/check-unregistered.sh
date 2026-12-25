@@ -33,7 +33,11 @@ fi
 
 # -cnewer: the file's change time against the marker's modification time, so a file
 # moved in with an old date counts too.
-files=$(cd "$cwd" && find . \( -name '.?*' -o -name node_modules -o -path ./tmp \) -prune -o -type f \( \
+# A build folder is skipped only when git ignores it too: a plain dist/ may hold results,
+# and people often ignore *.mp4 or exports/, which must still be reported.
+files=$(cd "$cwd" && find . \( -name '.?*' -o -name node_modules -o -path ./tmp \
+	-o -type d \( -name dist -o -name build -o -name target -o -name coverage -o -name storybook-static \) \
+	-exec git check-ignore -q {} \; \) -prune -o -type f \( \
 	-iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.gif' \
 	-o -iname '*.mp4' -o -iname '*.mov' -o -iname '*.webm' \
 	-o -iname '*.mp3' -o -iname '*.wav' -o -iname '*.m4a' -o -iname '*.aac' -o -iname '*.ogg' -o -iname '*.flac' \
