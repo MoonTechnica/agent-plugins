@@ -20,7 +20,7 @@ description: Platform にある TOKOYO.games のゲームを手元に取り込�
    無ければ新しいディレクトリを作って移り、`node <kit>/scripts/kit.mjs clone --bundles '<同じ JSON>'`。
    `pull` は commit していない変更があると断るので、先に `git commit` する（`<kit>/profile/instructions.md` §8.3 / §8.4）。
 5. 結果の `status` が `conflict` なら、示されたファイルの衝突を解き `git add` → `git rebase --continue`（§8.4）。
-6. **参照を許可された最新mainだけを自分のfeatへ取り込む**: `main` が返る場合だけ行う。一般参加者には公開済みリリースのみが渡される。参照権限がある取得結果のmainは `refs/remotes/tokoyo/heads/main` にfetchされる。
+6. **参照を許可された最新mainだけを自分のfeatへ取り込む**: `main` が返る場合だけ行う。チーム外で参照を許可されていない人は取得自体を断られる（制作画面で編集する）。参照権限がある取得結果のmainは `refs/remotes/tokoyo/heads/main` にfetchされる。
    feat上で `git merge refs/remotes/tokoyo/heads/main`。競合を解決してcommitし、build・pushで再検証する。
    mainをfetchしても、featのhead・pushのbase・公開版は自動で置き換わらない。
 

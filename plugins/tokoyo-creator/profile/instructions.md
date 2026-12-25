@@ -502,7 +502,7 @@ LFS の実体を上げ下ろしするので、最初に一度 `node <kit>/script
 
 同じゲームの自分の作業（feat）から、作者へ変更を提案する。別の所有ゲームを作らない。作者・チームメンバーも自分の作業で編集し、採用と公開は作者側が判断する。利用者には「採用」「制作中のゲーム」「公開中のゲーム」の言葉で話す（main・ブランチ・マージ・fork は使わない）。
 
-1. `resolve_app({ reference })` で元ゲーム・作者・参加可否・自分の作業を確認する。自分・所属チームのゲームは `get_app` の通常編集へ進む。外部参加は `contribution.allowed` を確認し、既存の `my_branches` を再開するか `create_branch({ app_id, request_key })` で作業を始める。**返された `base`（`kind`: `release` = 公開版 / `main` = 制作中のゲーム、`version_no`）を「公開版 v3 から始めました」のように利用者に伝える**（作者が参照を許可した人だけ制作中のゲームから始まる）。
+1. `resolve_app({ reference })` で元ゲーム・作者・参加可否・自分の作業を確認する。自分・所属チームのゲームは `get_app` の通常編集へ進む。外部参加は `contribution.allowed` と `contribution.local_allowed` を確認する。**`local_allowed` が false なら手元では編集できない**（ソースを手元に取得できるのは作者・チームと、作者に制作中のゲームの参照を許可された人だけ）。`page_url` を示し、ゲームのページから参加して制作画面で編集するよう伝えて終える。true なら既存の `my_branches` を再開するか `create_branch({ app_id, request_key })` で作業を始め、**返された `base` を「作者の許可で、制作中のゲームの最新から始めました」のように利用者に伝える**。
 2. 元ゲームの `app_id` と自分の `session_id` で §8.3 の取得・変更・検証・pushを行う。素材ツールにも両IDを渡す。生成・検証成功は自分の作業だけ進め、作者のゲームと公開版は変えない。
 3. 自分の作業の検証済みの最新を `open_proposal({ app_id, session_id, title, body })` で提出する（`body` は必須。何を変えたか・なぜか）。省略した版はその作業のheadに限る。続きのpushで提案を自動差し替えない。
 4. **修正の依頼に応える**: `get_proposal` の `state` が `changes_requested` なら `review_request.reason`（理由・依頼者・日時）を利用者にそのまま伝える。直して push → `ready` を待ち → `update_proposal({ proposal_id, proposed_version_id })` で**同じ提案へ再提出**する（依頼は解除され、作者に通知される。確認が出る）。`state` は `awaiting_review` / `changes_requested` / `preparing`（作者が準備中）/ `needs_adjustment`（同じ部分に別の変更があり作者側で調整する。ファイル名は見えない）/ `ready_to_adopt` / `adopted` / `declined` / `withdrawn`。
@@ -539,7 +539,7 @@ LFS の実体を上げ下ろしするので、最初に一度 `node <kit>/script
 - `TokoyoLocal` が無い既存のゲームで手元実行するときは、`<kit>/sdk/sample-godot/godot/tokoyo_local.gd` を `source/godot/` に写し、`project.godot` の `[autoload]` の最後に `TokoyoLocal="*res://tokoyo_local.gd"` を足して commit する。
 - `addons/tokoyo_live` が無い既存のゲームで即時反映を使うときは、`<kit>/sdk/sample-godot/godot/addons/tokoyo_live/` を `source/godot/addons/` に写し、`project.godot` の `[editor_plugins]` の `enabled` に `"res://addons/tokoyo_live/plugin.cfg"` を足し、`export_presets.cfg` の各 preset の `exclude_filter` を `"addons/tokoyo_live/*"` にして commit する（書き出したゲームに入れない）。
 
-一般参加者には公開版とその作業に必要なコード・素材だけを取得する。未公開 main の共有は作者・チームまたは明示的に許可された招待者だけ。公開版からの提案も最新 main に取り込むが、合流候補のコード・競合解決・検証・プレビューは作者側で確認する。
+手元へのソースの取得と未公開 main の共有は、作者・チームまたは明示的に許可された招待者だけ。それ以外の参加者は制作画面（クラウドの AI）で編集する。公開版からの提案も最新 main に取り込むが、合流候補のコード・競合解決・検証・プレビューは作者側で確認する。
 
 ## 公開の安全条件と年齢申告
 
