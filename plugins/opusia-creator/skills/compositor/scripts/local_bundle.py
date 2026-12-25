@@ -77,20 +77,22 @@ def _target(out: Path, name: str) -> Path:
     return path
 
 
-def _read(source: Path) -> tuple[dict[str, str], str, dict[str, str]]:
-    """(files, entry, 変数 id → URL)."""
+def _read(source: Path) -> tuple[dict[str, str], str, dict[str, str], str]:
+    """(files, entry, 変数 id → URL, CLI の名前と版)."""
     try:
         bundle = json.loads(source.read_text(encoding="utf-8"))
         urls = {v["variable_id"]: v["url"] for v in bundle.get("variables", [])}
-        return dict(bundle["files"]), str(bundle["entry"]), urls
+        version = bundle.get("hyperframes_version")
+        cli = f"hyperframes@{version}" if version else "hyperframes"
+        return dict(bundle["files"]), str(bundle["entry"]), urls, cli
     except (OSError, ValueError, KeyError, TypeError) as error:
         msg = f"could not read the bundle: {error}"
         raise BundleError(msg) from error
 
 
-def write_local(source: Path, out: Path) -> tuple[int, int, list[str]]:
-    """書き出す. (ファイル数, URL を入れた数, 空のままの id)."""
-    files, entry_name, urls = _read(source)
+def write_local(source: Path, out: Path) -> tuple[int, int, list[str], str]:
+    """書き出す. (ファイル数, URL を入れた数, 空のままの id, CLI の名前と版)."""
+    files, entry_name, urls, cli = _read(source)
     if out.exists() and any(out.iterdir()):
         msg = f"{out} is not empty (this script does not overwrite)"
         raise BundleError(msg)
@@ -99,14 +101,15 @@ def write_local(source: Path, out: Path) -> tuple[int, int, list[str]]:
     for name, path in targets.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(files[name], encoding="utf-8")
-    return len(files), len(urls), empty
+    return len(files), len(urls), empty, cli
 
 
-def _report(out: str, count: int, given: int, empty: list[str]) -> None:
+def _report(out: str, count: int, given: int, empty: list[str], cli: str) -> None:
     print(f"wrote {count} files to {out} · {given} variables given urls")
     if empty:
         print("still empty (unbound): " + ", ".join(empty))
     print("urls expire in 1 hour; do not put these files back")
+    print(f"next: npx -y {cli} check {out} --json --at-transitions")
 
 
 def main(argv: list[str]) -> int:
@@ -114,11 +117,11 @@ def main(argv: list[str]) -> int:
         print(_USAGE, file=sys.stderr)
         return 2
     try:
-        count, given, empty = write_local(Path(argv[0]), Path(argv[1]))
+        count, given, empty, cli = write_local(Path(argv[0]), Path(argv[1]))
     except BundleError as error:
         print(str(error), file=sys.stderr)
         return 2
-    _report(argv[1], count, given, empty)
+    _report(argv[1], count, given, empty, cli)
     return 0
 
 

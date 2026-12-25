@@ -11,13 +11,15 @@
 - 根拠に使うのは**いまの本文・いまの書き出し**の結果だけ
   (L0 / L1 は `subject_seq == head_seq`、L2 / L3 は `subject_id == render_id`)
 - 合否は `block` の基準だけで決まる。`warn` の `fail` は書き残すが `ok` は落とさない
-- `intent` / `uses_reference` / 層が `reviewer` の基準は `needs_judgment`
-  (コンタクトシートと出自を自分で見て埋める)
+- `intent` / `uses_reference` / `preserves` / 層が `reviewer` の基準と、L0 が
+  `skip` で返した基準は `needs_judgment` (自分で見て埋める)
 
 ## 入れるもの
 
 `get_work_order(run_id)` の戻り値 (JSON)。**自分で回した `hyperframes check` を
-`record_check` してから** `get_work_order` を引き直すと、L1 がいまの結果になる。
+`record_check` してから** `get_work_order` を引き直すと、L0 と L1 がいまの結果になる。
+手で写すなら `deliverable` の `head_seq` / `render_id` / `criteria` (id・kind・layer・
+severity) / `verifications` だけでよい。
 
 ## 出すもの
 
@@ -37,8 +39,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-#: 自分の目が要る基準 (SKILL.md §2)
-JUDGED_KINDS = frozenset({"intent", "uses_reference"})
+#: 自分の目が要る基準 (SKILL.md §2)。`preserves` はどの層も測らない
+JUDGED_KINDS = frozenset({"intent", "uses_reference", "preserves"})
 #: 本文に対する層 / 書き出しに対する層
 DOCUMENT_LAYERS = frozenset({"L0_lint", "L1_check"})
 RENDER_LAYERS = frozenset({"L2_media", "L3_vlm"})
@@ -82,10 +84,13 @@ def _result(
             "evidence": f"いまの対象に {LAYER_TAGS.get(layer, layer)} の結果が無い",
         }
     tag = LAYER_TAGS.get(layer, layer)
+    status = str(found.get("status"))
+    # L0 の skip は「サーバでは言い切れなかった」。本文を見れば決まるので自分で見る
+    unsettled = layer == "L0_lint" and status == "skip"
     return {
         "criterion_id": cid,
-        "status": str(found.get("status")),
-        "evidence": f"{tag}: {found.get('evidence') or found.get('status')}",
+        "status": "needs_judgment" if unsettled else status,
+        "evidence": f"{tag}: {found.get('evidence') or status}",
     }
 
 

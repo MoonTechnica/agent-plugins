@@ -30,9 +30,10 @@ description: >-
 ```
 1. get_work_order(run_id)                      # deliverable が唯一の文脈
 2. report_work(run_id, "checking")
-   get_composition_bundle(composition_id)      # いまの本文を手元へ
-   npx hyperframes check --json --at-transitions <entry>
-   record_check(composition_id, head_seq, report)   # 受け取った head_seq で
+   get_composition_bundle(composition_id)      # 返りを bundle.json に保存（§1.1）
+   python3 <compositor の SKILL_DIR>/scripts/local_bundle.py bundle.json check
+   → 最後の行に出る check のコマンドをそのまま回す
+   record_check(composition_id, head_seq, report)   # 受け取った head_seq で。L0 もここで残る
 3. report_work(run_id, "looking")
    get_asset_preview(output_asset_id)          # ポスター + コンタクトシート
    （音・口合わせは確かめられない。画は自分の目）
@@ -46,13 +47,24 @@ description: >-
 `ready=false`（`blocked_by` に「書き出しが無い」が入っている）なら 2 以降をやらず、
 `close_work(outcome="failed", failure_reason=<blocked_by の中身>)` で返す。
 
+### 1.1 本文を手元で開く
+
+- **本文をそのまま check にかけない。** 素材は変数で受けるので、URL を入れないと全部
+  「読み込めない」になる。`local_bundle.py`（`compositor` スキル）が URL を入れて書き出し、
+  書き出しと同じ版の check のコマンドを表示する。`hyperframes` が PATH に無くてもそのまま動く
+- 返りが長くてファイルに退避されたときは、そのファイルをそのまま渡してよい
+- `report` は `{ok, lint: {errorCount, warningCount}, …}` のように **`ok` と節ごとの件数**で足りる。
+  指摘を全部書き写さない
+- URL は 1 時間で切れる。書き出したフォルダは確認専用で、本文として書き戻さない
+
 ## 2. 基準ごとの見方
 
 `criteria[].kind` で、どの層の結果を読み、何を自分で確かめるかが決まる。
 
 | kind | 読む層 | 自分で確かめること |
 |---|---|---|
-| `lint_clean` / `aspect` / `no_placeholder` / `preserves` / `scene_coverage` | L0（`criteria_results`） | `list_composition_variables` で `is_placeholder` / `is_orphan` が 0 か |
+| `lint_clean` / `aspect` / `no_placeholder` / `no_orphan_variable` / `scene_coverage` | L0（`record_check` のときにサーバが測る） | 結果が無ければ `record_check` をやり直して引き直す。`skip` はサーバで言い切れなかったものなので、根拠に書かれた点を自分で見る（例: 束ねに無いシーンが、モーションの層や分けたカットで載っているか） |
+| `preserves` | （どの層も測らない） | いまの本文と、依頼で「保つ」とされた点を見比べる |
 | `check_clean` / `captions_in_zone` | L1 | **自分で回した** `hyperframes check` の結果。生成者の報告は使わない |
 | `duration` / `no_black` / `no_freeze` / `no_silence` / `loudness` | L2 | 数字をそのまま根拠に書く（`178.2s` / `black 0.0–1.0s` / `-14.2 LUFS`） |
 | `captions_aligned` | L2 | `skip` なら文字起こしが無い。そのまま `skip` |
