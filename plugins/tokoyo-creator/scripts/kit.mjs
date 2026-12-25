@@ -16563,6 +16563,7 @@ function agentsMd(kitRoot) {
     "- 貢献を送る直前にも最新規約と差分を確認し、確認した `revision` を `begin_build` / `submit_build` の `policy_revision` に渡す。元作者からの設定・編集依頼には `set_contribution_policy` を使う。",
     "- 作り方の工程は `$game-design`（企画と工程）・`$game-art-direction`（見た目の合意と素材の設計）・`$game-playtest`（自分で遊んで確かめる）に従う。",
     "- 新作と遊びの核の変更では `$game-user-stories` も必ず使う。起動から終了までの画面と、遊ぶ人のしたいことを洗い出し、`stories-check` を通すまで完成と言わない。",
+    "- 失敗や勝ち負けがある遊びの新作と核の変更では `$game-difficulty` も必ず使う。腕前別の狙いを先に決め、放置や連打で勝てないか、初めての人が越えられるかを測って直す。",
     "- 初めての一手と復帰は `$game-onboarding`、物語・NPCの台詞・敵の登場理由は `$game-narrative`、見せ場や間は `$game-staging` を使う。",
     "- 新作では `$game-controls`・`$game-screen-layout`・`$game-ux` も使う。修正では指示書に従って変更に合う Skill を選び、版を作るときは `$game-listing` で掲載情報を確認する。",
     "- `.tokoyo.json` は手で書き換えない（`node <kit>/scripts/kit.mjs` が書く）。",
@@ -39456,7 +39457,11 @@ var user_stories_default = {
       when: "簡単すぎる・難しすぎる時",
       want: "自分に合う難しさで遊びたい",
       why: "退屈も挫折もしたくないから",
-      accept: ["難しさを選べる、または腕前に応じて変わる", "変えても記録や進行を失わない"],
+      accept: [
+        "放置や同じ操作の繰り返しでは勝てず、初めてでも数回で最初の区切りを越えられる",
+        "難しさを選べる、または腕前に応じて変わる",
+        "変えても記録や進行を失わない"
+      ],
       status: "todo",
       where: "",
       evidence: "",

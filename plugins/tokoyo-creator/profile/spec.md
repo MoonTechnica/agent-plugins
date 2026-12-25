@@ -45,6 +45,7 @@ Debug MenuのUIと試験用の処理は各ゲームの`godot/dev/`に作成し�
 │   ├── game-character-camera/ # 動きとカメラ（ジャンプの式・コヨーテタイム・2D カメラ・三人称/一人称・ロックオン）
 │   ├── game-combat/         # 戦い（予備動作と当たり判定の時間・被弾の反応・敵の役割・ボス）
 │   ├── game-motion/         # 動き（タイミングと緩急・2D の連番 assets/sprites.gd・3D の AnimationTree・UI の動き assets/motion.gd）
+│   ├── game-difficulty/     # 難しさの狙い（腕前別の勝率・突破率）と、放置・連打・初めての人・上手い人で測る確かめ方
 │   ├── game-balance/        # 数値の設計（時間と回数の表・難しさの曲線・自動プレイの分布 assets/balance_sim.gd・経済と確率）
 │   ├── game-playtest/       # 自分で遊んで確かめる（rubric・ルール検査 assets/playtest_rules.gd・前の版の試遊結果）
 │   ├── tokoyo-continue/     # ローカル・クラウドの固定ソースと共有文脈を受領し続きを作る

@@ -31,6 +31,7 @@ func _policies() -> Array:
 
 # TARGETS: 入力方針ごとの狙い（brief の「1 回の長さ」「進み方」から決める）。使わない項目は消す。
 #   min_p10 / max_p50 …… 終わるまでの秒（p10 = 下位 10%、p50 = 中央値、p90 = 上位 10%）
+#   min_win / max_win …… 勝った割合（0〜1）。rules.gd に static func won(state) -> bool が要る（$game-difficulty §1）
 #   min_unfinished / max_unfinished …… MAX_SECONDS まで終わらなかった割合（0〜1）
 func _targets() -> Dictionary:
 	return {
@@ -67,10 +68,12 @@ func _report(name: String, input: Callable, target: Dictionary) -> void:
 	var ends: Array[float] = []
 	var scores: Array[float] = []
 	var unfinished := 0
+	var wins := 0
 	var buckets := {}
 	for seed in range(1, SEEDS + 1):
 		var run := _simulate(seed, input)
 		scores.append(run.score)
+		wins += int(run.won)
 		if run.over:
 			ends.append(run.ended_at)
 			var bucket := int(run.ended_at / BUCKET)
@@ -84,6 +87,13 @@ func _report(name: String, input: Callable, target: Dictionary) -> void:
 	print("  終了した回のみ: p10 %s / p50 %s / p90 %s 秒、終わらない %d%%" % [
 		_fmt(_pct(ends, 0.1)), _fmt(_pct(ends, 0.5)), _fmt(_pct(ends, 0.9)), roundi(share * 100.0)])
 	print("  全試行の点数: p10 %s / p50 %s / p90 %s" % [_fmt(_pct(scores, 0.1)), _fmt(_pct(scores, 0.5)), _fmt(_pct(scores, 0.9))])
+	var has_won := _rules.has_method("won")
+	var win_rate := float(wins) / SEEDS if has_won else NAN
+	if has_won:
+		print("  勝った割合: %d%%（誤差 約±%d 点）" % [roundi(win_rate * 100.0), ceili(98.0 / sqrt(SEEDS))])
+	elif target.has("min_win") or target.has("max_win"):
+		_failed = true
+		print("  ✗ min_win / max_win には rules.gd の static func won(state) -> bool が要る")
 	var keys := buckets.keys()
 	keys.sort()
 	var line := PackedStringArray()
@@ -93,6 +103,9 @@ func _report(name: String, input: Callable, target: Dictionary) -> void:
 		print("  終わった時刻: " + "  ".join(line))
 	_check(name, "min_p10", target, _pct(ends, 0.1), func(v, goal): return v >= goal, "下位 10%% が %s 秒で終わる（目標 %s 秒以上）")
 	_check(name, "max_p50", target, _pct(ends, 0.5), func(v, goal): return v <= goal, "中央値が %s 秒（目標 %s 秒以下）")
+	if has_won:
+		_check(name, "min_win", target, win_rate, func(v, goal): return v >= goal, "勝った割合 %s（目標 %s 以上）")
+		_check(name, "max_win", target, win_rate, func(v, goal): return v <= goal, "勝った割合 %s（目標 %s 以下）")
 	_check(name, "min_unfinished", target, share, func(v, goal): return v >= goal, "終わらない割合 %s（目標 %s 以上）")
 	_check(name, "max_unfinished", target, share, func(v, goal): return v <= goal, "終わらない割合 %s（目標 %s 以下）")
 
@@ -119,8 +132,12 @@ func _simulate(seed: int, input: Callable) -> Dictionary:
 	for index in range(1, steps + 1):
 		state = _rules.step(state, input.call(index * DT, state, rng), DT)
 		if _rules.is_over(state):
-			return {"over": true, "ended_at": index * DT, "score": float(_rules.score(state))}
-	return {"over": false, "ended_at": MAX_SECONDS, "score": float(_rules.score(state))}
+			return {"over": true, "ended_at": index * DT, "score": float(_rules.score(state)), "won": _won(state)}
+	return {"over": false, "ended_at": MAX_SECONDS, "score": float(_rules.score(state)), "won": false}
+
+
+func _won(state: Dictionary) -> bool:
+	return _rules.has_method("won") and bool(_rules.won(state))
 
 
 func _pct(sorted: Array[float], p: float) -> float:
@@ -132,4 +149,4 @@ func _pct(sorted: Array[float], p: float) -> float:
 func _fmt(value: Variant) -> String:
 	if typeof(value) == TYPE_FLOAT and is_nan(value):
 		return "—"
-	return "%.1f" % float(value)
+	return "%.2f" % float(value) if absf(float(value)) < 1.0 else "%.1f" % float(value)

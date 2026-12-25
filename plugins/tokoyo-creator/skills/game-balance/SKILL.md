@@ -43,6 +43,8 @@ description: 難易度、成長と経済、戦闘時間、乱数、選択肢の�
 
 ## 3. 難しさの曲線
 
+誰がどのくらい失敗して越えるかの狙いと合格の決め方は `$game-difficulty`。ここは時間に沿った並べ方を扱う。
+
 - **鋸の歯**: 区切りの中で上がり、区切りの頭で少し下がる。山（強敵・ボス・大群）の後に休み。直線で上げない。
 - 何が難しくなるかを一つずつ変える。既知の規則の使い分け、配置・予告の間隔、組み合わせを試す。新しい役割を出すなら単独で試してから重ねる。休みは画面の危険が去ってから数える。
 - エンドレスは速さ・密度に上限を作る（Canabalt は 800px/s で頭打ち。`$game-design` references/exemplars.md）。上限の先は腕前の勝負。
@@ -55,7 +57,8 @@ description: 難易度、成長と経済、戦闘時間、乱数、選択肢の�
 
 1. `<kit>/skills/game-balance/assets/balance_sim.gd` を `scripts/balance_sim.gd` にコピーする（`godot/` の外。本番の pack に入れない）。
 2. `_policies()` に入力の方針を 2〜3 種類書く（毎回同じ手、見えている予兆で判断、同じ判断で反応が遅れる、など）。実際に選べる手と、その時点でプレイヤーが知り得る情報だけを使う。反応の遅れや誤入力は比較したいときだけ加え、初見の人の代役にはしない。
-3. `_targets()` に §1 の時間の目標を書く（`min_p10` / `max_p50` / `min_unfinished` / `max_unfinished`）。
+3. `_targets()` に §1 の時間の目標を書く（`min_p10` / `max_p50` / `min_unfinished` / `max_unfinished`）。勝ち負けがある遊びは `rules.gd` に
+   `static func won(state) -> bool` を置き、`$game-difficulty` §1 の狙いを `min_win` / `max_win`（0〜1）に書く。
 4. `godot --headless --path godot --script ../scripts/balance_sim.gd` を回す。✗ が出たら `tuning.gd` だけを直して回し直す。
    SCRIPT ERROR、方針と目標の名前の不一致、検査結果の欠落も失敗。
 5. 結果（p10 / p50 / p90 と終わった時刻の山）を `design/balance.md` に写す。
