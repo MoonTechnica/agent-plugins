@@ -126,7 +126,7 @@ source-dirは`./source`。SDKのCLIと作業ディレクトリ側の`scripts/kit
 - Skill の規則に従ったせいで説明の要求を削った・変えたときは、`build-report.json` の `notes` に
   Skill 名・該当の規則・理由を 1 行で書く。
 - **開発中の利用者は速い反復を望んでいる。** 確認は変更の大きさに合わせ、同じ確認を繰り返さない。
-  毎ターン確かめるのは「ビルド（Godot の import・export）が通る」「GDScript の構文エラーが無い」「`manifest.json` が仕様どおり」、ルールを変えたなら「ルールの検査が通る（`$game-playtest` §2）」。
+  毎ターン commit の前に確かめるのは「ビルド（Godot の import・export と、固まらないかの検査）が通る」「GDScript の構文エラーが無い」「`manifest.json` が仕様どおり」、ルールを変えたなら「ルールの検査が通る（`$game-playtest` §2）」。
   使った Skill のチェックは、その Skill が扱う部分を変えたときだけ。世界生成・保存往復・クエスト遷移など重要な性質の検査は必要な範囲で追加する。実装をなぞるだけのテストは書かない。
   成果物は `outputs/` へ出す。hosted の作業計画と返信は既存のチャット中継で利用者へ届くが、
   会話を成果物の代わりにしない。性能の懸念と測定結果はソース内の `design/performance.md` にも残す。
@@ -295,6 +295,9 @@ ai/<key>.md          # ゲーム内 AI の指示文（`ai.chat` のときだけ�
    固定の `app.bundle.js`（Platform との橋渡し）を出す。`godot/server/` があれば `server.pck` も作り、
    続けてハッシュ一覧（`dist/.artifact-index.json`）を書く。ゲームの `build.mjs` は実行されないので書かない
    （ビルドの手順や生成済みの橋渡しのコードを変えない。`$game-godot`）。
+   途中で**固まるゲームを断る**: 抜ける手段の無い `while true` と、でたらめな操作で約 12 秒遊んで画面が 10 秒進まない・
+   ノードが増え続けるゲームは `Freeze check failed` で失敗する。固まるとアプリごと止まるので、検査を避けず原因を直す
+   （`$game-playtest` §2.1）。区切りの commit の前にも `kit build` を通し、固まる版を commit しない。
    続けて**実際に動かして確かめる**（Godot の import・export が通る、GDScript の構文エラーが無い、
    `manifest.json` が仕様どおり、`godot/rules.gd` のルールの検査が headless の Godot で通る。`$game-playtest`）。
 5. 掲載情報を `listing/` に作る（`$game-listing`。ゲームが出来てから書くと、名前・説明・遊び方・画像が中身と合う）。
@@ -447,7 +450,7 @@ LFS の実体を上げ下ろしするので、最初に一度 `node <kit>/script
    `pull` は commit していない変更があると断るので、先に `git commit` する。結果の `status` が `conflict` なら §8.4。
    head の試遊の結果があれば `input/` に置かれる。
 2. **作る**: `source/` で `npm install`（または `bun install`）してから、`kit.mjs build` でビルドする
-   （§4.1 の 4. の `kit build` と同じもの。ゲームの `build.mjs` は使われない）。依存は足さない（§3）。区切りごとに `git commit` する。
+   （§4.1 の 4. の `kit build` と同じもの。ゲームの `build.mjs` は使われない）。依存は足さない（§3）。区切りごとに、`kit.mjs build` が通ってから `git commit` する。
 3. **出力**: 変更を `git commit` し、`kit.mjs build` で `source/dist/` を作り、`source/listing/` の掲載情報を用意し（`$game-listing`。今の値は `get_app` の `listing`）、
    `outputs/build-report.json` を書き（§2）、`kit.mjs pack` を実行する。
    作業中は `.tokoyo.json` の `kit_root` に固定したKit/SDKを使う。pushごとに `get_sdk()` / `setup` で最新版へ切り替えない。推薦版が変わっても固定した版で送信できる。更新は明示的に行い、SDKのrelease IDとarchive hashを一緒に保持する。
