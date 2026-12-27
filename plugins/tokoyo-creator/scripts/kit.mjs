@@ -16563,6 +16563,7 @@ function agentsMd(kitRoot) {
     "- 作り方の工程は `$game-design`（企画と工程）・`$game-art-direction`（見た目の合意と素材の設計）・`$game-playtest`（自分で遊んで確かめる）に従う。",
     "- 新作と遊びの核の変更では `$game-user-stories` も必ず使う。起動から終了までの画面と、遊ぶ人のしたいことを洗い出し、`stories-check` を通すまで完成と言わない。",
     "- commit と push の前に必ず `kit.mjs build` を通す。無限ループなどで固まるゲームは `Freeze check failed` で止まるので、原因を直してから commit する（`$game-playtest` §2.1）。",
+    "- 画面の言葉は、「タイトルに戻る」「ポーズ」などゲームの定番の言葉をそのまま使い、「題名へ」のように言い換えない。送る前に画面の文字を全部読み直す（`$game-ux` の references/wording.md）。",
     "- 失敗や勝ち負けがある遊びの新作と核の変更では `$game-difficulty` も必ず使う。腕前別の狙いを先に決め、放置や連打で勝てないか、初めての人が越えられるかを測って直す。",
     "- 初めての一手と復帰は `$game-onboarding`、物語・NPCの台詞・敵の登場理由は `$game-narrative`、見せ場や間は `$game-staging` を使う。",
     "- 新作では `$game-controls`・`$game-screen-layout`・`$game-ux` も使う。修正では指示書に従って変更に合う Skill を選び、版を作るときは `$game-listing` で掲載情報を確認する。",

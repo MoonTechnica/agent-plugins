@@ -40,6 +40,8 @@ description: ready になったゲームを publish_app で公開する。掲載
 | 提案の受付・禁止事項 | `set_contribution_policy` |
 | 作者名（表示名）・自己紹介・アカウント名を変える | `update_profile`（渡した項目だけ変わり、公開中の全ゲームに出る。アカウント名を変えると前のプロフィールのリンクは開けない） |
 | プロフィール画像（アイコン）を変える | 画像を素材にする（`generate_image`、手元の画像は `upload_image`）→ `set_profile_image`（チームは `team_id`）。外すのは `remove_profile_image` |
+| ゲームのページに動画を載せる | `begin_listing_video` → 返った `upload_url` へ動画を PUT → `add_listing_video`（MP4 か WebM、180 秒・100 MiB まで。16:9 が枠に合う。公開中の版に足すとすぐ出る） |
+| ゲームのページの画像を足す・並べ替える・外す | 画像を素材にする → `add_listing_image`。`list_listing_media` の id で `reorder_listing_media`（先頭がカバー）/ `remove_listing_media` |
 | 前の版へ戻す | `list_app_versions` → `restore_app_version`（制作中のゲームだけ。公開中の版は `publish_app` まで変わらない） |
 | 持ち主を移す・制作中の参照を許可する | `transfer_app` / `set_app_access` |
 | 素材の名前・削除 | `update_asset` / `delete_asset` |
