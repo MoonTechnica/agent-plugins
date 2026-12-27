@@ -308739,6 +308739,7 @@ function date16(params) {
 config5(en_default5());
 // frontend/packages/project-host/src/frame.ts
 init_src();
+var PROJECT_FRAME_ALLOW = "camera; microphone; geolocation; fullscreen; clipboard-write; screen-wake-lock";
 
 // frontend/packages/project-host/src/open.ts
 class HostOpenError extends Error {
@@ -311031,7 +311032,7 @@ function renderHostPage(config6) {
 <dialog id="connected-consent" aria-labelledby="connected-consent-title"><h2 id="connected-consent-title" data-i18n="consentTitle">${en2.consentTitle}</h2><div id="connected-consent-details"></div><button type="button" id="connected-consent-cancel" data-i18n="consentCancel">${en2.consentCancel}</button><button type="button" id="connected-consent-accept" data-i18n="consentAccept">${en2.consentAccept}</button></dialog>
 <div id="launch-error" role="alert" hidden><strong data-i18n="launchError">${en2.launchError}</strong><span id="launch-error-detail"></span><button id="retry" type="button" data-i18n="retry">${en2.retry}</button><button id="error-tools" type="button" data-i18n="errorTools">${en2.errorTools}</button></div>
 <div id="session-band" role="status" hidden></div>
-<iframe id="frame" title="app" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" allow="camera; microphone; clipboard-write"></iframe>
+<iframe id="frame" title="app" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" allow="${PROJECT_FRAME_ALLOW}"></iframe>
 <script type="application/json" id="kit-dev-config">${scriptJson(config6)}</script>
 <script type="module">
 const traceModuleStart=performance.now()
