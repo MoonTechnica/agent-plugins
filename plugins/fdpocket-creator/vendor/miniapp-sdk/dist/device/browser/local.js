@@ -5,8 +5,8 @@ import { createLocalLocation } from "./location.js";
 import { createLocalRecording } from "./recording.js";
 import { createLocalUploads } from "./upload.js";
 const NOTICE = {
-    ja: 'この画面を開いている間だけ続きます。FDPocket のスマホアプリで開くと、画面を消しても続きます。',
-    en: 'This continues only while this page is open. In the FDPocket mobile app it keeps going with the screen off.',
+    ja: 'この画面を開いている間だけ続きます。画面を消しても続けるには、プレビューではなく、FDPocket のスマホアプリでアプリを開いてください。',
+    en: 'This continues only while this page is open. To keep it going with the screen off, open the app itself, not a preview, in the FDPocket mobile app.',
 };
 export function createLocalDevice(input) {
     const { env, session } = input;
