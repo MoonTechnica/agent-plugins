@@ -94,8 +94,10 @@ To keep working, tell the agent what to change, then push again.
 
 You can also just describe what you want in plain language ("push this", "make the enemies faster") — the agent picks the right Skill.
 
-Opening, withdrawing, commenting on, and merging a proposal all reach another person, so Claude Code
-asks you to confirm each one every time (allow rules cannot skip this).
+The agent can also do almost everything you can do in the app: publish and manage games, edit your profile and
+settings, run your teams, follow, block, report, and write in discussions and reviews. The Platform does not ask for an
+extra confirmation, so your agent's own permission settings decide when it asks you. Anything that moves
+money (buying coins, membership, funding a team, payouts) and deleting your account stay with you: the agent gives you the page and you finish there.
 
 ### Update
 
@@ -129,38 +131,6 @@ In Codex, call the Skills with `$`:
 | `$tokoyo-proposals` | Review proposals sent to your game. |
 
 Or just describe what you want ("create a new TOKOYO.games game: a one-button runner").
-
-### 3. Require approval for proposal actions
-
-Opening, withdrawing, commenting on, and merging a proposal reach other people, so make them approval-only.
-Codex plugins cannot ship this setting, so add the following to `~/.codex/config.toml`
-(`node <kit>/scripts/kit.mjs codex-config` prints the same text):
-
-```toml
-[plugins."tokoyo-creator@moon-technica".mcp_servers.tokoyo]
-default_tools_approval_mode = "writes"
-
-[plugins."tokoyo-creator@moon-technica".mcp_servers.tokoyo.tools.open_proposal]
-approval_mode = "approve"
-
-[plugins."tokoyo-creator@moon-technica".mcp_servers.tokoyo.tools.update_proposal]
-approval_mode = "approve"
-
-[plugins."tokoyo-creator@moon-technica".mcp_servers.tokoyo.tools.close_proposal]
-approval_mode = "approve"
-
-[plugins."tokoyo-creator@moon-technica".mcp_servers.tokoyo.tools.request_proposal_changes]
-approval_mode = "approve"
-
-[plugins."tokoyo-creator@moon-technica".mcp_servers.tokoyo.tools.comment_proposal]
-approval_mode = "approve"
-
-[plugins."tokoyo-creator@moon-technica".mcp_servers.tokoyo.tools.merge_proposal]
-approval_mode = "approve"
-
-[plugins."tokoyo-creator@moon-technica".mcp_servers.tokoyo.tools.accept_merge_candidate]
-approval_mode = "approve"
-```
 
 ### Update
 
@@ -224,7 +194,7 @@ and can adopt it into their game in progress. If the author asks for changes, fi
 `refs/remotes/tokoyo/proposals/<id>`; run it inside a clone of the same game); the agent reads it with `git diff`
 and summarizes what changes and what overlaps. You can comment, ask for changes (with a reason), decline, or
 prepare the adoption (free when nothing overlaps; AI reconciles overlaps using coins). Adopting puts the result
-into your game in progress after you confirm; it does not publish it. Publishing is done in the browser.
+into your game in progress; it does not publish it. Ask the agent to publish when you are ready.
 
 ## Command-line tool (advanced)
 
@@ -249,7 +219,6 @@ node <kit>/scripts/kit.mjs <command> [--flag value]
 | `assets add` | Put an asset from the game's asset library under `source/`. |
 | `open` | Open the editor URL in your browser. |
 | `link` | Re-point `source/`, its git settings and `.tokoyo.json` at a newer Kit (after updating). |
-| `codex-config` | Print the recommended Codex approval settings. |
 
 ## Continue between local and cloud
 

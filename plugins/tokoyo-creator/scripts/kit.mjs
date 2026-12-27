@@ -16351,8 +16351,7 @@ var COMMANDS = {
   "debug-platform": { required: [], optional: [], switches: [] },
   blender: { required: [], optional: ["script", "model"], switches: [] },
   lsp: { required: [], optional: [], switches: [] },
-  "editor-sync": { required: [], optional: ["paths"], switches: ["hook"] },
-  "codex-config": { required: [], optional: [], switches: [] }
+  "editor-sync": { required: [], optional: ["paths"], switches: ["hook"] }
 };
 var USAGE = `usage: node <kit>/scripts/kit.mjs <command> [--flag value]…
 commands: ${Object.keys(COMMANDS).join(", ")}`;
@@ -39924,30 +39923,6 @@ async function readDist(dist) {
   return files;
 }
 
-// frontend/packages/creator-kit/src/approval.ts
-var ASK_A_PERSON_TOOLS = [
-  "open_proposal",
-  "update_proposal",
-  "close_proposal",
-  "request_proposal_changes",
-  "comment_proposal",
-  "merge_proposal",
-  "accept_merge_candidate"
-];
-function codexApprovalToml(pluginId, server) {
-  const table = `plugins."${pluginId}".mcp_servers.${server}`;
-  return [
-    `[${table}]`,
-    'default_tools_approval_mode = "writes"',
-    ...ASK_A_PERSON_TOOLS.flatMap((tool) => [
-      "",
-      `[${table}.tools.${tool}]`,
-      'approval_mode = "approve"'
-    ])
-  ].join(`
-`);
-}
-
 // frontend/packages/creator-kit/src/blender.ts
 import { execFile as execFile2, spawn as spawn2 } from "node:child_process";
 import { join as join7 } from "node:path";
@@ -50787,18 +50762,6 @@ function launchEditor(binary, project, scene) {
   });
 }
 
-// frontend/packages/creator-kit/src/revision.ts
-var KIT_REVISION = 11;
-var CANONICAL_KIT_ROOT = "/workspace";
-
-// frontend/packages/creator-kit/src/kit-repo.ts
-var KIT_PLUGIN_NAME = "tokoyo-creator";
-var KIT_MARKETPLACE_NAME = "moon-technica";
-var KIT_PLUGIN_ROOT = `plugins/${KIT_PLUGIN_NAME}`;
-var encoder = new TextEncoder;
-var decoder2 = new TextDecoder;
-var PLUGIN_DOTFILES = new Set([".mcp.json", ".lsp.json"]);
-
 // frontend/packages/creator-kit/src/lsp.ts
 import { spawn as spawn7 } from "node:child_process";
 import { connect as connect2, createServer as createServer3 } from "node:net";
@@ -50996,7 +50959,7 @@ import { gzipSync } from "node:zlib";
 var BLOCK2 = 512;
 var NAME_MAX = 100;
 var PREFIX_MAX = 155;
-var encoder2 = new TextEncoder;
+var encoder = new TextEncoder;
 function writeTar(files) {
   const sorted = [...files].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
   const parts = [];
@@ -51039,19 +51002,19 @@ function header(path, size) {
   return block;
 }
 function splitPath(path) {
-  if (encoder2.encode(path).byteLength <= NAME_MAX)
+  if (encoder.encode(path).byteLength <= NAME_MAX)
     return ["", path];
   for (let at = path.indexOf("/");at > 0; at = path.indexOf("/", at + 1)) {
     const prefix = path.slice(0, at);
     const name = path.slice(at + 1);
-    if (encoder2.encode(prefix).byteLength <= PREFIX_MAX && encoder2.encode(name).byteLength <= NAME_MAX) {
+    if (encoder.encode(prefix).byteLength <= PREFIX_MAX && encoder.encode(name).byteLength <= NAME_MAX) {
       return [prefix, name];
     }
   }
   throw new Error(`${path} does not fit a ustar header (100-byte name, 155-byte prefix)`);
 }
 function field2(block, offset, value) {
-  block.set(encoder2.encode(value), offset);
+  block.set(encoder.encode(value), offset);
 }
 
 // frontend/packages/creator-kit/src/pack.ts
@@ -51101,6 +51064,10 @@ function buildDevelopmentArchive(input) {
   }
   return gzipTar(files);
 }
+
+// frontend/packages/creator-kit/src/revision.ts
+var KIT_REVISION = 12;
+var CANONICAL_KIT_ROOT = "/workspace";
 
 // frontend/packages/creator-kit/src/package-refs.ts
 var KIT_NODE_MODULES = "node_modules";
@@ -53496,8 +53463,6 @@ async function runCommand(args, context) {
         return await context.serveLsp(await lspTarget(context));
       case "editor-sync":
         return args.switches.includes("hook") ? await editorSyncHook(context) : await editorSync(context, flags);
-      case "codex-config":
-        return codexConfig(context);
     }
   } catch (error) {
     if (error instanceof RepoError || error instanceof PulledError || error instanceof GodotError || error instanceof BlenderError) {
@@ -54295,10 +54260,6 @@ async function lspTarget(context) {
       return { inactive: error.message };
     throw error;
   }
-}
-var MCP_SERVER_NAME = "tokoyo";
-function codexConfig(context) {
-  context.stdout(codexApprovalToml(`${KIT_PLUGIN_NAME}@${KIT_MARKETPLACE_NAME}`, MCP_SERVER_NAME));
 }
 
 // frontend/packages/creator-kit/src/cli.ts

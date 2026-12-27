@@ -27,7 +27,7 @@ description: 手元で作った TOKOYO.games のゲームを Platform に送る�
 4. `ready` なら **`node <kit>/scripts/kit.mjs open --url <editor_url>` で制作画面をブラウザに開く**（この会話で最初の `ready` のときだけ。
    開けない環境では `opened: false` になるだけ。`open` がエラーで終わっても止まらない）。開けたかどうかに関わらず、**`editor_url` を返事の最後に目立つ形で毎回示す**
    （正式な試遊は制作画面。手元で Store とランキングを調べる場合は `debug-platform` で試遊用データに接続できる。instructions §8.7）。取り込み直しは `push` が済ませている。
-   `STALE_BASE` は `$tokoyo-pull`（= `git pull --rebase`）してから 3. から（§8.4）、ほかのエラーは §8.5。公開は `$tokoyo-publish`（投稿・非公開は制作画面で利用者が行う）。
+   `STALE_BASE` は `$tokoyo-pull`（= `git pull --rebase`）してから 3. から（§8.4）、ほかのエラーは §8.5。公開・投稿・非公開は `$tokoyo-publish`。
    同じ利用者の別の送信が動いているとき（`generation_already_running`）は、`push` がその終わりを待ってから同じ `request_key` で送り直す。
 
 未公開版の購入動作を確かめる商品は、`ready` の `app_version_id` を固定して Platform MCP の

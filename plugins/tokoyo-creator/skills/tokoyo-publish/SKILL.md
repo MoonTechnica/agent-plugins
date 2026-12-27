@@ -38,6 +38,18 @@ description: ready になったゲームを publish_app で公開する。掲載
 | 削除する・戻す | `get_deletion_preview` → `delete_app`（`confirm_title` にゲーム名をそのまま）／ `list_deleted_apps` → `restore_app`（公開したことがあれば猶予の間だけ） |
 | ランキングの不正な記録を消す | `remove_leaderboard_entry` |
 | 提案の受付・禁止事項 | `set_contribution_policy` |
+| 作者名（表示名）・自己紹介・アカウント名を変える | `update_profile`（渡した項目だけ変わり、公開中の全ゲームに出る。アカウント名を変えると前のプロフィールのリンクは開けない） |
+| 前の版へ戻す | `list_app_versions` → `restore_app_version`（制作中のゲームだけ。公開中の版は `publish_app` まで変わらない） |
+| 持ち主を移す・制作中の参照を許可する | `transfer_app` / `set_app_access` |
+| 素材の名前・削除 | `update_asset` / `delete_asset` |
+| 投稿を直す・隠す | `update_post` |
+| 話題・レビュー | `list_discussions` / `get_discussion` / `create_discussion` / `comment_discussion` / `moderate_discussion` / `list_reviews` / `reply_review` |
+| チーム | `list_teams` / `create_team` / `update_team` / `invite_team_member` / `set_team_member_role` / `remove_team_member` など |
+| フォロー・ブロック・通報 | `set_following` / `set_blocked` / `report` |
+| 見せる範囲・通知・ボイスの設定 | `get_settings` → `update_settings` |
 
 削除は元に戻せない場合がある（一度も公開していないゲームは次の掃除で消える）。利用者が「削除して」と言ったときだけ行い、`get_deletion_preview` の内容を伝えてから実行する。
-アカウント・チーム・クレジットの購入・通報の操作は制作画面で利用者が行う（MCP には無い）。
+どれも確認を挟まずに実行されるので、**利用者が頼んだことだけ**を行う。他人に届く文面（話題・レビュー・通報）は、利用者が伝えた内容だけで書く。
+**お金が動く操作は代わりに確定しない。** コインの購入・会員の契約・チームへの入金と支払い元・収益の受け取り、アカウントの削除は、
+`open_account_page` の URL を示し、利用者が画面で確定する。ブラウザを操作して代わりに押さない。
+プロフィール画像・ログイン情報・年齢の申告も画面で利用者が行う（MCP には無い）。
