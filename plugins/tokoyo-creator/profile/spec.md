@@ -38,7 +38,8 @@ Debug MenuのUIと試験用の処理は各ゲームの`godot/dev/`に作成し�
 │   ├── game-design/         # 企画と工程（面白さの仮説・最初の一周・ジャンルの下限・rules.gd / tuning.gd）
 │   ├── game-user-stories/   # 起動から終了までの画面とユーザーストーリーの網羅（design/user-stories.json・stories-check）
 │   ├── game-onboarding/     # 初見・新しい操作・誤操作・自力での応用・復帰とヒント
-│   ├── game-narrative/      # シナリオ・NPCの台詞・敵の登場・画面で伝える因果・伏線・選択と周回
+│   ├── game-narrative/      # シナリオ・行動と発見で語る場面・NPCの案内・敵の登場・伏線・選択と周回
+│   ├── game-dialogue/       # キャラ同士の会話・掛け合い・口調・相手との関係とその変化
 │   ├── game-staging/        # 場面演出（予兆・視線・音・間・結果と操作の受け渡し）
 │   ├── game-art-direction/  # 見た目の合意・画風・写実的な材質と照明（references/photoreal.md）
 │   ├── game-level-design/   # ステージ/マップ（体験・進行・空間候補・仮組み・到達/進行検査・選定）
