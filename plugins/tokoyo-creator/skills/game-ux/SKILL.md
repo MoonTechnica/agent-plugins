@@ -21,7 +21,7 @@ description: 新作と、開始画面・操作の反応・読みにくさ・音�
 - まず低い負担で試せる状況を作る。失敗しても見直せるようにし、次の機会には説明を追わずに同じ規則を使えるかを見る。短い一周や考える時間の長い作品に同じ導入時間を課さない。
 
 画面の言葉は [references/wording.md](references/wording.md) に従う。「タイトルに戻る」「ポーズ」のような定番の言葉を言い換えない。
-人物のやり取りは `$game-dialogue`、地の文や展開は `$game-narrative` で前後を含めて読む。ボタンの文字が主人公の返事を兼ねるなら、[言語ごとに](../game-narrative/references/languages.md) 押した後の相手の反応まで確かめる。
+人物のやり取りは `$game-dialogue`、地の文や展開は `$game-narrative` を使う。ボタンの文字が主人公の返事を兼ねるなら、各言語で、押した後の相手の反応まで確かめる。
 開始・再開・設定・読み込みを作る/変更する時は [references/start-screen.md](references/start-screen.md) を読む。
 音の役割・混ぜ方・音楽の切り替え・Web の音の制限は [references/sound-design.md](references/sound-design.md)、文字の大きさ・字幕・手助け・割り当ての変更などの設定は [references/accessibility.md](references/accessibility.md)。
 ジャンルと初回/再訪の状態に合う入口を選び、機能一覧を全ゲームへ一律に足さない。

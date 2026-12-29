@@ -11,7 +11,7 @@ description: ゲームの新規企画、遊びの核や見た目の変更、単�
 | 依頼・症状 | 企画や変更の前に選ぶもの |
 |---|---|
 | 新作の初回、初めての操作、案内、復帰、何をすればよいか分からない | `$game-onboarding`。試す場所、誤読からの回復、次に自力で使う場面を決める |
-| ゲームの物語、脚本、キャラ同士の会話、NPCの依頼、敵の初登場、謎、分岐 | 筋書きと場面のつながりは `$game-narrative`、人物同士のやり取りは `$game-dialogue`。まず [本文だけで読めるか](../game-narrative/references/manuscript.md) を確かめてから、[その場でプレイヤーに任せること](../game-narrative/references/play.md) を選ぶ。原稿だけの依頼には原稿を渡す |
+| ゲームの物語、脚本、キャラ同士の会話、NPCの依頼、敵の初登場、謎、分岐 | 筋書きと場面のつながりは `$game-narrative`、人物同士のやり取りは `$game-dialogue`。ゲームに組み込むときは [決めること](../game-narrative/references/in-game.md) も読む。原稿だけの依頼には原稿を渡す |
 | 看板の仕掛けを見せる、見せ場の間・音・視線をそろえる | `$game-staging`。何が起き、いつ操作できるかまで演出する。小さな動きの調整だけなら `$game-motion` |
 | 分かるが単調、連打で終わる、次を試す理由が弱い | [references/fun.md](references/fun.md) §1・4 で同じ行動が常に通用する原因を探す。数値の問題なら `$game-balance` |
 
